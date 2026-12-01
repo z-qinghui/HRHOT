@@ -49,7 +49,7 @@ ENUM_COST = {"免费", "部分收费", "收费", "不适用"}
 ENUM_OPENNESS = {"公开", "半公开", "非公开"}
 ENUM_APPLICABILITY = {"适用", "部分适用", "不适用"}
 ENUM_CHECK = {"可用", "需登录", "反爬", "需JS渲染", "可达未确认", "不可用", "无检索入口"}
-ENUM_METHOD = {"http", "browser"}
+ENUM_METHOD = {"http", "browser", "api"}
 
 
 class Report(object):
@@ -151,13 +151,14 @@ def check_sources(doc, fields_index, report):
     if doc.get("schema_version") != 1:
         report.error("schema_version 必须为 1")
     for key in ("type", "credibility_scale", "access_login", "access_cost",
-                "access_openness", "applicability"):
+                "access_openness", "applicability", "check_method"):
         if key not in dict_:
             report.error("dictionary 缺少 %s" % key)
     type_enum = set(dict_.get("type") or [])
     cred_scale = set(dict_.get("credibility_scale") or {})
     for key, enums in (("access_login", ENUM_LOGIN), ("access_cost", ENUM_COST),
-                       ("access_openness", ENUM_OPENNESS), ("applicability", ENUM_APPLICABILITY)):
+                       ("access_openness", ENUM_OPENNESS), ("applicability", ENUM_APPLICABILITY),
+                       ("check_method", ENUM_METHOD)):
         declared = set(dict_.get(key) or [])
         if declared != enums:
             report.error("dictionary.%s 与脚本枚举不一致：%s" % (key, sorted(declared ^ enums)))
@@ -237,7 +238,7 @@ def check_sources(doc, fields_index, report):
             report.error("%s：check_result=%r 不在枚举内" % (sid, check_result))
         check_method = s.get("check_method")
         if check_method is not None and check_method not in ENUM_METHOD:
-            report.error("%s：check_method=%r 应为 http / browser / null" % (sid, check_method))
+            report.error("%s：check_method=%r 应为 http / browser / api / null" % (sid, check_method))
         last_checked = s.get("last_checked")
         if last_checked not in (None, "") and not as_date(last_checked):
             report.error("%s：last_checked 需为 YYYY-MM-DD 或 null" % sid)
@@ -412,7 +413,8 @@ def check_stats(source_doc, field_doc, sources, channels, fields_index, report):
         if stats.get(key) != value:
             report.error("stats.%s：%r，实际 %r" % (key, stats.get(key), value))
     cm = collections.Counter((s.get("check_method") or "null") for s in sources)
-    expect_cm = {"browser": cm.get("browser", 0), "http": cm.get("http", 0)}
+    expect_cm = {"browser": cm.get("browser", 0), "http": cm.get("http", 0),
+                 "api": cm.get("api", 0)}
     if cm.get("null"):
         expect_cm["null"] = cm["null"]
     if stats.get("check_method") != expect_cm:

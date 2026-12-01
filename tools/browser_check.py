@@ -182,6 +182,8 @@ def main():
             continue
         if only and s["id"] not in only:
             continue
+        if s.get("check_method") == "api" and not (only and s["id"] in only):
+            continue
         if not only and s.get("check_method") == "browser" and not args.force:
             continue
         todo.append(s)

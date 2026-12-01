@@ -141,6 +141,10 @@ def main():
         if src.get("deleted"):
             continue
         search_url = src.get("search_url")
+        if src.get("check_method") == "api" and not args.force_http:
+            rows.append((src["id"], src["name"], search_url, src.get("check_result"),
+                         "API 接入（见 README「可用性复核 → 3. API 层」）"))
+            continue
         if src.get("check_method") == "browser" and not args.force_http:
             rows.append((src["id"], src["name"], search_url, src.get("check_result"),
                          "浏览器复核（见 浏览器复核记录.md）"))

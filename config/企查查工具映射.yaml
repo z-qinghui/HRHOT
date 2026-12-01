@@ -1,0 +1,233 @@
+# 企查查字段映射表（采集管道的「字段 → 工具 → 取值路径」契约）
+#
+# 工作流
+#   1) python3 tools/qcc.py check              校验凭证与连通性，生成工具缓存
+#   2) python3 tools/qcc.py probe --company 全称 --server 服务 --tool 工具 --param searchKey=全称
+#         打印 JSON 结构骨架；接口返回是**扁平中文键**（无 data 包裹）
+#   3) python3 tools/qcc.py collect --company 全称 [--reuse] [--write-card output/cards/X.md]
+#         --reuse 复用 output/qcc/<企业>/ 已落盘的原始 JSON，调路径时不必重复付费调用
+#
+# 约定
+#   - tool 由人工按接口清单指定。自动关键词匹配会命中语义相邻但错误的工具
+#     （如「简称」→ verify_company_accuracy、「合规情况」→ get_tax_violation），仅作参考。
+#   - path 用点号 + 下标；`||` 分隔多个候选，取第一个有值的。
+#   - 只收录企查查确实能结构化返回的字段；主观判断类见 out_of_scope。
+#   - 真实工具集以 ~/.qcc/cache/tools.json 为准（2026-12-01：168 个 —— company 16 /
+#     risk 38 / operation 36 / ipr 18 / executive 44 / regulation 6 / case 4 / tender 6）。
+#   - 已按 北京容联易通信息技术有限公司 实测校准（2026-12-01）。
+schema_version: 1
+source_id: qcc
+updated_at: '2026-12-01'
+defaults:
+  company_param: searchKey
+  company_placeholder: '{企业名称}'
+  conf: 4
+  status: 已验证
+  note: 官方接口结构化返回，可直接作为已验证字段
+
+fields:
+  - field: 企业全称
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 工商, 注册]
+    params: {searchKey: '{企业名称}'}
+    path: 企业名称
+    note: 工商登记主表，扁平返回
+
+  - field: 简称
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 简称]
+    params: {searchKey: '{企业名称}'}
+    path: 企业简称
+    note: 工商登记的「企业简称」，与对外品牌名可能不同，不同就留空
+
+  - field: 成立时间
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 成立]
+    params: {searchKey: '{企业名称}'}
+    path: 成立日期
+    note: 接口已是 YYYY-MM-DD
+
+  - field: 注册地
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 地址]
+    params: {searchKey: '{企业名称}'}
+    path: 注册地址
+    note: 注册地址，非办公地址
+
+  - field: 总部地址
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, address]
+    params: {searchKey: '{企业名称}'}
+    path: 注册地址
+    note: 接口另有「通信地址」但实测有错字，默认取注册地址并注明「同工商登记」
+
+  - field: 企业性质
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, company_type]
+    params: {searchKey: '{企业名称}'}
+    path: 企业类型
+    note: 有限责任公司/股份有限公司等
+
+  - field: 上市状态
+    server: company
+    tool: get_listing_info
+    hint: [listing, 上市, stock]
+    params: {searchKey: '{企业名称}'}
+    path: 搜索结果 || 上市信息
+    rewrite:
+      - {match: 未发现任何记录, to: 未上市}
+    note: 仅覆盖当前在市；无记录时接口返回整句说明，rewrite 归一成「未上市」
+
+  - field: 实控人
+    server: company
+    tool: get_actual_controller
+    hint: [actual_controller, 实控人]
+    params: {searchKey: '{企业名称}'}
+    path: 实际控制人信息[0].实际控制人名称
+    note: 股权穿透后的最终控制人，与「主要投资方」区分
+
+  - field: 核心创始人
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 法定代表人]
+    params: {searchKey: '{企业名称}'}
+    path: 法定代表人
+    note: 接口无「创始人」概念，取法定代表人；需人工确认后才可标已验证
+
+  - field: 高管团队名单
+    server: company
+    tool: get_key_personnel
+    hint: [key_personnel, 高管]
+    params: {searchKey: '{企业名称}'}
+    path: 主要人员信息
+    note: 姓名+职务+持股比例；executive 系列需「企业+人员」双参数，不适合做名单
+
+  - field: 员工总规模
+    server: company
+    tool: get_company_registration_info
+    hint: [registration, 规模]
+    params: {searchKey: '{企业名称}'}
+    path: 人员规模 || 参保人数
+    note: 年报「从业人数」常为「企业选择不公示」，工商登记的「人员规模」更稳
+
+  - field: 企业资质
+    server: operation
+    tool: get_qualifications
+    hint: [qualifications, 资质]
+    params: {searchKey: '{企业名称}'}
+    path: 资质证书信息
+    note: 证书类型/等级/有效期，实测返回前 30 条
+
+  - field: 核心专利数量
+    server: ipr
+    tool: get_patent_info
+    hint: [patent, 专利]
+    params: {searchKey: '{企业名称}'}
+    path: 摘要
+    note: 摘要含总条数（如「共有58条专利记录」）；按发明专利计数需下钻专利信息
+
+  - field: 核心专利
+    server: ipr
+    tool: get_patent_info
+    hint: [patent, 发明]
+    params: {searchKey: '{企业名称}'}
+    path: 专利信息
+    note: 取代表性专利名称，非全量
+
+  - field: 主要投资方
+    server: company
+    tool: get_shareholder_info
+    hint: [shareholder, 股东]
+    params: {searchKey: '{企业名称}'}
+    path: 股东信息
+    note: 一层直接股东；机构与自然人分开看
+
+  - field: 最新融资时间&金额
+    server: operation
+    tool: get_financing_records
+    hint: [financing, 融资]
+    params: {searchKey: '{企业名称}'}
+    path: 股权融资.创投融资[0]
+    format: '{融资日期}｜{融资轮次}｜{融资金额}（估值 {企业估值}）'
+    note: 首条为最近一轮；标注「据企查查，更新至 YYYY-MM」
+
+  - field: 经营风险
+    server: risk
+    tool: get_company_risk_scan
+    hint: [risk_scan, 风险因子]
+    params: {searchKey: '{企业名称}'}
+    path: 摘要
+    note: 35 项因子扫描，摘要已列出有记录的因子与条数
+
+  - field: 负面舆情
+    server: operation
+    tool: get_news_sentiment
+    hint: [news_sentiment, 舆情]
+    params: {searchKey: '{企业名称}'}
+    path: 新闻舆情信息
+    note: 只作线索，置信度按 3 记，结论需人工复核
+
+  - field: 合规情况
+    server: risk
+    tool: get_administrative_penalty
+    hint: [administrative_penalty, 行政处罚]
+    params: {searchKey: '{企业名称}'}
+    path: 搜索结果 || 行政处罚信息
+    note: 无记录时返回一句说明文字（「未发现行政处罚记录」）——这本身也是结论
+
+  - field: 资质壁垒
+    server: operation
+    tool: get_qualifications
+    hint: [qualifications, 认证]
+    params: {searchKey: '{企业名称}'}
+    path: 摘要
+    note: 摘要给出资质类型与有效证书数，壁垒结论由模型据清单归纳，置信度降一档
+
+  - field: 行业准入
+    server: operation
+    tool: get_administrative_license
+    hint: [administrative_license, 许可]
+    params: {searchKey: '{企业名称}'}
+    path: 行政许可信息
+    note: 许可清单；准入结论需归纳
+
+  - field: 合规资质
+    server: operation
+    tool: get_qualifications
+    hint: [qualifications, 认证]
+    params: {searchKey: '{企业名称}'}
+    path: 资质证书信息
+    note: ISO/等保/行业认证，与「企业资质」同源但口径更窄
+
+# 企查查结构化接口给不出、不要硬映射的字段（留给网页/访谈/年报）
+out_of_scope:
+  - field: 知识产权
+    reason: 接口按商标/专利/软著分开且无汇总工具，汇总口径需人工；专利已单列「核心专利数量」
+  - field: 技术路线
+    reason: 需从产品与专利组合归纳，接口无此结论
+  - field: 核心研发方向
+    reason: 同上，属推断而非事实字段
+  - field: 技术壁垒
+    reason: 主观判断，接口只有专利清单
+  - field: 技术护城河
+    reason: 主观判断
+  - field: 估值/市值
+    reason: 非上市企业无权威数据；上市企业走 get_listing_info 且需注明时点
+  - field: 融资轮次
+    reason: 轮次命名各机构不一，融资记录里常缺轮次标签
+  - field: 全国/海外分子公司/研发中心分布
+    reason: get_external_investments / get_branches 可部分覆盖，「研发中心」无法区分
+  - field: 异地分公司/研发中心的团队配置
+    reason: 接口无人员编制
+  - field: 职能划分
+    reason: 组织内部信息，接口无
+  - field: 管理层级
+    reason: 属组织架构推断
+  - field: 决策架构
+    reason: 属组织架构推断

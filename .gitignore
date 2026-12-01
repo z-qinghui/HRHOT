@@ -1,0 +1,9 @@
+# 本地凭证：config/.env 由 config/.env.example 派生，只留在本机
+config/.env
+
+# 企查查原始响应：体积大且含商业数据，按需留档，不进版本库
+output/qcc/
+
+# Python 缓存
+__pycache__/
+*.pyc

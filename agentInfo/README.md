@@ -38,6 +38,12 @@ HRHOT/
 | `output/` | `信源可用性检查.md` | HTTP 实测报告 | 生成物 |
 | `output/` | `浏览器复核记录.md` | 浏览器复核报告 | 生成物 |
 | `output/` | `cards/<企业>.md` | 各友商情报卡，由 `card.py init` 生成 | 走 `card.py` |
+| `config/` | `.env` | 企查查 API 凭证（`QCC_API_KEY`），权限 600，已被 `.gitignore` 排除 | 手改，勿提交 |
+| `config/` | `.env.example` | 上者模板 | 手改 |
+| `config/` | `企查查工具映射.yaml` | 字段 → 企查查服务/工具/参数/取值路径；`tool` 由 `qcc.py map` 自动补全 | 半自动 |
+| `tools/` | `qcc.py` | 企查查 CLI 封装（check/sync/tools/map/probe/raw/collect/mcp/selftest） | 脚本 |
+| `tools/` | `run_qcc_collect.sh` | 企查查批量采集入口，可直接接 cron | 脚本 |
+| `output/` | `qcc/<企业>/` | 企查查原始 JSON 与采集结果报告（已被 `.gitignore` 排除） | 生成物 |
 
 **单一真源**：字段与信源的对应关系只写在信源表的 `coverage` 里；字段文件的 `channels` 由脚本反查生成。
 
@@ -51,7 +57,8 @@ HRHOT/
   领英、舆情工具/数据、公众号、爱企查、行业技术论坛等。被移除的原渠道标签记在顶层 `excluded_legacy_labels`，
   附原因，便于追溯。
 - **保留**需要登录/付费的信源（BOSS直聘、天眼查、脉脉、财新、企查查等）：登录后 Agent 可执行，
-  用 `tools/browser_check.py --ids` 复测即可。
+  用 `tools/browser_check.py --ids` 复测即可。其中**企查查已改走官方 API**
+  （`check_method: api`，CLI 采集、MCP 探索），不再依赖浏览器与反爬博弈，见「API 层」一节。
 - **保留**暂时没有稳定公开检索入口的信源（券商研报库、专利库、薪酬报告等）：`search_url: null`，
   `search_note` 写明替代方式（登录后检索、按股票代码定位、`site:` 搜索引擎）。
 - 新增信源前先判断：Agent 能不能只靠浏览器/HTTP 完成？不能就不加。
@@ -66,6 +73,10 @@ python3 tools/validate_sources.py --check --csv   # 校验；--csv 可比对 CSV
 
 python3 tools/check_sources.py --write        # 可选：HTTP 层实测并回填，报告落 output/信源可用性检查.md
 ./tools/run_browser_check.sh                  # 可选：浏览器复核（默认 Playwright，无人值守）
+
+npm install -g qcc-agent-cli@1.0.11           # 可选：企查查 API（详见「API 层」）
+cp config/.env.example config/.env && chmod 600 config/.env   # 填 QCC_API_KEY 后运行：
+python3 tools/qcc.py check
 ```
 
 日常只改 `config/采集渠道信源.yaml`，改完重跑 `tools/csv_to_yaml.py` 与 `tools/validate_sources.py --check`。
@@ -225,6 +236,77 @@ WA_ENGINE=cdp ./tools/run_browser_check.sh --ids boss-zhipin,tianyancha,maimai -
 **应届生求职网（混合门槛）**：首页会自动弹登录框，站内职位检索需登录，`q.yingjiesheng.com` 检索页
 还会出滑动验证；但**宣讲会列表免登录**，检索是 POST 表单（见「检索入口」一节）。该条目按可用路径
 记为 `check_result: 可用`、`access.login: 免登录`，采集时只走宣讲会列表，不要点首页搜索框。
+
+### 3. API 层（企查查 CLI / MCP）
+
+企查查有官方结构化接口，一条信源两种接入形态，**不是二选一**：
+
+| 形态 | 用途 | 凭证 | 上下文成本 |
+|---|---|---|---|
+| **CLI（主路径）** | 批量采集、cron、落盘 JSON、抽字段写卡 | 本机 `~/.qcc/config.json` | 零（结果只在脚本里） |
+| **MCP（探索层）** | 对话里临时查一家企业、探接口与参数 | 同一条 Bearer | 高（工具 schema 常驻每轮） |
+
+`qcc-agent-cli` 本身就是对 MCP 服务 `https://agent.qcc.com/mcp` 的封装（按服务走 `/{server}/stream`），
+所以两条路径共用同一凭证与同一份额度；**采集一律走 CLI**，MCP 只在需要人工探索时加载。
+
+**一次性初始化**
+
+```bash
+python3 -m pip install -r requirements.txt   # 唯一第三方依赖：PyYAML
+                                             # conda 等环境与系统 python3 是两套解释器，装到哪个用哪个跑
+npm install -g qcc-agent-cli@1.0.11          # 锁版本，避免 152 个工具 schema 漂移
+cp config/.env.example config/.env && chmod 600 config/.env
+#   编辑 config/.env，填 QCC_API_KEY（企查查「个人中心-我的 MCP」→ 获取配置）
+python3 tools/qcc.py check                   # 校验凭证 + CLI + 连通性，并同步 ~/.qcc/config.json
+#   实测 168 个工具：company 16 / risk 38 / operation 36 / ipr 18 / executive 44 / +regulation、case、tender
+```
+
+**采集流程**
+
+```bash
+python3 tools/qcc.py tools --refresh            # 拉取工具清单 → output/qcc/_tools/tools.json
+python3 tools/qcc.py probe --company 北京容联易通信息技术有限公司 \
+        --server company --tool get_company_registration_info --param searchKey=北京容联易通信息技术有限公司
+        # ↑ 打印 JSON 结构骨架；接口返回是扁平中文键（无 data 包裹），据此填 mapping 的 path
+python3 tools/qcc.py collect --company 北京容联易通信息技术有限公司 \
+        --reuse --write-card output/cards/容联.md
+        #   原始 JSON → output/qcc/<企业>/；抽取结果 → output/qcc/<企业>/采集结果.md
+        #   --reuse 复用已落盘的 JSON，调 path 时不重复计费
+        #   --write-card 走 card.py src/set/sync，字段按「中文名」自动对齐卡片字段 ID
+```
+
+映射表里两个可选字段用来整形返回值，避免把整句说明塞进卡片：
+`rewrite: [{match: 未发现任何记录, to: 未上市}]`（命中即替换）、
+`format: '{融资日期}｜{融资轮次}｜{融资金额}'`（dict 值按模板拼）。
+`tool` 必须人工指定——关键词自动匹配会选中语义相邻但错误的接口（「简称」→`verify_company_accuracy`、
+「合规情况」→`get_tax_violation`），`qcc.py map` 只作候选提示。
+
+**定时任务**（信源表里 qcc 已是 `check_method: api`，浏览器层会自动跳过它）
+
+```bash
+# 每周一 09:10 采集全部友商；日志在 output/qcc/_logs/
+10 9 * * 1 cd /home/xiaoming.zhou/myproject/HRHOT && ./tools/run_qcc_collect.sh >> output/qcc/_logs/cron.log 2>&1
+```
+
+**MCP（按需加载，勿常驻）**
+
+5 个服务端点合计约 150 个工具 schema，常驻会明显抬高每轮上下文，因此放在补丁里按需加载：
+
+```bash
+set -a; . config/.env; set +a               # 仅把 QCC_API_KEY 送进环境，不落任何文件
+dsh web --patch ~/.dsh/patches/qcc-mcp.yml  # 补丁内容可用 qcc.py mcp --format dsh 重新生成
+```
+
+其他 AI 工具（Cursor / Trae / OpenClaw）用 `python3 tools/qcc.py mcp --format json` 输出配置，
+把 `Bearer <QCC_API_KEY>` 换成真实值粘过去即可。
+
+**安全与成本约定**
+
+- `config/.env` 只在本机，600 权限，已被 `.gitignore` 排除；任何脚本不打印密钥、不把密钥放进命令行参数
+  （`qcc.py` 是把 `.env` 直接写进 `~/.qcc/config.json`，绕开 `ps`/历史记录）。
+- 接口**按调用计费**，不要一家企业刷满 213 字段：映射表只收录企查查确实给得出的结构化字段，
+  主观判断类（技术路线、组织层级、技术壁垒等）列在映射表 `out_of_scope`，仍由网页/访谈/年报补。
+- `coverage` 是唯一真源，改了信源表仍要重跑 `csv_to_yaml.py` + `validate_sources.py`。
 
 ## 增删改查
 

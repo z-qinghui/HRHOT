@@ -1,0 +1,5 @@
+# HRHOT 脚本依赖（无虚拟环境时可系统级安装）
+# 说明：本仓库脚本以标准库为主，唯一的第三方依赖是 PyYAML（信源表/映射表/情报库都是 YAML）。
+# 安装：python3 -m pip install -r requirements.txt
+# 注意：conda 环境（如 base）与系统 python3 是两套解释器，装到哪个就用哪个跑脚本。
+PyYAML>=5.1

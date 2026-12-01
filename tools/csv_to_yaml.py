@@ -110,7 +110,8 @@ def write_source_stats(categories, groups, fields_total, source_rows, source_cou
     sources = doc.get("sources") or []
     cm = collections.Counter(s.get("check_method") or "null" for s in sources)
     lg = collections.Counter((s.get("access") or {}).get("login") or "null" for s in sources)
-    check_method = {"browser": cm.get("browser", 0), "http": cm.get("http", 0)}
+    check_method = {"browser": cm.get("browser", 0), "http": cm.get("http", 0),
+                    "api": cm.get("api", 0)}
     if cm.get("null"):
         check_method["null"] = cm["null"]
     access_login = {"免登录": lg.get("免登录", 0), "需登录": lg.get("需登录", 0)}

@@ -52,8 +52,9 @@ stats:
   sources: 24
   channel_links: 859
   check_method:
-    browser: 20
+    browser: 19
     http: 4
+    api: 1
   access_login:
     免登录: 19
     需登录: 5
@@ -70,6 +71,7 @@ dictionary:
   access_cost: [免费, 部分收费, 收费, 不适用]
   access_openness: [公开, 半公开, 非公开]
   applicability: [适用, 部分适用, 不适用]
+  check_method: [http, browser, api]
 sources:
   - id: cninfo
     name: 巨潮资讯网
@@ -152,11 +154,18 @@ sources:
     url: https://www.qcc.com/
     search_url: https://www.qcc.com/search?key={企业名称}
     search_note: null
-    last_checked: '2026-11-30'
+    last_checked: '2026-12-01'
     check_result: 可用
-    check_method: browser
+    check_method: api
     credibility: 4
     access: {login: 需登录, cost: 部分收费, openness: 公开}
+    api:
+      transport: [cli, mcp]
+      cli: qcc-agent-cli
+      base_url: https://agent.qcc.com/mcp/{服务}/stream
+      credential_env: QCC_API_KEY
+      doc: agentInfo/README.md「可用性复核 → 3. API 层」
+      note: 结构化接口按调用计费；采集走 CLI（tools/qcc.py），MCP 仅在 AI 会话里探索用
     applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业工商与股权信息同样完整}
     reason: 工商注册、股东实控、对外投资、资质与风险一站式，非上市企业同样覆盖。
     legacy_labels: [企查查, 专利信息]
