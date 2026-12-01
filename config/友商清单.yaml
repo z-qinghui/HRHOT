@@ -1,0 +1,10 @@
+# 友商公司清单（主数据）。情报库「提及企业」只能取 short 值。
+# 新增友商：追加一条即可，intel.py 校验时自动识别。
+schema_version: 1
+companies:
+  - short: 容联
+    full: 北京容联易通信息技术有限公司
+  - short: 知鸟
+    full: 平安国际智慧城市科技股份有限公司
+  - short: 云学堂
+    full: 云学堂信息科技（江苏）有限公司

@@ -1,0 +1,404 @@
+# 竞对信息采集字段与信源维护手册
+
+把「科技类友商调研」的采集字段、采集信源、友商情报卡与情报库拆成可机读配置与脚本，并附可重复执行的信源复核流程。目录按「谁写、谁读」分成六类：文档、配置与数据、原始输入、模板、脚本、产出。
+
+## 目录结构
+
+```text
+HRHOT/
+├── agentInfo/  说明文档：本 README（唯一入口，Agent 与人都从这里读）
+├── config/     配置与数据：字段、信源、友商清单、情报库数据
+├── input/      原始输入：用户提供的表，脚本只读
+├── template/   模板：情报卡模板（生成物）、情报库字段定义
+├── tools/      可执行脚本：Python / Node / Shell
+└── output/     产出：复核报告、各友商情报卡
+```
+
+| 目录 | 文件 | 角色 | 是否手改 |
+|---|---|---|---|
+| `input/` | `竞对信息采集规整表 - Sheet4.csv` | 字段结构与采集优先级的原始表 | 手改 |
+| `input/` | `专题调研.xlsx` | 竞对专题调研原始表 | 手改 |
+| `config/` | `竞对信息采集字段.yaml` | 字段主数据：5 类 / 20 组 / 213 字段 + `channels` 信源引用 | **生成物，勿手改** |
+| `config/` | `采集渠道信源.yaml` | 信源主数据：24 条，含 URL、检索入口、可信度、门槛、适用性、理由、采集定位、复核结论；`stats` 块（字段/信源数 + check_method + access_login）由 `csv_to_yaml.py` 生成 | **手改**（stats 除外） |
+| `config/` | `友商清单.yaml` | 友商简称 ↔ 工商全称 | 手改 |
+| `config/` | `情报库.yaml` | 情报条目数据，由 `intel.py` 维护（空库时文件不存在） | 走 `intel.py` |
+| `template/` | `友商情报卡模板.md` | 卡片模板，由 `gen_intel_card.py` 生成 | 生成物 |
+| `template/` | `情报库模板.yaml` | 情报条目的字段定义、必填与校验口径 | 手改 |
+| `tools/` | `seed_sources.py` | 首次播种信源表（44 个原渠道标签 → 24 条信源，10 个标签类已排除） | 开发用 |
+| `tools/` | `csv_to_yaml.py` | CSV → 字段文件，并从信源表反查注入 `channels` | 脚本 |
+| `tools/` | `validate_sources.py` | 结构校验 + 双向一致性 + 同步漂移检测 | 脚本 |
+| `tools/` | `check_sources.py` | HTTP 层可用性实测（不做 JS 渲染） | 脚本 |
+| `tools/` | `browser_check.py` | 浏览器复核主程序（Playwright / CDP 双引擎） | 脚本 |
+| `tools/` | `browser_check_pw.mjs` | Playwright 侧车：批量打开页面并取正文 | 脚本 |
+| `tools/` | `run_browser_check.sh` | 无人值守入口：自动选引擎、跑复核、回填 | 脚本 |
+| `tools/` | `login_helper.mjs` | 打开登录窗口，供人工登录登录墙信源 | 脚本 |
+| `tools/` | `gen_intel_card.py` | 由字段 YAML 生成情报卡模板 | 脚本 |
+| `tools/` | `card.py` | 友商情报卡维护（init/src/set/sync/stale/seal/check/upgrade） | 脚本 |
+| `tools/` | `intel.py` | 情报库维护（add/review/latest/list/check） | 脚本 |
+| `output/` | `信源可用性检查.md` | HTTP 实测报告 | 生成物 |
+| `output/` | `浏览器复核记录.md` | 浏览器复核报告 | 生成物 |
+| `output/` | `cards/<企业>.md` | 各友商情报卡，由 `card.py init` 生成 | 走 `card.py` |
+
+**单一真源**：字段与信源的对应关系只写在信源表的 `coverage` 里；字段文件的 `channels` 由脚本反查生成。
+
+脚本按自身位置解析路径（`tools/` 的上一级再进 `config/`、`input/`、`template/`、`output/`），所以在任意目录执行结果一致；下文命令默认在 `HRHOT/` 下执行。
+
+## 只保留 Agent 可执行的信源
+
+信源表是给 Agent 自主采集用的，因此：
+
+- **已移除**无法由 Agent 自主执行的信源：线下类（行业交流、产品体验），以及无自助检索入口的应用商店、
+  领英、舆情工具/数据、公众号、爱企查、行业技术论坛等。被移除的原渠道标签记在顶层 `excluded_legacy_labels`，
+  附原因，便于追溯。
+- **保留**需要登录/付费的信源（BOSS直聘、天眼查、脉脉、财新、企查查等）：登录后 Agent 可执行，
+  用 `tools/browser_check.py --ids` 复测即可。
+- **保留**暂时没有稳定公开检索入口的信源（券商研报库、专利库、薪酬报告等）：`search_url: null`，
+  `search_note` 写明替代方式（登录后检索、按股票代码定位、`site:` 搜索引擎）。
+- 新增信源前先判断：Agent 能不能只靠浏览器/HTTP 完成？不能就不加。
+
+## 快速开始
+
+```bash
+cd HRHOT
+python3 tools/seed_sources.py                 # 仅首次：生成 config/采集渠道信源.yaml（已存在会拒绝，需 --force）
+python3 tools/csv_to_yaml.py                  # 生成 config/竞对信息采集字段.yaml（含 channels）
+python3 tools/validate_sources.py --check --csv   # 校验；--csv 可比对 CSV 标签推导
+
+python3 tools/check_sources.py --write        # 可选：HTTP 层实测并回填，报告落 output/信源可用性检查.md
+./tools/run_browser_check.sh                  # 可选：浏览器复核（默认 Playwright，无人值守）
+```
+
+日常只改 `config/采集渠道信源.yaml`，改完重跑 `tools/csv_to_yaml.py` 与 `tools/validate_sources.py --check`。
+
+## 信源表结构
+
+```yaml
+- id: boss-zhipin              # 稳定主键（小写连字符），改 URL 也不改 id
+  name: BOSS直聘               # 唯一显示名
+  type: 招聘平台               # 见 dictionary.type
+  url: https://www.zhipin.com/                                   # 站点首页
+  search_url: https://www.zhipin.com/web/geek/job?query={企业名称}  # 检索入口，代入企业名称
+  search_note: null                                              # 无检索入口时的说明
+  last_checked: '2026-11-30'   # 最近一次复核日期
+  check_result: 需登录         # 可用/需登录/反爬/需JS渲染/可达未确认/不可用/无检索入口
+  check_method: browser        # http / browser；browser 结果优先，HTTP 脚本会跳过
+  credibility: 3               # 0-5，见 dictionary.credibility_scale
+  access: {login: 免登录, cost: 免费, openness: 公开}
+  applicability:
+    listed: 适用               # 适用 / 部分适用 / 不适用
+    non_listed: 适用
+    non_listed_flag: true      # 非上市企业信息可获取且值得优先投入
+    non_listed_note: 非上市企业无强制披露，招聘页是主要窗口
+  reason: 在招岗位反推部门设置、扩招方向与薪资带宽区间。
+  legacy_labels: [招聘平台]    # 来源的原表渠道标签，用于追溯
+  coverage:                    # 采集定位：能采到的字段（分类/组/字段名）
+    - category: 组织与人才结构类
+      group: 部门与团队设置
+      fields: [一级部门清单（研发、产品、市场、销售、职能等）, 核心事业部/研发中心划分]
+  created_at: '2026-11-30'
+  updated_at: '2026-11-30'
+  deleted: false               # 软删除
+  deleted_at: null
+```
+
+顶层还有 `excluded_legacy_labels`，记录被排除的原渠道标签与原因：
+
+```yaml
+excluded_legacy_labels:
+  - {label: 行业交流, reason: 线下访谈，Agent 无法执行，已从信源清单移除}
+  - {label: 产品体验, reason: 需人工试用产品并主观判断，Agent 无法执行，已从信源清单移除}
+```
+
+口径约定：
+
+- `credibility`：5 法定披露/官方原始记录，4 权威数据库/企业官方一手，3 行业媒体/公开招聘信息/第三方研究，2 二手转述/匿名员工自述，1 传闻/单一匿名线索，0 不可用。
+- `access`：`login` 免登录/需登录/不适用（注册与登录视为同一件事，不保留「需注册」）；`cost` 免费/部分收费/收费/不适用；`openness` 公开/半公开/非公开。
+- `url` 是站点首页，全局唯一；`search_url` 是检索入口，固定用 `{企业名称}` 占位，没有公开入口时填 null 并在 `search_note` 写明原因。
+- `non_listed_flag` 是人工判断，不与 `non_listed` 等值推导；标 true 时 `non_listed` 不能是「不适用」。
+- `check_method: browser` 的条目，`check_sources.py` 默认跳过；要覆盖加 `--force-http`。
+
+## 检索入口（search_url）怎么用
+
+信源表的目标是「适用于任何一家企业」。采集时取一个企业名称（如「第四范式」），遍历未删除的信源，
+把 `search_url` 里的 `{企业名称}` 替换成该名称，就能逐站打开检索页：
+
+```
+BOSS直聘   https://www.zhipin.com/web/geek/job?query=第四范式
+企查查     https://www.qcc.com/search?key=第四范式
+36氪       https://36kr.com/search/articles/第四范式
+企业官网   https://www.bing.com/search?q=第四范式+官网    # 先定位官网域名
+```
+
+- 当前 **23 条**有检索入口；其余 1 条（应届生求职网）是页面内 POST 表单，`search_url: null`，步骤写在 `search_note`。
+- 占位符统一为 `{企业名称}`，采集器只做一次字符串替换；不要写成 `{企业域名}`——域名不是输入项。
+- 个别站点的检索是页面内 **POST 表单**，参数拼不进 URL（GET 传参返回空结果）。例如应届生求职网的宣讲会列表：
+  打开 `https://my.yingjiesheng.com/xuanjianghui.html`，在 `input[name=word]` 填入企业名后回车，
+  返回公司/学校/时间/地点。这类条目 `search_url` 仍为 `null`，可执行步骤写进 `search_note`。
+
+## 可用性复核
+
+### 1. HTTP 层（check_sources.py）
+
+```bash
+python3 tools/check_sources.py              # 只出报告 output/信源可用性检查.md
+python3 tools/check_sources.py --write      # 同时回填 check_result / last_checked / check_method=http
+python3 tools/check_sources.py --sample 商汤 # 换样本企业
+```
+
+| 判定 | 含义 |
+|---|---|
+| 可用 | 页面返回内容且含样本企业名 |
+| 需JS渲染 | HTTP 正常，但结果是前端渲染，脚本看不到内容 |
+| 可达未确认 | HTTP 正常但未见样本内容 |
+| 需登录 | 跳转登录页 |
+| 反爬 | 403/412/418/429 或有验证码/风控提示 |
+| 无检索入口 | 没有公开检索地址（`search_url: null`） |
+
+脚本**不执行 JS**，只能做基线；`需JS渲染 / 可达未确认` 必须用浏览器复核。
+
+### 2. 浏览器层（browser_check.py，双引擎）
+
+**关于「要允许远程调试吗」弹窗**：Chrome 144+ 用 `--remote-debugging-port` 连本机 Chrome 时，
+每次连接可能弹一次授权，官方还没有「永久允许」选项（上游 issue #825 仍在请求），
+所以不适合无人值守。为此提供两个引擎：
+
+| 引擎 | 连接方式 | 授权弹窗 | 适用场景 |
+|---|---|---|---|
+| `playwright`（默认） | Playwright 管道驱动系统 Chrome | **无** | 定时任务、无人值守、反爬弱的站点 |
+| `cdp` | 本机 Chrome 9222 + web-access cdp-proxy | 每次启动可能弹一次 | 需要登录态、反爬强的站点 |
+
+**无人值守（默认 Playwright）**
+
+```bash
+./tools/run_browser_check.sh                    # 复核未复核过的条目并回填
+./tools/run_browser_check.sh --force --write    # 全量重测
+./tools/run_browser_check.sh --ids boss-zhipin,tianyancha,maimai --write   # 登录后复测指定条目
+./tools/run_browser_check.sh --headed           # 有窗口，首次登录用（profile: ~/.cache/wa-pw-profile）
+```
+
+定时任务示例：
+
+```cron
+0 9 * * 1 cd /path/to/HRHOT && ./tools/run_browser_check.sh >> /tmp/wa-check.log 2>&1
+```
+
+**高保真（CDP，需点一次「允许」）**
+
+```bash
+WA_ENGINE=cdp ./tools/run_browser_check.sh --force --write
+WA_ENGINE=cdp ./tools/run_browser_check.sh --ids qcc,zhaopin --force --write
+```
+
+wrapper 会自动起独立 profile 的 Chrome（`~/.cache/wa-profile`）与 proxy；登录态留在 profile 里，
+下次只需偶尔重新登录。也可以绕过 wrapper 直接调：
+
+```bash
+python3 tools/browser_check.py --engine playwright --sample 第四范式 --write
+python3 tools/browser_check.py --engine cdp --ids tianyancha --force --write
+python3 tools/browser_check.py --wait 10        # 页面慢时加长等待
+```
+
+**判定口径**
+
+| 判定 | 含义 |
+|---|---|
+| 可用 | 页面渲染且命中样本企业 |
+| 需登录 | 跳转登录页（登录后应复测） |
+| 反爬 | 出现验证码/风控 |
+| 可达未确认 | 页面正常但未见样本（可能无收录） |
+| 不可用 | 空白/404/加载失败 |
+
+**两个引擎的已知差异**：Playwright 的自动化特征更明显，企查查、智联招聘等会返回
+405 / Security Verification，被判「反爬 / 不可用」；这些站点用 CDP（真实 Chrome profile）更准。
+BOSS直聘还会识别 Playwright 并把页面跳回 `about:blank`，这类必须走 CDP。
+当前 20 条信源有浏览器复核结论（CDP 为主，个别 Playwright），Playwright 适合做日常回归与新信源的初筛。
+
+**登录墙条目（暂缓）**：BOSS直聘、天眼查、脉脉目前没有可用账号，`check_result` 保持「需登录」，
+不做进一步验证。等有账号后执行：
+
+```bash
+WA_ENGINE=cdp ./tools/run_browser_check.sh --ids boss-zhipin,tianyancha,maimai --force --write
+```
+
+登录态保存在 `~/.cache/wa-profile`，之后复用；Cookie 过期再重登即可。
+
+**应届生求职网（混合门槛）**：首页会自动弹登录框，站内职位检索需登录，`q.yingjiesheng.com` 检索页
+还会出滑动验证；但**宣讲会列表免登录**，检索是 POST 表单（见「检索入口」一节）。该条目按可用路径
+记为 `check_result: 可用`、`access.login: 免登录`，采集时只走宣讲会列表，不要点首页搜索框。
+
+## 增删改查
+
+**新增信源**
+
+1. 先确认 Agent 能执行（网页/登录可完成），线下或纯人工的不要加。
+2. 在 `sources` 末尾复制一条记录，改 `id`/`name`/`url`/`search_url`/`reason`。
+3. 填 `coverage`：`category`/`group` 必须与字段文件一致，`fields` 写字段名。
+4. `created_at`/`updated_at` 写当天。
+5. 跑 `python3 tools/csv_to_yaml.py && python3 tools/validate_sources.py --check`。
+6. 有 `search_url` 的，跑一次 `check_sources.py` 或 `browser_check.py` 并回填。
+
+**修改 URL / 可信度 / 门槛**
+
+只改信源表 → 重跑生成与校验。字段文件的 `channels` 会自动同步新名称与 URL。
+
+**停用 / 删除**
+
+置 `deleted: true` 并填 `deleted_at`（`coverage` 保留）。重跑后该信源从所有字段的 `channels` 移除。
+恢复：置回 `deleted: false`、`deleted_at: null`，再重跑。
+彻底移除（如线下类）时，同时把原渠道标签写进 `excluded_legacy_labels`，否则校验会报「标签未覆盖」。
+
+**新增字段**
+
+字段结构只来自 CSV：先在 `竞对信息采集规整表 - Sheet4.csv` 加行，跑 `python3 tools/csv_to_yaml.py`，新字段会以 `channels: []` 出现并在校验里提示，再到信源表补 coverage。
+
+**合并两个信源**
+
+保留一条（URL 唯一），把另一条的 `legacy_labels` 与 `coverage` 合并进来，删除多余记录，重跑。
+
+## 校验与报错
+
+`validate_sources.py` 检查：枚举合法（含 `check_result` / `check_method`）、id/name/url 唯一、URL 格式与 `{企业名称}` 占位、时间戳、软删除一致性、coverage 字段存在、双向引用、字段文件同步；`--csv` 额外提示与 CSV 标签推导的差异；**coverage 人工补源后这类「CSV 推导 X 个信源，coverage 实际 Y 个」属预期差异（不计 error）**，`--check`（不带 `--csv`）为 0 warning。
+
+常见报错：
+
+| 报错 | 处理 |
+|---|---|
+| `字段文件未同步` | 重跑 `python3 tools/csv_to_yaml.py` |
+| `coverage 指向不存在的字段` | 字段被改名/移组：按新路径改 coverage，或先在 CSV 恢复字段 |
+| `url 重复` | 两条记录指向同一站点：合并为一条，合并 `legacy_labels` |
+| `重复键` | 同一记录里写了两次同名键（YAML 会静默覆盖，这里直接报错） |
+| `deleted=true 需填 deleted_at` | 补齐删除日期，或把 deleted 改回 false |
+| `标签同时出现在信源与排除清单` | 从 `excluded_legacy_labels` 或 `legacy_labels` 二选一 |
+| `legacy_labels 未覆盖渠道标签` | 补信源，或把标签写进 `excluded_legacy_labels` 并写原因 |
+
+## 备注
+
+- 两份报告分工：`output/信源可用性检查.md` 是 HTTP 基线，`output/浏览器复核记录.md` 是真实渲染结论；冲突时以 `check_method: browser` 为准。
+- 企业官网、企业校招官网没有固定域名，`url` 为空，靠 Bing 入口定位；字段 `channels` 中 `url: null`。
+- `jobui.com` 对脚本访问返回反爬/验证码，浏览器打开通常可用。
+- 原表「采集渠道建议」列只用于首次播种与追溯，运行期以信源表为准。
+
+## 情报库（`template/情报库模板.yaml` + `tools/intel.py`）
+
+每条采集到的内容写成一行记录，落在 `config/情报库.yaml`（首次 `add` 时自动创建）。字段定义、必填与枚举见 `template/情报库模板.yaml`；友商简称以 `config/友商清单.yaml` 为准；来源必须是 `config/采集渠道信源.yaml` 里未删除的信源名；提及字段必须是 `config/竞对信息采集字段.yaml` 里的字段名。
+
+| 命令 | 作用 |
+| --- | --- |
+| `add --title … --summary … --url … --published … --source … --company … --field …` | 写入一条情报：自动生成「6 位随机码-采集时间戳」编号，按 URL（去 `utm_*`）去重 |
+| `review <id> --status 已入库 --note … --reviewer …` | 人工复核；状态非「待复核」时必须填 `--reviewer` |
+| `latest --source … [--company …]` | 某信源已入库的最新发布日期，作增量采集水位线 |
+| `list [--source --company --status]` | 按条件列出 |
+| `check` | 全库校验，有错误退出码 1 |
+
+摘要 ≤150 字；发布日期写 `YYYY-MM-DD` 或 `YYYY-MM-DD hh:mm:ss`（信源没有时分秒就只写年月日）；状态取值 待复核 / 已入库 / 已引用 / 已驳回。`add` 另有可选 `--collected --topics --tags`。
+
+```bash
+python3 tools/intel.py add --title "…" --summary "…" --url https://… --published 2026-11-30 \
+    --source 36氪 --company 容联 --field 融资动态
+python3 tools/intel.py check
+```
+
+## 友商情报卡（`template/友商情报卡模板.md` + `tools/card.py`）
+
+- `gen_intel_card.py` 由字段 YAML 生成模板；字段增删后重跑，再对已有卡片执行 `card.py upgrade` 补齐缺失字段块（不动已有内容）。
+- 每个友商一张卡，默认放 `output/cards/<企业>.md`。**更新一律走 `card.py`，不要手改字段区块。**
+
+| 命令 | 作用 |
+| --- | --- |
+| `init <企业>` | 生成卡片，写入 `created` 与 `created_seal` |
+| `src <卡> --id qcc --url …` | 登记来源，返回 `[S#]` |
+| `set <卡> <字段ID> --value … --src S1 --conf 4 --status 已验证` | 原子更新一个字段，旧值自动进「历史」，写更新记录 |
+| `stale <卡>` | 列出待刷新总结及其依据材料 |
+| `seal <卡> G:C1-G1 [--text …]` | 重写总结后封印（键：`G:分组`、`C:维度`、`T:TOP`、`K:TOP`） |
+| `sync <卡>` | 重算完成度、速览、过期标记、`updated`（幂等） |
+| `check <卡>` | 只读校验，有 error 退出码 1，可接 CI |
+
+**防僵尸总结**：总结块记录所依据内容的指纹（`based_on`）。字段指纹 = 值+置信度+状态（改核验日期、来源编号不触发）；分组依据其下字段，维度依据其下分组总结，顶层依据各维度总结。依据变化 → 该总结标「⚠️ 待刷新」，头部汇总待刷新数。级联是逐层的：分组总结被重写封印后，维度才会标过期。
+
+**两个日期**：`created` 由 `created_seal` 保护，被改动时 `check` 报 error；`updated` 仅在卡片内容真实变化时由 `sync` 更新。字段表里的日期列为「核验日期」，只表示该字段最近一次核验。
+
+**Agent 固定流程**：`set` → 看输出的待刷新清单 → `stale` 取材料重写 → `seal`。
+
+### 总结生成规则与提示词（可维护）
+
+`card.py stale` 会把下面对应的 prompt 连同依据材料一起输出给 Agent；**改规则只改本节**，脚本按 `#### prompt:<键>` 标题加 `text` 代码块读取，不要改标题格式。`check` 会按「格式契约」校验顶层一页结论。
+
+**我方定位**（威胁等级与建议动作的判断基准，须与实际一致）：中关村科金（品牌「得助智能」）——面向政企的企业级大模型技术与应用服务商。
+
+- **产品定位**：以「Agentic AI 平台 + 全场景应用矩阵」交付端到端企业智能，从交付工具转向交付结果；主打大模型与联络中心、音视频的垂类结合，强调金融级合规与私有化交付。
+- **核心客群**：第一梯队为金融（银行、保险、证券、财富、消保）；其次制造与交通央国企、汽车、能源、零售电商、政务（公安、医保、公积金、农业）。对象为大中型政企，买单方多为客服、营销、销售、运营、HR 等业务部门加 IT 科技部。
+- **主打能力**：① 智能客服与联络中心（智能外呼、文本机器人、会话助手、智能 IVR、5G 视频客服）；② 销售与营销智能化（销售助手、销售陪练、销售质检、GEO、AI 录音工牌与视频工牌等软硬一体）；③ 大模型平台与 MaaS（得助大模型平台、得助 MaaS 聚合主流模型、PowerClaw、数智联络基座、音视频中台）；④ 自研 AI 引擎（ASR、TTS、声纹、OCR、人脸识别、多模态防伪，可单独售卖也可组合进上层产品）；⑤ 金融合规类（智能双录、可回溯管理、远程视频业务办理、智能知识库与写作、问数、审核）。
+
+**完成度口径**：已采集 = 状态为 🟨已采未验 / ✅已验证 / ⚠️存疑 的字段；目标 = 全部字段扣除 ➖不适用；占比 = 已采集 ÷ 目标。头部显示 `87/213 = 40.8%（高优先 40/110 = 36.4%；已验证 30）`，各维度显示 `a/b = p%`。
+
+**层级与依赖**：字段 → 分组要点(G) → 维度结论(C) → 一页结论(T 判断/等级/动作 + K 关键事实)。五大维度速览不用模型：小结取 C 的首句，其余列由脚本计算。
+
+#### prompt:common
+
+```text
+通用约束（所有总结适用）：
+1. 只使用依据材料中已有的值，不引入外部知识，不推测。
+2. 每个论断用 F:Cx-Gx-Fxx 标注字段 ID（脚本会自动转成跳转链接）。
+3. 状态为 ⚠️存疑 的字段只能写“待核实”，⬜待采 的字段不得当作事实。
+4. 客观陈述，不用“领先”“强大”“显著”等无依据形容词；数字保留原单位和口径。
+5. 中文输出，只改总结块正文，不改块两端的注释标记。
+```
+
+#### prompt:G
+
+```text
+任务：为一个分组写“分组要点”。
+输出格式（严格）：
+> **分组要点**：
+> - {要点1，≤40 字，含 ≥1 个 F:ID}
+> - {要点2}
+> - {要点3，可省}
+规则：
+- 2–3 条；按“高优先 → 置信度高 → 核验日期新”排序。
+- 只写已采集字段；未采集的不写，不凑条数。
+- 本组已采比例 <30% 时，首条写“（样本不足：已采 a/b）”。
+- 所有字段均未采集时保持占位，不要生成。
+```
+
+#### prompt:C
+
+```text
+任务：为一个维度写“维度结论”。输入是本维度各分组要点。
+输出格式（严格）：
+> **维度结论**：{首句：≤30 字的定性判断，可独立阅读，不含 F:ID，不含“本维度”}。{次句：≤50 字，补充支撑，含 ≥1 个 F:ID}
+规则：
+- 首句会原样进入顶部“五大维度速览”，必须自带主语和结论。
+- 本维度已采比例 <30% 时，首句以“（初步）”开头。
+- 只依据本维度分组要点，不跨维度引用。
+```
+
+#### prompt:T
+
+```text
+任务：写“一页结论”的三行判断。输入是五个维度结论、整体完成度、我方定位。
+输出格式（严格，三行，行首为“- ”）：
+- **一句话判断**：{友商简称}是{定位，≤15 字}，{最强点，≤20 字}；对我们意味着{影响，≤20 字}。（全句 ≤80 字）
+- **威胁等级**：{高|中|低}（依据：{≤40 字，含 ≥1 个 F:ID}）
+- **建议动作**：{跟进|对标|预警|无需动作}
+威胁等级判据：
+- 高：在我方核心客群/主打能力上，有已验证（✅）且我方不具备或明显落后的优势；或近 6 个月有重大动作（融资、标杆客户、产品发布）。
+- 中：部分重叠，优势尚未形成对我方的直接压力。
+- 低：业务/客群重叠小。
+- 信息不足（整体完成度 <30% 或高优先已验证 <5 项）：等级最高写“中”，依据以“信息不足”开头。
+建议动作映射：高且有具体可对标差距 → 对标；高且动向不明 → 预警；中 → 跟进；低 → 无需动作。
+```
+
+#### prompt:K
+
+```text
+任务：选并写 3 条“关键事实”。输入是候选字段清单（stale 输出，已按优先级与置信度排序）和五个维度结论。
+输出格式（严格，三行）：
+- **关键事实 1**：{事实陈述，≤40 字，含具体数字或名称} → F:Cx-Gx-Fxx
+- **关键事实 2**：…
+- **关键事实 3**：…
+选取规则（依次应用）：
+1. 只选候选清单中的字段，一条事实只引用一个字段 ID，陈述必须与字段值一致。
+2. 优先选能支撑“威胁等级/建议动作”判断的事实。
+3. 3 条尽量来自不同维度；同维度并列时选置信度高、核验日期新的。
+4. 候选不足 3 条时，缺的行写“- **关键事实 n**：（待采集，候选不足）”，不要保留 {{ }} 占位（否则无法封印）。
+```

@@ -1,0 +1,226 @@
+# -*- coding: utf-8 -*-
+"""用真实浏览器复核信源检索入口。
+
+两种引擎：
+- playwright（默认）：用 Node Playwright 自带的 Chromium，管道连接，**不会触发 Chrome 的
+  「要允许远程调试吗」授权弹窗**，适合无人值守；登录态保存在持久 profile 里。
+- cdp：通过 web-access 的 cdp-proxy 连本机 Chrome（9222），适合临时借用日常浏览器。
+  注意 Chrome 144+ 每次连接可能弹一次授权，无法用参数关闭。
+
+用法：
+    python3 tools/browser_check.py                                  # 默认 playwright + 第四范式，只看结果
+    python3 tools/browser_check.py --write                          # 回填信源表 + 生成 output/浏览器复核记录.md
+    python3 tools/browser_check.py --ids aiqicha,boss-zhipin --write # 登录后复测指定条目
+    python3 tools/browser_check.py --headed                         # 有窗口（首次登录用）
+    python3 tools/browser_check.py --engine cdp --write             # 走本机 Chrome（需先起 proxy）
+"""
+import argparse
+import datetime
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)                     # HRHOT/
+SOURCE_FILE = os.path.join(ROOT, "config", "采集渠道信源.yaml")
+REPORT_FILE = os.path.join(ROOT, "output", "浏览器复核记录.md")
+DEFAULT_PROXY = "http://127.0.0.1:3456"
+
+
+def http_json(method, url, data=None, timeout=120):
+    req = urllib.request.Request(url, data=(data.encode("utf-8") if data else None),
+                                 method=method)
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
+
+
+def proxy_ready(base):
+    try:
+        health = http_json("GET", base + "/health", timeout=5)
+        return bool(health.get("status") == "ok" and health.get("connected"))
+    except Exception:
+        return False
+
+
+def evaluate(base, target, expression):
+    return http_json("POST", base + "/eval?target=" + target, expression).get("value") or {}
+
+
+def classify(info):
+    title = info.get("title") or ""
+    url = info.get("url") or ""
+    text = title + " " + (info.get("snippet") or "")
+    if (info.get("len") or 0) < 60:
+        return "不可用", "页面空白或加载失败"
+    if any(w in text for w in ("验证码", "安全验证", "访问异常", "访问过于频繁")):
+        return "反爬", "出现验证/风控提示"
+    if "login" in url.lower() or "登录" in title:
+        return "需登录", "跳转登录页"
+    if info.get("has"):
+        return "可用", "页面命中样本企业"
+    return "可达未确认", "页面渲染正常但未见样本内容"
+
+
+def collect_playwright(todo, sample, wait, headed):
+    targets = [{"id": s["id"], "url": s["search_url"].replace("{企业名称}", urllib.parse.quote(sample))}
+               for s in todo]
+    tmpdir = tempfile.mkdtemp(prefix="wa-pw-")
+    targets_path = os.path.join(tmpdir, "targets.json")
+    results_path = os.path.join(tmpdir, "results.json")
+    with io.open(targets_path, "w", encoding="utf-8") as fh:
+        json.dump(targets, fh, ensure_ascii=False)
+    cmd = ["node", os.path.join(HERE, "browser_check_pw.mjs"), targets_path, results_path,
+           sample, str(wait), "1" if headed else "0"]
+    subprocess.run(cmd, check=True)
+    with io.open(results_path, "r", encoding="utf-8") as fh:
+        return {item["id"]: item for item in json.load(fh)}
+
+
+def collect_cdp(todo, sample, wait, proxy):
+    quoted = urllib.parse.quote(sample)
+    js = ("(() => {const t=(document.body.innerText||'').replace(/\\s+/g,' ');"
+          "return {title:document.title.slice(0,90),url:location.href.slice(0,150),"
+          "len:t.length,has:(document.title+t).indexOf('%s')>=0,snippet:t.slice(0,300)};})()"
+          % sample)
+    infos = {}
+    for s in todo:
+        url = s["search_url"].replace("{企业名称}", quoted)
+        target = None
+        try:
+            target = http_json("POST", proxy + "/new", url)["targetId"]
+            time.sleep(wait)
+            info = evaluate(proxy, target, js)
+            if (info.get("len") or 0) < 100:
+                time.sleep(4)
+                info = evaluate(proxy, target, js) or info
+        except Exception as exc:
+            info = {"title": "", "len": 0, "error": str(exc)[:120]}
+        finally:
+            if target:
+                try:
+                    http_json("GET", proxy + "/close?target=" + target, timeout=20)
+                except Exception:
+                    pass
+        infos[s["id"]] = info
+    return infos
+
+
+def update_yaml(results, today):
+    """按行回填，保留信源表原有块/行内混排格式。"""
+    text = io.open(SOURCE_FILE, "r", encoding="utf-8").read()
+    blocks = re.split(r"(?m)^(?=  - id: )", text)
+    out = []
+    for block in blocks:
+        m = re.match(r"  - id: (\S+)\n", block)
+        if not m or m.group(1) not in results:
+            out.append(block)
+            continue
+        verdict = results[m.group(1)]
+        block = re.sub(r"(?m)^    check_result: .*$", "    check_result: " + verdict, block)
+        block = re.sub(r"(?m)^    last_checked: .*$", "    last_checked: '%s'" % today, block)
+        if re.search(r"(?m)^    check_method:", block):
+            block = re.sub(r"(?m)^    check_method: .*$", "    check_method: browser", block)
+        else:
+            block = re.sub(r"(?m)^(    check_result: .*)$", r"\1\n    check_method: browser", block)
+        out.append(block)
+    io.open(SOURCE_FILE, "w", encoding="utf-8").write("".join(out))
+
+
+def write_report(today, sample, engine):
+    doc = yaml.safe_load(io.open(SOURCE_FILE, encoding="utf-8").read())
+    rows = [s for s in doc["sources"] if s.get("check_method") == "browser"]
+    counts = {}
+    for s in rows:
+        counts[s["check_result"]] = counts.get(s["check_result"], 0) + 1
+    lines = [
+        "# 浏览器复核记录",
+        "",
+        "- 复核时间：%s" % today,
+        "- 样本企业：%s" % sample,
+        "- 引擎：%s" % ("Playwright（管道驱动本机 Chrome，无授权弹窗）" if engine == "playwright"
+                        else "本机 Chrome + web-access CDP"),
+        "- 结论分布：%s" % "；".join("%s %d" % (k, v) for k, v in sorted(counts.items(), key=lambda x: -x[1])),
+        "- 说明：登录墙条目需先在 `--headed` 窗口登录，再用 `--ids` 复测。",
+        "",
+        "| 信源 | 检索入口 | 判定 | 说明 |",
+        "|---|---|---|---|",
+    ]
+    for s in rows:
+        lines.append("| %s `%s` | %s | %s | %s |" % (
+            s["name"], s["id"],
+            ("`%s`" % s["search_url"]) if s.get("search_url") else "—",
+            s["check_result"], s.get("search_note") or "—"))
+    io.open(REPORT_FILE, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    return counts
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sample", default="第四范式", help="实测用样本企业名")
+    parser.add_argument("--wait", type=float, default=6, help="页面渲染等待秒数")
+    parser.add_argument("--engine", choices=["playwright", "cdp"], default="playwright")
+    parser.add_argument("--proxy", default=DEFAULT_PROXY, help="仅 --engine cdp 使用")
+    parser.add_argument("--ids", default="", help="只测指定 id，逗号分隔")
+    parser.add_argument("--write", action="store_true", help="回填信源表并生成报告")
+    parser.add_argument("--force", action="store_true", help="连已浏览器复核的条目也重测")
+    parser.add_argument("--headed", action="store_true", help="有窗口运行（首次登录用）")
+    args = parser.parse_args()
+
+    doc = yaml.safe_load(io.open(SOURCE_FILE, encoding="utf-8").read())
+    only = {x.strip() for x in args.ids.split(",") if x.strip()}
+    todo = []
+    for s in doc["sources"]:
+        if s.get("deleted") or not s.get("search_url"):
+            continue
+        if only and s["id"] not in only:
+            continue
+        if not only and s.get("check_method") == "browser" and not args.force:
+            continue
+        todo.append(s)
+    if not todo:
+        print("没有需要复核的条目（--force 可强制重测）")
+        return 0
+
+    if args.engine == "cdp" and not proxy_ready(args.proxy):
+        print("proxy 未就绪。先执行：\n"
+              "  node ~/.dsh/skills/web-access/scripts/cdp-proxy.mjs &\n"
+              "  curl -s http://127.0.0.1:3456/health", file=sys.stderr)
+        return 2
+
+    today = datetime.date.today().isoformat()
+    if args.engine == "playwright":
+        infos = collect_playwright(todo, args.sample, args.wait, args.headed)
+    else:
+        infos = collect_cdp(todo, args.sample, args.wait, args.proxy)
+
+    results, failures = {}, 0
+    for s in todo:
+        info = infos.get(s["id"]) or {"len": 0}
+        verdict, _ = classify(info)
+        results[s["id"]] = verdict
+        if verdict == "不可用":
+            failures += 1
+        print("%-22s %-8s %s" % (s["id"], verdict, (info.get("title") or "")[:42]))
+
+    counts = {}
+    for verdict in results.values():
+        counts[verdict] = counts.get(verdict, 0) + 1
+    print("\n本次 %d 条：%s" % (len(results), "；".join("%s %d" % kv for kv in counts.items())))
+
+    if args.write:
+        update_yaml(results, today)
+        total = write_report(today, args.sample, args.engine)
+        print("已回填信源表；报告 %s（累计 %d 条）" % (REPORT_FILE, sum(total.values())))
+    return 1 if failures == len(results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

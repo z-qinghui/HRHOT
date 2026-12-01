@@ -1,0 +1,39 @@
+# 友商情报库 · 条目模板与字段定义
+# 情报库数据在「情报库.yaml」的 entries 列表中，一条有效信息一条记录；
+# 一律用 python3 intel.py add 写入（自动生成编号、去重、校验），不手改 entries。
+schema_version: 1
+
+fields:                       # 字段定义（真源，intel.py 的校验按此执行）
+  情报信息:
+    id:        {type: 文本,     required: true,  note: "唯一ID = 6位随机码 + 采集时间 YYYYMMDDhhmmss，如 a3k9x2-20261130123218；由脚本生成"}
+    title:     {type: 文本,     required: true,  note: "采集页面的原文标题，不改写"}
+    summary:   {type: 文本,     required: true,  note: "150字内精读摘要；摘要生成模块可重写，改后 summary_by 记录生成者"}
+    url:       {type: 链接,     required: true,  note: "原文 URL，http(s)；同一 URL 只入库一次（规范化后比较）"}
+    published: {type: 日期,     required: true,  note: "原始发布日期。有时分秒写 'YYYY-MM-DD hh:mm:ss'，否则只写 'YYYY-MM-DD'；增量采集的水位线"}
+    collected: {type: 日期时间, required: true,  note: "采集时间 'YYYY-MM-DD hh:mm:ss'，脚本自动取当前时间"}
+    source:    {type: 文本,     required: true,  note: "信源 name，必须是 采集渠道信源.yaml 中的 name"}
+  情报归属:
+    companies: {type: 文本列表, required: true,  note: "提及企业，友商简称，取自 友商清单.yaml；一条情报可提及多家"}
+    fields:    {type: 文本列表, required: true,  note: "提及字段，取自 竞对信息采集字段.yaml 的 fields.name；可多个"}
+    topics:    {type: 文本列表, required: false, note: "主题 = 字段所属 categories.name；留空由脚本按 fields 自动推导"}
+    tags:      {type: 文本列表, required: false, note: "标签 = 字段所属 groups.name；留空由脚本按 fields 自动推导"}
+  情报维护:
+    status:    {type: 单选,     required: true,  enum: [待复核, 已入库, 已引用, 已驳回], default: 待复核}
+    review_note: {type: 文本,   required: false, note: "复核意见，人工填写"}
+    reviewer:  {type: 人员,     required: false, note: "复核人，人工确认；status 变为 已入库/已引用/已驳回 时必填"}
+
+example:                      # 一条示例（仅示意，不在情报库中）
+  id: a3k9x2-20261130123218
+  title: 某友商发布新一代智能陪练产品
+  summary: 150字内摘要……
+  url: https://example.com/news/123
+  published: "2026-11-28 09:30:00"
+  collected: "2026-11-30 12:32:18"
+  source: 36氪
+  companies: [知鸟]
+  fields: [AI产品布局]
+  topics: [产品与技术]
+  tags: [AI能力]
+  status: 待复核
+  review_note: ""
+  reviewer: ""

@@ -1,0 +1,688 @@
+# 竞对信息采集渠道信源表（主数据，人工维护）
+#
+# 维护约定
+# - coverage 是「字段 ↔ 信源」关系的唯一真源；改完本文件后重跑：
+#     python3 csv_to_yaml.py && python3 validate_sources.py
+# - stats 是生成物（字段/信源数 + check_method + access_login 统计），由 csv_to_yaml.py 刷新，勿手改。
+# - 新增信源：复制一条记录，改 id/name/url，按需填 coverage，created_at/updated_at 写当天。
+# - 停用信源：deleted: true，并填 deleted_at（coverage 保留，恢复时置回 false/null 即可）。
+# - URL 唯一：同一站点不要建两条记录；多渠道含义用 legacy_labels 合并。
+# - id 稳定不变（URL 改了也不改 id），字段文件通过 id 引用。
+#
+# 字段口径
+# - credibility：0-5，按 dictionary.credibility_scale。
+# - access：login（免登录/需登录/不适用）、cost（免费/部分收费/收费/不适用）、openness（公开/半公开/非公开）。
+# - applicability：listed / non_listed 各取 适用|部分适用|不适用；non_listed_flag=true
+#   表示「非上市企业信息可获取且值得优先投入」（人工判断，不与 non_listed 等值推导）。
+# - url 是站点首页；search_url 是检索入口，固定用 {企业名称} 占位（采集时代入调研对象名称）。
+#   没有公开检索入口的信源，search_url 为 null，用 search_note 说明检索方式或限制。
+# - legacy_labels：来源的原表渠道标签（44 个），用于追溯与重建映射。
+#
+schema_version: 1
+title: 竞对信息采集渠道信源表（科技类友商调研）
+description: 每条信源含 URL、可信度、门槛、上市/非上市适用性、入选理由与采集定位；coverage 是字段与信源关系的唯一真源，竞对信息采集字段.yaml 的 channels 由脚本反查生成。
+excluded_legacy_labels:
+  - label: 行业交流
+    reason: 线下访谈，Agent 无法执行，已从信源清单移除
+  - label: 产品体验
+    reason: 需人工试用产品并主观判断，Agent 无法执行，已从信源清单移除
+  - label: 应用商店
+    reason: 商店按 App 名检索（非企业名），且 Apple/小米无稳定网页检索，Agent 无法执行，已从信源清单移除
+  - label: 领英
+    reason: 国内访问受限（451）且需登录，Agent 无法执行，已从信源清单移除
+  - label: 舆情工具
+    reason: 需登录后台人工配置监测方案（SaaS），无自助企业检索，Agent 无法执行，已从信源清单移除
+  - label: 舆情数据
+    reason: 需登录后台人工配置监测方案（SaaS），无自助企业检索，Agent 无法执行，已从信源清单移除
+  - label: 公众号
+    reason: 微信内搜一搜无法稳定抓取，无公开网页检索入口，Agent 无法执行，已从信源清单移除
+  - label: 爱企查
+    reason: 登录墙（实测未登录跳登录页），用户确认删除
+  - label: 行业技术论坛
+    reason: 对应技术社区信源（InfoQ、稀土掘金、信通院）均已删除
+  - label: 创投平台
+    reason: 对应信源（投资界、IT桔子）均不可用已删除，改由 36氪 等财经媒体覆盖创投动态
+
+updated_at: '2026-11-30'
+stats:
+  categories: 5
+  groups: 20
+  fields: 213
+  source_rows: 90
+  sources: 24
+  channel_links: 859
+  check_method:
+    browser: 20
+    http: 4
+  access_login:
+    免登录: 19
+    需登录: 5
+dictionary:
+  type: [官方披露, 工商与企业数据库, 知识产权与专利, 财经与行业媒体, 创投平台, 研究机构与数据, 券商研报, 招聘平台, 职场社区与点评, 企业自有站点, 自媒体, 应用商店, 舆情监测, 技术社区, 薪酬与人才咨询, 线下与人工]
+  credibility_scale:
+    5: 法定披露/官方原始记录
+    4: 权威数据库/企业官方一手
+    3: 行业媒体/公开招聘信息/第三方研究
+    2: 二手转述/匿名员工自述
+    1: 传闻/单一匿名线索
+    0: 不可用
+  access_login: [免登录, 需登录, 不适用]
+  access_cost: [免费, 部分收费, 收费, 不适用]
+  access_openness: [公开, 半公开, 非公开]
+  applicability: [适用, 部分适用, 不适用]
+sources:
+  - id: cninfo
+    name: 巨潮资讯网
+    type: 官方披露
+    url: https://www.cninfo.com.cn/
+    search_url: https://www.cninfo.com.cn/new/fulltextSearch?keyWord={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 5
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 不适用, non_listed_flag: false, non_listed_note: 仅覆盖上市/挂牌公司法定披露}
+    reason: A股公告、年报与股权激励计划全文，一手法定披露，可核验营收结构与激励条款。
+    legacy_labels: [招股书/年报, 招股书/公告, 招股书/股权激励公告, 投融资公告, 合作公告]
+    coverage:
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [近期战略规划, 重点拓展领域]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收模式, 核心收入来源, 营收结构, 重大战略合作, 上下游生态布局]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [主要盈利板块, 各业务营收占比]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [渠道壁垒, 销售渠道, 合作生态]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [生态合作布局, 上下游核心合作方, 政企合作, 行业资源储备情况]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比, 供应链布局, 核心供应商资源]}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [期权/股权覆盖范围（全员/核心岗/管理层）, 期权授予条件, 授予额度, 授予周期, 期权归属周期, 行权规则, 行权价格, 期权退出回购规则, 分红政策, 其他长期激励形式（限制性股票、员工持股计划等）]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: sse
+    name: 上海证券交易所
+    type: 官方披露
+    url: https://www.sse.com.cn/
+    search_url: https://www.sse.com.cn/home/search/index.shtml?webswd={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 5
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 不适用, non_listed_flag: false, non_listed_note: 仅覆盖沪市上市/挂牌公司}
+    reason: 沪市公司公告与招股说明书的第一发布渠道，可与巨潮口径互校。
+    legacy_labels: [招股书/年报, 招股书/公告, 招股书/股权激励公告]
+    coverage:
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收模式, 核心收入来源, 营收结构]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [主要盈利板块, 各业务营收占比]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比, 供应链布局, 核心供应商资源]}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [期权/股权覆盖范围（全员/核心岗/管理层）, 期权授予条件, 授予额度, 授予周期, 期权归属周期, 行权规则, 行权价格, 期权退出回购规则, 分红政策, 其他长期激励形式（限制性股票、员工持股计划等）]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: szse
+    name: 深圳证券交易所
+    type: 官方披露
+    url: https://www.szse.cn/
+    search_url: https://www.szse.cn/application/search/index.html?keyword={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 5
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 不适用, non_listed_flag: false, non_listed_note: 仅覆盖深市上市/挂牌公司}
+    reason: 深市公告原文，含问询回复等巨潮未单列的披露。
+    legacy_labels: [招股书/年报, 招股书/公告, 招股书/股权激励公告]
+    coverage:
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收模式, 核心收入来源, 营收结构]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [主要盈利板块, 各业务营收占比]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比, 供应链布局, 核心供应商资源]}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [期权/股权覆盖范围（全员/核心岗/管理层）, 期权授予条件, 授予额度, 授予周期, 期权归属周期, 行权规则, 行权价格, 期权退出回购规则, 分红政策, 其他长期激励形式（限制性股票、员工持股计划等）]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: qcc
+    name: 企查查
+    type: 工商与企业数据库
+    url: https://www.qcc.com/
+    search_url: https://www.qcc.com/search?key={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 需登录, cost: 部分收费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业工商与股权信息同样完整}
+    reason: 工商注册、股东实控、对外投资、资质与风险一站式，非上市企业同样覆盖。
+    legacy_labels: [企查查, 专利信息]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [企业全称, 简称, 成立时间, 注册地, 总部地址, 企业性质, 融资轮次, 估值/市值, 上市状态, 实控人, 核心创始人, 高管团队名单, 员工总规模, 全国/海外分子公司/研发中心分布, 企业资质, 知识产权, 核心专利数量]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [技术路线, 核心研发方向]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [主要投资方, 最新融资时间&金额, 融资用途, 经营风险, 负面舆情, 合规情况]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [异地分公司/研发中心的团队配置, 职能划分]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [技术壁垒, 核心专利, 技术护城河, 资质壁垒, 行业准入, 合规资质]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [管理层级, 决策架构]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: tianyancha
+    name: 天眼查
+    type: 工商与企业数据库
+    url: https://www.tianyancha.com/
+    search_url: https://www.tianyancha.com/search?key={企业名称}
+    search_note: 未登录会跳转登录页
+    last_checked: '2026-11-30'
+    check_result: 需登录
+    check_method: browser
+    credibility: 4
+    access: {login: 需登录, cost: 部分收费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 可穿透非上市企业股权与关联方}
+    reason: 股权穿透与关联企业图谱，适合梳理集团与分公司关系。
+    legacy_labels: [天眼查]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [企业全称, 简称, 成立时间, 注册地, 总部地址, 企业性质, 融资轮次, 估值/市值, 上市状态, 实控人, 核心创始人, 高管团队名单, 员工总规模, 全国/海外分子公司/研发中心分布, 企业资质, 知识产权, 核心专利数量]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [主要投资方, 最新融资时间&金额, 融资用途, 经营风险, 负面舆情, 合规情况]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [异地分公司/研发中心的团队配置, 职能划分]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [资质壁垒, 行业准入, 合规资质]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: cnipa
+    name: 国家知识产权局
+    type: 知识产权与专利
+    url: https://www.cnipa.gov.cn/
+    search_url: https://www.cnipa.gov.cn/jsearchfront/search.do?websiteid=100000000000000&pg=&p=&tpl=20&category=&q={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: http
+    credibility: 5
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 专利商标对非上市企业同样公开}
+    reason: 专利、商标、著作权登记的一手数据，可与商业库互校。
+    legacy_labels: [知识产权局官网, 专利信息]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [企业资质, 知识产权, 核心专利数量]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [技术路线, 核心研发方向]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [技术壁垒, 核心专利, 技术护城河]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: 36kr
+    name: 36氪
+    type: 财经与行业媒体
+    url: https://36kr.com/
+    search_url: https://36kr.com/search/articles/{企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业融资与业务动态的主要报道源}
+    reason: 融资、估值、新业务与人事变动的首发报道，科技赛道覆盖密。
+    legacy_labels: [36氪, 创投分析, 行业分析]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [企业性质, 融资轮次, 估值/市值, 上市状态]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争优势, 品牌标签, 核心竞争对手名单, 对标企业]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [主要投资方, 最新融资时间&金额, 融资用途, 营收模式, 核心收入来源, 营收结构]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [收费模式, 产品/服务定价体系, 主要盈利板块, 各业务营收占比, 盈利增长逻辑, 核心增长驱动因素]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: tmtpost
+    name: 钛媒体
+    type: 财经与行业媒体
+    url: https://www.tmtpost.com/
+    search_url: https://www.tmtpost.com/search?q={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: false, non_listed_note: 非上市企业产品技术报道较少，需交叉验证}
+    reason: 产品与技术路线报道偏深，适合补技术叙事。
+    legacy_labels: [行业媒体, 行业分析]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [实控人, 核心创始人, 高管团队名单, 行业奖项, 重大合作项目]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 主力产品/服务清单, 产品迭代节奏, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [行业排名, 赛道卡位, 核心竞争优势, 品牌标签, 近期战略规划, 重点拓展领域]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收模式, 核心收入来源, 营收结构, 重大战略合作, 上下游生态布局]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [近期组织调整, 架构变革, 部门拆分/合并动态, 管理层级, 决策架构]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [核心人才流向, 挖角/人才引入方向]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [收费模式, 产品/服务定价体系, 主要盈利板块, 各业务营收占比]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [渠道壁垒, 销售渠道, 合作生态]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系, 生态合作布局, 上下游核心合作方, 政企合作, 行业资源储备情况]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: jiemian
+    name: 界面新闻
+    type: 财经与行业媒体
+    url: https://www.jiemian.com/
+    search_url: https://a.jiemian.com/index.php?m=search&a=index&opt=old&msg={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: http
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: false, non_listed_note: 非上市企业动态有覆盖但密度低}
+    reason: 公司动态与人事报道规范，适合整理时间线。
+    legacy_labels: [行业媒体, 媒体报道]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [实控人, 核心创始人, 高管团队名单, 行业奖项, 重大合作项目]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 主力产品/服务清单, 产品迭代节奏, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [行业排名, 赛道卡位, 核心竞争优势, 品牌标签, 近期战略规划, 重点拓展领域, 核心竞争对手名单, 对标企业]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [重大战略合作, 上下游生态布局]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [近期组织调整, 架构变革, 部门拆分/合并动态, 管理层级, 决策架构]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [核心人才流向, 挖角/人才引入方向]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 渠道壁垒, 销售渠道, 合作生态, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系, 生态合作布局, 上下游核心合作方, 政企合作, 行业资源储备情况]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [供应链布局, 核心供应商资源, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [企业文化, 职场氛围, 管理风格, 内部沟通机制, 层级文化, 扁平化程度]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: caixin
+    name: 财新网
+    type: 财经与行业媒体
+    url: https://www.caixin.com/
+    search_url: https://search.caixin.com/newsearch/search?keyword={企业名称}
+    search_note: 部分内容需订阅
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 需登录, cost: 部分收费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 非上市企业以合规与资本事件为主}
+    reason: 财经调查与合规报道权威，适合核查资本与风险事件。
+    legacy_labels: [媒体报道]
+    coverage:
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争对手名单, 对标企业]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [供应链布局, 核心供应商资源, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [企业文化, 职场氛围, 管理风格]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: thepaper
+    name: 澎湃新闻
+    type: 财经与行业媒体
+    url: https://www.thepaper.cn/
+    search_url: https://www.thepaper.cn/searchResult?id={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 非上市企业多出现在区域产业报道}
+    reason: 地方与产业新闻覆盖广，适合补区域布局线索。
+    legacy_labels: [媒体报道]
+    coverage:
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争对手名单, 对标企业]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [供应链布局, 核心供应商资源, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [企业文化, 职场氛围, 管理风格]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: yicai
+    name: 第一财经
+    type: 财经与行业媒体
+    url: https://www.yicai.com/
+    search_url: https://www.yicai.com/search?keys={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: false, non_listed_note: 非上市企业投融资与产业报道可参考}
+    reason: 产业与资本市场报道，适合跟踪战略与投融资。
+    legacy_labels: [媒体报道]
+    coverage:
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争对手名单, 对标企业]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [供应链布局, 核心供应商资源, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [企业文化, 职场氛围, 管理风格]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: sina-finance
+    name: 新浪财经
+    type: 财经与行业媒体
+    url: https://finance.sina.com.cn/
+    search_url: https://biz.finance.sina.com.cn/suggest/lookup_n.php?country=&q={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: http
+    credibility: 2
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 以转载为主，非上市信息需回溯原文}
+    reason: 转载聚合量大，用于快速检索与时间定位，需回溯原文。
+    legacy_labels: [媒体报道]
+    coverage:
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争对手名单, 对标企业]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略, 用户运营策略, 客户留存体系]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [供应链布局, 核心供应商资源, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [企业文化, 职场氛围, 管理风格]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: iresearch
+    name: 艾瑞咨询
+    type: 研究机构与数据
+    url: https://www.iresearch.com.cn/
+    search_url: https://www.iresearch.com.cn/search?keyword={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 免登录, cost: 部分收费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 第三方数据以头部企业为主，非上市样本有限}
+    reason: 市场规模与用户数据方法论公开，适合份额测算。
+    legacy_labels: [行业报告, 第三方数据机构]
+    coverage:
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [产品用户规模, 市场占有率]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [行业排名, 赛道卡位, 核心竞争对手名单, 对标企业]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [组织模式（扁平化/多层级/事业部制）]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [整体离职率, 核心岗位离职率]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [盈利增长逻辑, 核心增长驱动因素, 客户生命周期价值, 获客成本, 复购率]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比, 供应链布局, 核心供应商资源]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: analysys
+    name: 易观分析
+    type: 研究机构与数据
+    url: https://www.analysys.cn/
+    search_url: https://www.analysys.cn/es/search?keyword={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: http
+    credibility: 4
+    access: {login: 需登录, cost: 部分收费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 非上市企业App数据可查但样本少}
+    reason: App 活跃与行业榜单数据，适合核对用户规模口径。
+    legacy_labels: [行业报告, 第三方数据机构]
+    coverage:
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [产品用户规模, 市场占有率]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [行业排名, 赛道卡位, 核心竞争对手名单, 对标企业]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [组织模式（扁平化/多层级/事业部制）]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [整体离职率, 核心岗位离职率]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [盈利增长逻辑, 核心增长驱动因素, 客户生命周期价值, 获客成本, 复购率]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [数据壁垒, 数据资源, 数据应用能力, 品牌壁垒, 市场口碑, 行业话语权]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比, 供应链布局, 核心供应商资源]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: eastmoney-research
+    name: 东方财富研报中心
+    type: 券商研报
+    url: https://data.eastmoney.com/report/
+    search_url: https://so.eastmoney.com/web/s?keyword={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 不适用, non_listed_flag: false, non_listed_note: 研报以上市公司为主，非上市极少}
+    reason: 研报集中检索，适合快速取财务拆解与盈利预测。
+    legacy_labels: [券商研报]
+    coverage:
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收模式, 核心收入来源, 营收结构]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [主要盈利板块, 各业务营收占比, 盈利增长逻辑, 核心增长驱动因素, 客户生命周期价值, 获客成本, 复购率]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [技术壁垒, 核心专利, 技术护城河, 数据壁垒, 数据资源, 数据应用能力]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [技术研发投入, 研发费用占比]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: boss-zhipin
+    name: BOSS直聘
+    type: 招聘平台
+    url: https://www.zhipin.com/
+    search_url: https://www.zhipin.com/web/geek/job?query={企业名称}
+    search_note: 浏览器实测跳登录页（未登录态）
+    last_checked: '2026-11-30'
+    check_result: 需登录
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业无强制披露，招聘页是主要窗口}
+    reason: 在招岗位反推部门设置、扩招方向与薪资带宽区间。
+    legacy_labels: [招聘平台]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [员工总规模, 全国/海外分子公司/研发中心分布]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [组织模式（扁平化/多层级/事业部制）, 近期组织调整, 架构变革, 部门拆分/合并动态]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [一级部门清单（研发、产品、市场、销售、职能等）, 核心事业部/研发中心划分, 业务线团队配置, 重点扩招/缩编部门, 新增业务团队, 异地分公司/研发中心的团队配置, 职能划分]}
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [全员岗位结构占比（研发/产品/运营/销售/职能）, 人才层级分布（基层/资深/专家/管理岗）, 研发人员占比, 核心技术团队规模, 校招/社招招聘侧重, 目标院校/人群]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [人员扩张/收缩节奏, 年度招聘计划]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [产研团队规划, 技术人才储备, 海外市场布局, 国际化战略]}
+      - {category: 薪酬激励体系类, group: 固定薪酬, fields: [整体薪酬分位（行业P25/P50/P75）, 分岗位/分城市/分职级薪资区间, 职级体系, 职级对应薪资带宽, 应届生/社招起薪标准, 校招薪资包]}
+      - {category: 薪酬激励体系类, group: 浮动薪酬与补贴, fields: [各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）]}
+      - {category: 薪酬激励体系类, group: 社保公积金, fields: [社保缴纳基数, 社保缴纳比例, 是否全额缴纳, 公积金缴纳基数, 公积金缴纳比例, 是否封顶, 是否有补充公积金, 补充商业保险, 团体险配置, 保障范围]}
+      - {category: 综合福利与职场政策类, group: 基础假期福利, fields: [法定年假+额外福利年假天数, 年假规则, 婚假, 产假, 陪产假, 育儿假, 哺乳假, 特色假期]}
+      - {category: 综合福利与职场政策类, group: 日常员工福利, fields: [节日福利, 生日福利, 结婚/生育福利, 年度体检, 体检套餐标准, 家属体检福利, 班车/食堂/宿舍, 下午茶, 团建, 旅游福利]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 上下班时间, 是否弹性工作制, 远程办公政策, 居家办公规则]}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [培训体系, 新员工培训, 在职培训, 管理培训, 学习补贴, 考证福利, 学历提升补贴, 内部晋升机制, 轮岗机制, 职业发展通道, 员工关怀, 心理健康支持, EAP服务, 亲子/养老相关福利, 家庭关怀政策]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: liepin
+    name: 猎聘
+    type: 招聘平台
+    url: https://www.liepin.com/
+    search_url: https://www.liepin.com/zhaopin/?key={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 中高端岗位与薪酬报告覆盖非上市企业}
+    reason: 中高端岗位与人才/薪酬报告，适合看管理层与专家岗配置。
+    legacy_labels: [招聘平台, 行业人才报告, 行业薪酬报告]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [员工总规模, 全国/海外分子公司/研发中心分布]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [组织模式（扁平化/多层级/事业部制）, 近期组织调整, 架构变革, 部门拆分/合并动态, 管理层级, 决策架构, 汇报线]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [一级部门清单（研发、产品、市场、销售、职能等）, 核心事业部/研发中心划分, 业务线团队配置, 重点扩招/缩编部门, 新增业务团队, 异地分公司/研发中心的团队配置, 职能划分]}
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [全员岗位结构占比（研发/产品/运营/销售/职能）, 人才层级分布（基层/资深/专家/管理岗）, 研发人员占比, 核心技术团队规模, 校招/社招招聘侧重, 目标院校/人群]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [人员扩张/收缩节奏, 年度招聘计划]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [产研团队规划, 技术人才储备, 海外市场布局, 国际化战略]}
+      - {category: 薪酬激励体系类, group: 固定薪酬, fields: [整体薪酬分位（行业P25/P50/P75）, 分岗位/分城市/分职级薪资区间, 职级体系, 职级对应薪资带宽, 应届生/社招起薪标准, 校招薪资包, 调薪规则, 调薪周期, 调薪幅度]}
+      - {category: 薪酬激励体系类, group: 浮动薪酬与补贴, fields: [各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）, 项目奖金, 专项激励奖金规则]}
+      - {category: 薪酬激励体系类, group: 社保公积金, fields: [社保缴纳基数, 社保缴纳比例, 是否全额缴纳, 公积金缴纳基数, 公积金缴纳比例, 是否封顶, 是否有补充公积金, 补充商业保险, 团体险配置, 保障范围]}
+      - {category: 综合福利与职场政策类, group: 基础假期福利, fields: [法定年假+额外福利年假天数, 年假规则, 婚假, 产假, 陪产假, 育儿假, 哺乳假, 特色假期]}
+      - {category: 综合福利与职场政策类, group: 日常员工福利, fields: [节日福利, 生日福利, 结婚/生育福利, 年度体检, 体检套餐标准, 家属体检福利, 班车/食堂/宿舍, 下午茶, 团建, 旅游福利]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 上下班时间, 是否弹性工作制, 远程办公政策, 居家办公规则, 内部沟通机制, 层级文化, 扁平化程度]}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [培训体系, 新员工培训, 在职培训, 管理培训, 学习补贴, 考证福利, 学历提升补贴, 内部晋升机制, 轮岗机制, 职业发展通道, 员工关怀, 心理健康支持, EAP服务, 亲子/养老相关福利, 家庭关怀政策]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: maimai
+    name: 脉脉
+    type: 职场社区与点评
+    url: https://maimai.cn/
+    search_url: https://maimai.cn/web/search_center?query={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 需登录
+    check_method: browser
+    credibility: 2
+    access: {login: 需登录, cost: 免费, openness: 半公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 员工自述补充非上市企业组织与薪酬}
+    reason: 员工职级、薪资与组织变动的一手匿名信息，覆盖面最广。
+    legacy_labels: [脉脉, 员工分享, 员工爆料, 职场社群, 行业薪酬报告]
+    coverage:
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [组织模式（扁平化/多层级/事业部制）, 管理层级, 决策架构, 汇报线, 近期组织调整, 架构变革, 部门拆分/合并动态]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [一级部门清单（研发、产品、市场、销售、职能等）, 核心事业部/研发中心划分, 业务线团队配置, 重点扩招/缩编部门, 新增业务团队]}
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [全员岗位结构占比（研发/产品/运营/销售/职能）, 人才层级分布（基层/资深/专家/管理岗）, 研发人员占比, 核心技术团队规模, 学历结构, 工作年限分布, 核心人才背景]}
+      - {category: 组织与人才结构类, group: 人员流动情况, fields: [整体离职率, 核心岗位离职率, 核心人才流向, 挖角/人才引入方向, 人员扩张/收缩节奏, 年度招聘计划]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [核心客户获取渠道, 获客策略]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [产研团队规划, 技术人才储备]}
+      - {category: 薪酬激励体系类, group: 固定薪酬, fields: [整体薪酬分位（行业P25/P50/P75）, 分岗位/分城市/分职级薪资区间, 职级体系, 职级对应薪资带宽, 应届生/社招起薪标准, 校招薪资包, 调薪规则, 调薪周期, 调薪幅度]}
+      - {category: 薪酬激励体系类, group: 浮动薪酬与补贴, fields: [绩效规则, 绩效奖金比例/发放周期, 年终奖规则, 发放系数, 发放时间, 保底/封顶规则, 项目奖金, 专项激励奖金规则, 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）, 加班工资, 加班费计算规则]}
+      - {category: 薪酬激励体系类, group: 社保公积金, fields: [社保缴纳基数, 社保缴纳比例, 是否全额缴纳, 公积金缴纳基数, 公积金缴纳比例, 是否封顶, 是否有补充公积金, 补充商业保险, 团体险配置, 保障范围, 其他法定福利执行情况]}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [期权/股权覆盖范围（全员/核心岗/管理层）, 期权授予条件, 授予额度, 授予周期, 期权归属周期, 行权规则, 行权价格, 期权退出回购规则, 分红政策, 其他长期激励形式（限制性股票、员工持股计划等）]}
+      - {category: 综合福利与职场政策类, group: 基础假期福利, fields: [法定年假+额外福利年假天数, 年假规则, 婚假, 产假, 陪产假, 育儿假, 哺乳假, 特色假期, 节假日放假安排, 法定假期执行情况, 带薪事假/病假规则, 全勤奖规则]}
+      - {category: 综合福利与职场政策类, group: 日常员工福利, fields: [节日福利, 生日福利, 结婚/生育福利, 年度体检, 体检套餐标准, 家属体检福利, 班车/食堂/宿舍, 下午茶, 团建, 旅游福利, 礼品福利, 内购福利, 员工优惠政策, 其他特色日常福利]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 上下班时间, 是否弹性工作制, 远程办公政策, 居家办公规则, 加班规则, 加班文化, 是否大小周/996, 企业文化, 职场氛围, 管理风格, 内部沟通机制, 层级文化, 扁平化程度]}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [培训体系, 新员工培训, 在职培训, 管理培训, 学习补贴, 考证福利, 学历提升补贴, 内部晋升机制, 轮岗机制, 职业发展通道, 员工关怀, 心理健康支持, EAP服务, 亲子/养老相关福利, 家庭关怀政策]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: jobui
+    name: 职友集
+    type: 职场社区与点评
+    url: https://www.jobui.com/
+    search_url: https://www.jobui.com/cmp?keyword={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 2
+    access: {login: 免登录, cost: 免费, openness: 半公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 薪酬区间覆盖非上市企业}
+    reason: 按公司汇总薪酬区间与岗位分布，适合做初筛基线。
+    legacy_labels: [职场点评平台]
+    coverage:
+      - {category: 薪酬激励体系类, group: 固定薪酬, fields: [整体薪酬分位（行业P25/P50/P75）, 分岗位/分城市/分职级薪资区间, 调薪规则, 调薪周期, 调薪幅度]}
+      - {category: 薪酬激励体系类, group: 浮动薪酬与补贴, fields: [绩效规则, 绩效奖金比例/发放周期, 年终奖规则, 发放系数, 发放时间, 保底/封顶规则, 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）, 加班工资, 加班费计算规则, 项目奖金, 专项激励奖金规则]}
+      - {category: 薪酬激励体系类, group: 社保公积金, fields: [社保缴纳基数, 社保缴纳比例, 是否全额缴纳, 公积金缴纳基数, 公积金缴纳比例, 是否封顶, 是否有补充公积金, 其他法定福利执行情况]}
+      - {category: 综合福利与职场政策类, group: 基础假期福利, fields: [法定年假+额外福利年假天数, 年假规则, 婚假, 产假, 陪产假, 育儿假, 哺乳假, 特色假期, 带薪事假/病假规则, 全勤奖规则, 节假日放假安排, 法定假期执行情况]}
+      - {category: 综合福利与职场政策类, group: 日常员工福利, fields: [节日福利, 生日福利, 结婚/生育福利, 年度体检, 体检套餐标准, 家属体检福利, 班车/食堂/宿舍, 下午茶, 团建, 旅游福利, 其他特色日常福利, 礼品福利, 内购福利, 员工优惠政策]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 上下班时间, 是否弹性工作制, 远程办公政策, 居家办公规则, 加班规则, 加班文化, 是否大小周/996, 企业文化, 职场氛围, 管理风格, 内部沟通机制, 层级文化, 扁平化程度]}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [内部晋升机制, 轮岗机制, 职业发展通道]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: yingjiesheng
+    name: 应届生求职网
+    type: 职场社区与点评
+    url: https://www.yingjiesheng.com/
+    search_url: null
+    search_note: 首页会弹登录框、站内职位检索需登录（q.yingjiesheng.com 检索页另需滑动验证）；免登录路径为宣讲会列表 https://my.yingjiesheng.com/xuanjianghui.html，在 input[name=word] 填企业名后回车检索（POST 表单，URL 参数无效），返回公司/学校/时间/地点
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: false, non_listed_note: 校招信息覆盖非上市企业}
+    reason: 校招宣讲会与笔试面试信息聚合，适合看校招节奏与目标院校。
+    legacy_labels: [校招宣讲, 宣讲会信息]
+    coverage:
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [学历结构, 工作年限分布, 核心人才背景, 校招/社招招聘侧重, 目标院校/人群]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: nowcoder
+    name: 牛客网
+    type: 职场社区与点评
+    url: https://www.nowcoder.com/
+    search_url: https://www.nowcoder.com/search?query={企业名称}
+    search_note: null
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 3
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: false, non_listed_note: 校招笔面信息覆盖非上市企业}
+    reason: 校招笔试与面经集中，适合反推岗位要求与薪资包。
+    legacy_labels: [校招宣讲, 宣讲会信息]
+    coverage:
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [学历结构, 工作年限分布, 核心人才背景, 校招/社招招聘侧重, 目标院校/人群]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: company-site
+    name: 企业官网
+    type: 企业自有站点
+    url: null
+    search_url: https://www.bing.com/search?q={企业名称}+官网
+    search_note: 先定位官网域名，再访问官网页面
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业官网常是唯一一手产品信息来源}
+    reason: 产品线、客户案例、招聘与合作公告的第一出处，非上市企业同样有官网。
+    legacy_labels: [官网, 产品页面, 品牌宣传, 招商资料, 发布会, 产品发布会, 合作公告]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [企业全称, 简称, 成立时间, 注册地, 总部地址, 实控人, 核心创始人, 高管团队名单, 员工总规模, 全国/海外分子公司/研发中心分布, 行业奖项, 重大合作项目]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [核心主营业务, 业务赛道分类, 主力产品/服务清单, 产品迭代节奏, 技术路线, 核心研发方向, 目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {category: 企业基础信息类, group: 市场与行业定位, fields: [核心竞争优势, 品牌标签, 近期战略规划, 重点拓展领域]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [重大战略合作, 上下游生态布局]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [一级部门清单（研发、产品、市场、销售、职能等）]}
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [研发人员占比, 核心技术团队规模]}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式, fields: [收费模式, 产品/服务定价体系]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [技术壁垒, 核心专利, 技术护城河, 资质壁垒, 行业准入, 合规资质, 渠道壁垒, 销售渠道, 合作生态]}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [生态合作布局, 上下游核心合作方, 政企合作, 行业资源储备情况]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [产研团队规划, 技术人才储备, 海外市场布局, 国际化战略]}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [培训体系, 新员工培训, 在职培训, 管理培训]}
+      - {category: 组织与人才结构类, group: 组织架构概况, fields: [管理层级, 决策架构, 汇报线]}
+      - {category: 综合福利与职场政策类, group: 基础假期福利, fields: [节假日放假安排, 法定假期执行情况]}
+      - {category: 综合福利与职场政策类, group: 日常员工福利, fields: [礼品福利, 内购福利, 员工优惠政策]}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [内部沟通机制, 层级文化, 扁平化程度]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: campus-site
+    name: 企业校招官网
+    type: 企业自有站点
+    url: null
+    search_url: https://www.bing.com/search?q={企业名称}+校园招聘
+    search_note: 先定位校招页，再访问
+    last_checked: '2026-11-30'
+    check_result: 可用
+    check_method: browser
+    credibility: 4
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业校招页公开薪资与目标院校}
+    reason: 校招岗位、薪资包与目标院校说明最完整。
+    legacy_labels: [校招官网, 校招宣讲]
+    coverage:
+      - {category: 组织与人才结构类, group: 人才画像与配比, fields: [学历结构, 工作年限分布, 核心人才背景, 校招/社招招聘侧重, 目标院校/人群]}
+      - {category: 薪酬激励体系类, group: 固定薪酬, fields: [应届生/社招起薪标准, 校招薪资包]}
+    created_at: '2026-11-30'
+    updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
