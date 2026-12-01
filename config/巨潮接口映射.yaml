@@ -1,0 +1,403 @@
+# 巨潮资讯（深证信数据服务平台）字段映射表 —— 采集契约草案
+#
+# 结构：**双轨**。`fields` 是未上市轨（BIGDATA，按公司名或 cid）；`listed_track` 是上市轨（scode）。
+#   先判上市：stock/p_stock2101 无必填参数，一次拉全市场「机构名称↔证券代码」。
+#   两轨用统一社会信用代码对齐：p_stock2100.F050V = p_com_patent.CRECODE = p_gsinfo_batch.credit_code。
+#
+# 状态：**草案**。接口名/入参/输出字段名已实测，但 `path`（取值路径）全部为空：
+#   无 access_token 时真实调用返回 401，取不到返回结构，不能凭空猜键名。
+#   拿到 token 后按下面第 2 步跑一遍，把 path 补齐，再把 status 改成 已验证。
+#
+# 工作流
+#   0) 在 config/.env 填 CNINFO_ACCESS_TOKEN（控制台「个人中心 → 接口认证」）
+#   1) python3 tools/cninfo.py check                       验 token 与连通性
+#      python3 tools/cninfo.py apis --grep 招聘             查接口编码（本地缓存 2081 个）
+#      python3 tools/cninfo.py doc --name p_job             看某接口完整入参/输出字段
+#   2) python3 tools/cninfo.py probe --name p_job --param cid=xxx
+#          打印 JSON 结构骨架，据此填下方 path
+#   3) python3 tools/cninfo.py probe --name p_stock2101
+#          上市轨入口：确认能否一次拉全市场代码表（无必填参数）
+#      python3 tools/cninfo.py probe --name p_stock2107 --param scode=300380
+#          确认上市轨返回层级（records[] / data[]），示例用安硕信息
+#   4) python3 tools/cninfo.py probe --name p_gsinfo_batch --param fullname=北京容联易通信息技术有限公司
+#          ★ 关键一步：确认 p_gsinfo_batch 是否回传 cid（决定 need_cid 组能否用）
+#
+# 约定
+#   - `need_cid: true` 的接口必须先用 p_gsinfo_batch 拿到 cid；拿不到则整组暂缓。
+#   - `path` 用点号 + 下标，`||` 分隔多个候选取第一个有值的（与 企查查工具映射.yaml 同规则）。
+#   - 只收录能映射到项目字段的接口；纯行情/基金/债券/宏观接口不收。
+#   - 全站 2081 个接口的完整清单见 巨潮接口清单.md。
+schema_version: 1
+source_id: cninfo-api
+updated_at: '2026-12-01'
+status: 部分已验证（上市轨 11 个接口已真实跑通，非上市轨待购时长）
+defaults:
+  base_url: https://webapi.cninfo.com.cn/api
+  token_param: access_token
+  company_param: cname
+  company_placeholder: '{企业名称}'
+  page: 1
+  rows: 50
+  conf: 4
+  note: 官方结构化数据；未校准前置信度按 3 记
+
+# ── A 组：按公司名直调，不需要 cid ────────────────────────────────
+fields:
+  - field: 知识产权
+    api: bigdata/p_regcyright
+    alias: 软件著作权列表
+    need_cid: false
+    params: {companyname: '{企业名称}', page: 1, rows: 50}
+    path: null
+    hint: [软著, 著作权, 研发证据]
+    note: SaaS 公司最硬的研发证据；输出 7 个字段
+
+  - field: 核心专利数量
+    api: bigdata/p_patent
+    alias: 专利列表
+    need_cid: false
+    params: {applicantname: '{企业名称}', page: 1, rows: 50}
+    path: null
+    hint: [专利, 发明专利]
+    note: 输出 16 个字段；可按 PatType 区分发明/实用新型/外观
+
+  - field: 企业资质
+    api: bigdata/p_tm
+    alias: 商标列表
+    need_cid: false
+    params: {companyname: '{企业名称}', page: 1, rows: 50}
+    path: null
+    hint: [商标, 品牌, 产品线]
+    note: 输出 8 个字段；商标类别可反推产品线布局
+
+  - field: 负面舆情
+    api: bigdata/p_comnewslist
+    alias: 新闻列表
+    need_cid: false
+    params: {cname: '{企业名称}', page: 1, rows: 50}
+    path: null
+    hint: [新闻, 舆情, 动态]
+    note: 输出 15 个字段；正文走 p_comnewsinfo?id=
+
+  - field: 经营风险
+    api: bigdata/p_dishonest
+    alias: 失信列表
+    need_cid: false
+    params: {cname: '{企业名称}', type: 1, page: 1, rows: 50}
+    path: null
+    hint: [失信, 老赖]
+    note: 输出 24 个字段；type 取值待实测
+
+  - field: 合规情况
+    api: bigdata/p_zhixinginfo
+    alias: 被执行人
+    need_cid: false
+    params: {cname: '{企业名称}', type: 1, page: 1, rows: 50}
+    path: null
+    hint: [被执行, 强制执行]
+    note: 输出 8 个字段
+
+  - field: 经营风险（诉讼密度）
+    api: bigdata/p_notices
+    alias: 开庭公告列表
+    need_cid: false
+    params: {cname: '{企业名称}'}
+    path: null
+    hint: [开庭, 诉讼]
+    note: 输出 28 个字段；无分页参数，一次返回全部
+
+  - field: 企业全称（校验）+ cid 入口
+    api: bigdata/p_gsinfo_batch
+    alias: 其他工商信息批量
+    need_cid: false
+    params: {fullname: '{企业名称}'}
+    path: null
+    hint: [工商, 统一信用码, cid]
+    note: ★ 拿 cid 的唯一入口；输出字段文档未标注，优先实测它
+
+# ── B 组：需 cid，价值最高（组织扩张与资本轨迹）────────────────────
+  - field: 员工总规模（间接）
+    api: bigdata/p_job
+    alias: 招聘
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [招聘, 岗位]
+    note: ★ 唯一能结构化反映组织扩张/技术方向的数据；输出 11 个字段
+
+  - field: 最新融资时间&金额
+    api: bigdata/p_financinghistory
+    alias: 融资历史
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [融资, 轮次, 估值]
+    note: 输出 13 个字段；可按 round/time/industry 过滤，支持全市场扫（不带 cid）
+
+  - field: 实控人 / 主要投资方
+    api: bigdata/p_holders
+    alias: 工商股东
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [股东, 股权]
+    note: 输出 25 个字段
+
+  - field: 高管团队名单
+    api: bigdata/p_managers
+    alias: 公司高管
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [高管, 董事]
+    note: 输出 25 个字段
+
+  - field: 上下游生态布局
+    api: bigdata/p_invests
+    alias: 对外投资
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [对外投资, 子公司]
+    note: 输出 21 个字段
+
+  - field: 全国/海外分子公司/研发中心分布
+    api: bigdata/p_branchs
+    alias: 分支机构
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [分支机构, 分公司]
+    note: 输出 21 个字段
+
+  - field: 企业性质（变更轨迹）
+    api: bigdata/p_changes
+    alias: 工商变更
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [工商变更, 注册资本]
+    note: 输出 16 个字段
+
+  - field: 产品形态
+    api: bigdata/p_APP
+    alias: APP信息
+    need_cid: true
+    params: {cid: '{cid}', page: 1, rows: 50}
+    path: null
+    hint: [APP, 产品]
+    note: 输出 9 个字段
+
+# ── 企查查拿不到、巨潮独有的补充维度 ──────────────────────────────
+extras:
+  - field: 上市状态 / IPO 信号
+    api: info/p_info3076
+    alias: 辅导企业公告
+    note: 配合 stock/p_csrcguidancestateupdate（证监会辅导企业）判断友商是否启动 IPO 辅导
+  - field: 是否专精特新小巨人
+    api: bigdata/p_listed_zjtx
+    alias: 深沪北上市公司是否专精特新
+    note: 入参 seccode，仅上市；非上市友商此路不通
+  - field: 公告语义检索
+    api: aicloud/asharesretrieval
+    alias: 上市公司公告知识库检索接口
+    note: 自然语言问公告，适合 DSH 会话内探索；仅覆盖上市披露
+
+# ── 明确不在范围内 ───────────────────────────────────────────────
+out_of_scope:
+  - 组织架构图 / 部门层级
+  - 技术路线 / 技术壁垒（结论性判断，只能由专利+招聘+访谈间接推断）
+  - 客户续约率 / 客单价 / 毛利率（非上市无公开数据）
+  - 期权激励具体条款（仅上市公司公告里才有）
+  - 行情 / 基金 / 债券 / 宏观 / 海外交易所（与本项目无关）
+
+# ── 输出字段键名（文档 outputParameter 实测 2026-12-01，用于填上面的 path）──
+#   envelope=分页信封时，业务字段在 list 里；envelope=扁平 时直接取顶层键。
+#   这些键名是文档给的真名，但**没有跑通真实返回**，所以上面 path 仍留空：
+#   跑一次 probe 确认层级后再填，不要照抄。
+output_keys:
+  p_gsinfo_batch: {envelope: 未知, keys: [], todo: 文档未标注输出字段，优先实测 cid}
+  p_regcyright: {envelope: 扁平, keys: [id, regNum, catNum, fullName, simpleName, version, regTime]}
+  p_patent: {envelope: list, keys: [patentName, patentNumber, pubnumber, PatType, pid, id, createTime]}
+  p_tm: {envelope: 扁平, keys: [id, tmImg, tmName, regNo, intCls, appDate, currentStatus, appstatus]}
+  p_comnewslist: {envelope: list, keys: [id, title, polarity, create_time, keywords, info_flag]}
+  p_dishonest: {envelope: list, keys: [id, iname, caseCode, type, cardNum, businessEntity, base, courtName, gistId, regDate, gistUnit, duty, performance, disruptTypeName, publishDate]}
+  p_zhixinginfo: {envelope: 扁平, keys: [pname, partyCardNum, execCourtName, caseCreateTime, caseCode, execMoney, type, caseState]}
+  p_notices: {envelope: list, keys: [court, courtroom, contractors, startDate, planDate, caseNo, caseReason, plaintiff, defendant, litigant, judge, content, uid, source]}
+  p_announcement: {envelope: list, keys: [announceid, bltnno, bltnstate, bltntype, bltntypename, caseno, content, judge, party1, party2, province, publishdate, publishpage]}
+  p_job: {envelope: list, keys: [publish_time, job_name, salary, location, source, url]}
+  p_holders: {envelope: list, keys: [company_id, partner, type, crash_num, percent, realation_id, invest_num, person_id, total_should_capi, identify_type, identify_no]}
+  p_managers: {envelope: list, keys: [excutive_board, supervisory_board, management, name, position, resume, numberofshares, salary, person_id, sort, sex, cer_no]}
+  p_financinghistory: {envelope: list, keys: [time, round, amount, investor]}
+  p_invests: {envelope: list, keys: [touzi_name, finance, legalperson, percent, amount, clrq, jyzt, company_num, realation_id]}
+  p_branchs: {envelope: list, keys: [branch_name, finance, jyzt, clrq, legalperson, reg_no, belong_org]}
+  p_changes: {envelope: list, keys: [bgsj, type, bgxm, bgq, bgh]}
+  p_APP: {envelope: 扁平, keys: [app_name, pic_url, category, comment_no, download_no, size, app_info, company_fullname, related_app]}
+
+# ══ 上市轨（scode 键）═══════════════════════════════════════════════
+# 适用：友商清单动态，已上市/挂牌的走这条（例：上海安硕信息技术股份有限公司 300380.SZ）。
+# 能力远强于非上市轨——年报级披露，含员工结构、营收分产品、诉讼处罚金额、招投标、公告原文。
+# 入口：先用 p_stock2101（无必填参数）拉全市场代码表，判定上市与否 + 取 scode。
+# 对齐键：p_stock2100.F050V 统一社会信用代码 = 企查查 credit_code = p_gsinfo_batch.credit_code。
+listed_track:
+  sec_code_index:
+    api: stock/p_stock2101
+    alias: 股票基本信息
+    params: {}
+    path: null
+    output_keys: [ORGNAME, SECCODE, SECNAME, F003V, F005V, F006D, F011V]
+    note: 无必填参数，一次调用取全市场；落 process/cninfo/seccode_index.json 供离线判定
+  fields:
+    - field: 企业全称 / 工商画像
+      api: stock/p_stock2100
+      alias: 公司基本信息
+      params: {scode: '{证券代码}'}
+      path: ORGNAME
+      keys: {全称: ORGNAME, 代码: SECCODE, 简称: SECNAME, 法人: F003V, 注册地址: F004V, 注册资本: F007N, 成立日期: F010D, 主营: F015V, 经营范围: F016V, 统一信用码: F050V, 董事长: F041V, 总经理: F042V, 企业规模: F054V}
+      note: 58 个输出字段，一接口可填 10+ 个项目字段
+
+    - field: 员工总规模 / 职能划分
+      api: stock/p_stock2107
+      alias: 公司员工情况表
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {总数: STAFFNUM, 博士: F003N, 硕士: F004N, 本科: F005N, 大专: F007N, 生产: F009N, 销售: F010N, 技术: F011N, 财务: F012N, 行政: F013N}
+      note: 唯一能给「职能划分」与「技术/销售配比」的接口
+
+    - field: 高管团队名单
+      api: stock/p_stock2102
+      alias: 公司管理人员任职情况
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {姓名: F002V, 职务: F009V, 职务类别: F015V, 最高学历: F017V, 简历: F019V, 任职日期: F007D, 是否在职: F020C}
+      note: 带简历与学历，可直接生成高管段落
+
+    - field: 实控人
+      api: stock/p_stock2213
+      alias: 公司股东实际控制人
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {实控人: F004V, 控股比例: F006N, 控制类型: F008V, 实控人类型: F014V}
+
+    - field: 营收结构 / 各业务营收占比
+      api: stock/p_stock2352
+      alias: 主营业务收入分产品数据
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {业务类别: F002V, 业务内容: F003V, 收入: F005N, 成本: F006N, 毛利: F007N}
+      note: ★ 项目里「各业务营收占比」只有这里能拿到
+
+    - field: 大客户占比 / 核心供应商
+      api: stock/p_stock2258
+      alias: 并购重组客户供应商情况表
+      params: {scode: '{证券代码}'}
+      path: null
+      note: IPO 期友商改走 cninfo/p_cninfo5054（前5大供应商）/ p_cninfo5055（前5大客户）
+
+    - field: 经营风险
+      api: stock/p_stock2246
+      alias: 公司诉讼
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {原告: F001V, 被告: F002V, 案由: F005V, 涉及金额: F006N, 执行情况: F017V, 对公司影响: F018V}
+
+    - field: 合规情况
+      api: stock/p_stock2248
+      alias: 公司受处罚表
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {处罚类型: F002V, 原因: F003V, 部门: F004V, 内容: F006V, 金额: F007N}
+
+    - field: 政企合作 / 大客户来源
+      api: bigdata/p_com_tendering
+      alias: 沪深AB股招投标
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {项目: F001V, 采购人: F005V, 相关单位: F006V, 金额: F008V, 地区: F004V, 统一信用码: CRECODE}
+
+    - field: 核心专利
+      api: bigdata/p_com_patent
+      alias: 沪深AB股专利列表
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {专利名称: F001V, 类型: F007V, 申请日: F006D, 发明人: F009V, 统一信用码: CRECODE}
+
+    - field: 员工总规模（社保口径互校）
+      api: bigdata/p_com_socialsecurity
+      alias: 沪深AB股工商社保
+      params: {scode: '{证券代码}'}
+      path: null
+      keys: {养老人数: F016V, 失业人数: F005V, 医疗人数: F008V, 工伤人数: F017V, 年报年份: F021D}
+      note: 与 p_stock2107.STAFFNUM 互校，差得远说明有大量外包/派遣
+
+    - field: 全国分子公司分布 / 上下游
+      api: bigdata/p_com_branch
+      alias: 沪深AB股分支机构
+      params: {scode: '{证券代码}'}
+      path: null
+      note: 对外投资走 bigdata/p_com_invest，工商变更走 bigdata/p_com_regchange
+
+    - field: 公告原文 / 研报级证据
+      api: info/p_info3085
+      alias: 上市公司公告(DataCloud)
+      params: {scode: '{证券代码}', page: 1, pagesize: 30}
+      path: null
+      keys: {标题: F002V, 地址: F003V, 分类: F006V, 日期: F001D}
+      note: 正文检索走 aicloud/asharesretrieval（自然语言问公告），语料走 info/p_know3085
+
+  ipo_watch:
+    - {api: stock/p_csrcguidancestateupdate, alias: 证监会辅导企业, note: 最早的 IPO 信号，辅导备案早于受理}
+    - {api: stock/p_ipoinfo, alias: 首发申报企业基本情况, note: 受理后进表}
+    - {api: cninfo/p_cninfo5052, alias: IPO核心技术及研发技术人员, note: 技术路线与研发团队规模}
+    - {api: cninfo/p_cninfo5050, alias: IPO主要股东}
+    - {api: cninfo/p_cninfo5054, alias: IPO前5大供应商占比情况}
+    - {api: cninfo/p_cninfo5055, alias: IPO前5大客户占比情况}
+
+# 全部 listed_track 的 path 都是「文档键名已知、层级未跑通」，与上面 fields 同一处理方式：
+# 拿到 token 后逐个 probe，把 path 从键名改成真实路径（多半是 records[0].KEY 或 data[0].KEY）。
+
+# ══ 实测校准（2026-12-01，安硕信息 300380）═════════════════════════
+# 返回统一是 {resultcode, resultmsg, total, count, records[]}，业务字段全在 records[] 里，
+# 所以 path 一律写 `records[0].KEY`，没有额外包裹层。
+# 可用性两档：✅ 免费可调 / 💰 需购买包时长服务（415）
+calibration:
+  tested_at: '2026-12-01'
+  sample: 上海安硕信息技术股份有限公司（300380.SZ 深交所创业板 2014-01-28）
+  envelope: records[]
+  auth:
+    token_ttl_hours: 2
+    token_expired_code: 405        # resultmsg「token过期」
+    no_service_code: 415           # 该用户没有购买包时长服务
+    param_invalid_code: 402        # 「缺少必须传输参数 RequestCheckFilter」= 参数校验器拦截，**不是签名**
+  lesson_402: >
+    402 的报错文案把网关校验器类名 RequestCheckFilter 拼在「缺少必须传输参数」后面，
+    把真正的参数名盖掉了，极易误判成「需要签名」。实际成因只是文档里的可选参数没传全：
+    p_regcyright 少传 page → 402；补 page+rows → 200。
+    p_stock2258 少传 subid → 402；subid=<证券代码> → 200（subid 是文档里列出的入参）。
+    定位方法：把 inputParameter 逐个加上去试，观察 402 → 200 的翻转点。
+  verified:
+    - {api: stock/p_stock2101, status: ✅, path: 'records[]', note: '7,406 条全市场代码表，无必填参数，已落 process/cninfo/seccode_index.json'}
+    - {api: stock/p_stock2100, status: ✅, path: 'records[0]', note: '58 字段；安硕 F050V=913100007294735903、F007N=16312.0251、F054V=大型'}
+    - {api: sysapi/p_sysapi1068, status: ✅, path: 'records[0]'}
+    - {api: stock/p_stock2107, status: ✅, path: 'records[]', filter: 'ENDDATE 取最新', note: '安硕 15 期；2025-12-31 STAFFNUM=3534'}
+    - {api: stock/p_stock2102, status: ✅, path: 'records[]', filter: 'F020C==1 为在职', note: '安硕 59 条含历史'}
+    - {api: stock/p_stock2213, status: ✅, path: 'records[0]'}
+    - {api: stock/p_stock2246, status: ✅, path: 'records[]', note: '安硕 61 条，带 F006N 金额'}
+    - {api: stock/p_stock2248, status: ✅, path: 'records[]', note: '安硕 8 条，2016-06-14 罚款警告 110 万'}
+    - {api: stock/p_stock2258, status: ✅, params: {scode: '{证券代码}', subid: '{证券代码}'}, path: 'records[]', note: 'subid 必须等于证券代码；安硕返回 0 条（无披露）'}
+    - {api: bigdata/p_com_tendering, status: ✅, path: 'records[]', note: '安硕 36 条'}
+    - {api: bigdata/p_com_patent, status: ✅, path: 'records[]', note: '安硕 9 条'}
+    - {api: bigdata/p_com_branch, status: ✅, path: 'records[]', note: '安硕 20 家'}
+    - {api: bigdata/p_com_socialsecurity, status: ✅, path: 'records[]', note: '安硕返回 0 条，需处理空集'}
+    - {api: bigdata/p_regcyright, status: ✅, params: {companyname: '{企业名称}', page: 1, rows: 50}, path: 'records[]', note: '必须带 page，只传 rows 会 402'}
+    - {api: bigdata/p_patent, status: ✅, params: {applicantname: '{企业名称}', page: 1, rows: 50}, path: 'records[]'}
+    - {api: bigdata/p_tm, status: ✅, params: {companyname: '{企业名称}', rows: 50}, path: 'records[]'}
+    - {api: bigdata/p_dishonest, status: ✅, params: {cname: '{企业名称}', type: '1', page: 1, rows: 50}, path: 'records[]'}
+    - {api: bigdata/p_zhixinginfo, status: ✅, params: {cname: '{企业名称}', type: '1', page: 1, rows: 50}, path: 'records[]'}
+    - {api: bigdata/p_notices, status: ✅, params: {cname: '{企业名称}'}, path: 'records[]'}
+  blocked:
+    - {api: stock/p_stock2352, status: 💰, note: '营收分产品——项目最需要之一，415 需买包时长'}
+    - {api: info/p_info3085, status: 💰, note: '公告原文，415 需买包时长'}
+    - {api: bigdata/p_gsinfo_batch, status: 💰, note: '非上市轨入口，415；cid 仍未验证'}
+    - {api: bigdata/p_comnewslist, status: ⚠️, note: '403 Forbidden（加 sdate/edate 待再试），与 415/402 不同类'}
+    - {api: bigdata/p_job, status: ❓, note: '依赖 cid，未测'}

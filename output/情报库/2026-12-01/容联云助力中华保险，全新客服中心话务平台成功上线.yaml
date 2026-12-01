@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 1oyprw-20261201170719
+title: 容联云助力中华保险，全新客服中心话务平台成功上线
+summary: 容联云携手中华保险上线新一代客服中心话务平台，全面替换原平台，采用开放式软交换架构与双中心集群化部署，并联合阿里云完成AI智能应用升级，系统运行平稳。
+url: http://caifuhao.eastmoney.com/news/20261106151005914834800
+published: '2026-11-06'
+collected: '2026-12-01 17:07:19'
+source: 东方财富研报中心
+companies:
+- 容联
+fields:
+- 重大合作项目
+- 主力产品/服务清单
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''
+summary_by: Agent

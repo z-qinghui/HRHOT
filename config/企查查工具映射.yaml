@@ -4,8 +4,8 @@
 #   1) python3 tools/qcc.py check              校验凭证与连通性，生成工具缓存
 #   2) python3 tools/qcc.py probe --company 全称 --server 服务 --tool 工具 --param searchKey=全称
 #         打印 JSON 结构骨架；接口返回是**扁平中文键**（无 data 包裹）
-#   3) python3 tools/qcc.py collect --company 全称 [--reuse] [--write-card output/cards/X.md]
-#         --reuse 复用 output/qcc/<企业>/ 已落盘的原始 JSON，调路径时不必重复付费调用
+#   3) python3 tools/qcc.py collect --company 全称 [--reuse] [--write-card output/情报卡/X.md]
+#         --reuse 复用 process/qcc/<企业>/ 已落盘的原始 JSON，调路径时不必重复付费调用
 #
 # 约定
 #   - tool 由人工按接口清单指定。自动关键词匹配会命中语义相邻但错误的工具

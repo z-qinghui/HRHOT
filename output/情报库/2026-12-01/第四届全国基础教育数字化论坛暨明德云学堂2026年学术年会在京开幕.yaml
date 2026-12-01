@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: gn9loz-20261201171530
+title: 第四届全国基础教育数字化论坛暨明德云学堂2026年学术年会在京开幕
+summary: 新浪财经报道：第四届全国基础教育数字化论坛暨明德云学堂2026年学术年会在京开幕（检索词「云学堂」）
+url: https://finance.sina.com.cn/roll/2026-11-11/doc-iniykefy8445003.shtml?from=pcsearch
+published: '2026-11-11'
+collected: '2026-12-01 17:15:30'
+source: 新浪财经
+companies:
+- 云学堂
+fields:
+- 近期战略规划
+- 重大战略合作
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 经营与资本情况
+status: 已驳回
+review_note: 同名误报：「明德云学堂」是另一家教育机构，非友商云学堂（已加入采集器排除规则）
+reviewer: Agent(自检)

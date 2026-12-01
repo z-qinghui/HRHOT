@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: lreai2-20261201171528
+title: 云学堂 (YXT)
+summary: 东方财富研报中心报道：云学堂 (YXT)（检索词「云学堂」）
+url: http://quote.eastmoney.com/unify/r/105.YXT
+published: '2026-12-01'
+collected: '2026-12-01 17:15:28'
+source: 东方财富研报中心
+companies:
+- 云学堂
+fields:
+- 近期战略规划
+- 重大战略合作
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 经营与资本情况
+status: 已驳回
+review_note: 非资讯：东方财富行情页，不是新闻（已加入采集器排除规则）
+reviewer: Agent(自检)

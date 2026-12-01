@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: ou7907-20261201171536
+title: 安硕信息（300380）11月27日主力资金净卖出34.78万元
+summary: 东方财富研报中心报道：安硕信息（300380）11月27日主力资金净卖出34.78万元（检索词「安硕信息」）
+url: http://caifuhao.eastmoney.com/news/20261127152621465003630
+published: '2026-11-27'
+collected: '2026-12-01 17:15:36'
+source: 东方财富研报中心
+companies:
+- 安硕技术
+fields:
+- 近期战略规划
+- 重大战略合作
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 经营与资本情况
+status: 已驳回
+review_note: 行情噪音：个股资金流向，非业务情报（已加入采集器排除规则）
+reviewer: Agent(自检)

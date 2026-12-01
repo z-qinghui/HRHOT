@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 703ldh-20261201171538
+title: 安硕信息：Q4成色取决于回款与验收
+summary: 财富号作者点评安硕信息三季报：前三季度收入6.11亿元（同比+0.61%），归母净利润1855万元（+41.31%），但经营现金流净额-2.96亿元，应收账款2.76亿元较年初增123%；Q4回款与验收成色是关键。（自媒体观点，非公司披露）
+url: http://caifuhao.eastmoney.com/news/20261125102522897637600
+published: '2026-11-25'
+collected: '2026-12-01 17:15:38'
+source: 东方财富研报中心
+companies:
+- 安硕技术
+fields:
+- 营收结构
+- 经营风险
+topics:
+- 企业基础信息类
+tags:
+- 经营与资本情况
+status: 已入库
+review_note: 
+reviewer: zhouxiaoming
+summary_by: Agent

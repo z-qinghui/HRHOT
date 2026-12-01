@@ -49,15 +49,15 @@ stats:
   groups: 20
   fields: 213
   source_rows: 90
-  sources: 24
-  channel_links: 859
+  sources: 25
+  channel_links: 882
   check_method:
     browser: 19
     http: 4
-    api: 1
+    api: 2
   access_login:
     免登录: 19
-    需登录: 5
+    需登录: 6
 dictionary:
   type: [官方披露, 工商与企业数据库, 知识产权与专利, 财经与行业媒体, 创投平台, 研究机构与数据, 券商研报, 招聘平台, 职场社区与点评, 企业自有站点, 自媒体, 应用商店, 舆情监测, 技术社区, 薪酬与人才咨询, 线下与人工]
   credibility_scale:
@@ -98,6 +98,36 @@ sources:
       - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [期权/股权覆盖范围（全员/核心岗/管理层）, 期权授予条件, 授予额度, 授予周期, 期权归属周期, 行权规则, 行权价格, 期权退出回购规则, 分红政策, 其他长期激励形式（限制性股票、员工持股计划等）]}
     created_at: '2026-11-30'
     updated_at: '2026-11-30'
+    deleted: false
+    deleted_at: null
+  - id: cninfo-api
+    name: 巨潮资讯 · 深证信数据服务平台
+    type: 工商与企业数据库
+    url: https://webapi.cninfo.com.cn/#/apiDoc
+    search_url: https://webapi.cninfo.com.cn/api/bigdata/p_gsinfo_batch?fullname={企业名称}
+    search_note: 文档站免登录（2081 个接口可枚举）；数据接口需 access_token，未带 token 实测 401
+    last_checked: '2026-12-01'
+    check_result: 可达未确认
+    check_method: api
+    credibility: 4
+    access: {login: 需登录, cost: 部分收费, openness: 半公开}
+    api:
+      transport: [http]
+      base_url: https://webapi.cninfo.com.cn/api/{requestPath}
+      credential_env: [CNINFO_ACCESS_KEY, CNINFO_ACCESS_SECRET, CNINFO_ACCESS_TOKEN]
+      doc: config/巨潮接口清单.md
+      note: 按需调用，不接 cron（token 有效期 2 小时且无法程序化续期，过期需人工重新生成）。全站 2081 个接口按上市/非上市双轨：已上市/挂牌用 scode 键（p_stock*、p_com_*、p_info*，年报级），未上市走 BIGDATA 组的公司名或 cid；两轨以统一社会信用代码对齐。用法见 README「API 层 4. 巨潮」与 AGENT 3.4
+    applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: true, non_listed_note: 上市/挂牌公司字段最全（年报口径）；未上市仅 BIGDATA 组，且工商股东/高管/招聘/融资/APP 需 cid，cid 来源待实测}
+    reason: 唯一能按公司名给非上市友商补「招聘岗位、独立 APP、完整融资轮次、失信/被执行/开庭分条、专利软著商标明细」的官方渠道；友商上市后可直接取公告 PDF 与营收分产品。
+    legacy_labels: [招股书/年报]
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [员工总规模, 全国/海外分子公司/研发中心分布, 知识产权, 核心专利数量, 融资轮次, 估值/市值, 上市状态, 实控人, 高管团队名单]}
+      - {category: 企业基础信息类, group: 业务与产品体系, fields: [技术路线, 核心研发方向]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [主要投资方, 最新融资时间&金额, 经营风险, 负面舆情, 合规情况]}
+      - {category: 组织与人才结构类, group: 部门与团队设置, fields: [异地分公司/研发中心的团队配置, 职能划分]}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒, fields: [技术壁垒, 核心专利, 资质壁垒, 行业准入, 合规资质]}
+    created_at: '2026-12-01'
+    updated_at: '2026-12-01'
     deleted: false
     deleted_at: null
   - id: sse
@@ -164,7 +194,7 @@ sources:
       cli: qcc-agent-cli
       base_url: https://agent.qcc.com/mcp/{服务}/stream
       credential_env: QCC_API_KEY
-      doc: agentInfo/README.md「可用性复核 → 3. API 层」
+      doc: README.md「可用性复核 → 3. API 层」
       note: 结构化接口按调用计费；采集走 CLI（tools/qcc.py），MCP 仅在 AI 会话里探索用
     applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业工商与股权信息同样完整}
     reason: 工商注册、股东实控、对外投资、资质与风险一站式，非上市企业同样覆盖。

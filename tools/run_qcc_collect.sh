@@ -9,7 +9,7 @@
 # 说明
 #   - 凭证只从 config/.env 读，本脚本不打印、不导出。
 #   - 退出码：0 全部成功；1 有企业采集失败（明细见日志）。
-#   - 日志：output/qcc/_logs/YYYYMMDD-HHMMSS.log
+#   - 日志：process/qcc/_logs/YYYYMMDD-HHMMSS.log
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -50,8 +50,8 @@ if [ ${#COMPANIES[@]} -eq 0 ]; then
   exit 1
 fi
 
-mkdir -p output/qcc/_logs
-LOG="output/qcc/_logs/$(date +%Y%m%d-%H%M%S).log"
+mkdir -p process/qcc/_logs
+LOG="process/qcc/_logs/$(date +%Y%m%d-%H%M%S).log"
 fail=0
 
 {

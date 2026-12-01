@@ -2,7 +2,10 @@
 config/.env
 
 # 企查查原始响应：体积大且含商业数据，按需留档，不进版本库
-output/qcc/
+process/qcc/
+
+# 巨潮原始响应与接口树缓存：体积大，按需留档，不进版本库
+process/cninfo/
 
 # Python 缓存
 __pycache__/

@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: goaawp-20261201170718
+title: 容联云参与制定，首个可信办公智能体标准体系正式发布
+summary: 2026世界标准日上，《人工智能 可信办公智能体标准体系》发布，容联云作为参与研制单位之一，与腾讯等30多家产学研用单位共同研制；体系含基础共性、治理方法、治理支撑三个子体系和“十维可信”评价维度。
+url: https://finance.sina.com.cn/tech/roll/2026-11-10/doc-iniyhmwu9092938.shtml?from=pcsearch
+published: '2026-11-10'
+collected: '2026-12-01 17:07:18'
+source: 新浪财经
+companies:
+- 容联
+fields:
+- 行业奖项
+- 重大战略合作
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 经营与资本情况
+status: 已入库
+review_note: ''
+reviewer: zhouxiaoming
+summary_by: Agent

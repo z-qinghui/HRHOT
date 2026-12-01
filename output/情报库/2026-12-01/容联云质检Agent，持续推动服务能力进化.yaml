@@ -1,0 +1,20 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: t7dzw8-20261201170716
+title: 容联云质检Agent，持续推动服务能力进化
+summary: 容联云升级质检Agent：针对金融业人工抽检覆盖率不足5%、关键词规则误报漏检的痛点，结合全量质检、复杂语义识别、会话洞察挖掘与金融Know-how，推动质检从发现问题走向分析问题并为业务改进提供依据。
+url: https://finance.sina.com.cn/tech/roll/2026-11-18/doc-inizensx6789867.shtml?from=pcsearch
+published: '2026-11-18'
+collected: '2026-12-01 17:07:16'
+source: 新浪财经
+companies:
+- 容联
+fields:
+- 主力产品/服务清单
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 已入库
+review_note: ''
+reviewer: zhouxiaoming
+summary_by: Agent

@@ -5,20 +5,29 @@
   add     写入一条情报（自动生成 id/采集时间/主题/标签，校验并按 URL 去重）
   review  人工复核：改状态/复核意见/复核人
   latest  查某信源（可限企业）已入库的最新发布日期，作增量采集水位线
-  list    按条件列出
-  check   全库校验（exit 1 = 有错误）
-定义见 template/情报库模板.yaml；友商见 config/友商清单.yaml。数据在 config/情报库.yaml。
+  list    按条件列出（可按 --field 查某卡片字段的候选情报；--json 供 card.py 消费）
+  show    看一条情报全文（--json 供 card.py 的 --intel 引用）
+  check   全库校验（exit 1 = 有错误），并按采集日期统计条数
+  repair  按 collected 归位日期目录 + 按 title 重算文件名（幂等）
+  migrate 把旧的单文件库拆成一条一个文件
+定义见 template/情报库模板.yaml；友商见 config/友商清单.yaml。
+
+数据落盘：**一条情报一个文件**，按**采集日期**分目录：output/情报库/<YYYY-MM-DD>/<标题>.yaml
+（日期取该条情报的 collected，即首次入库那天；非法字符替换与超长截断见 sanitize()，重名追加 [id前6位]）。
+列表/水位线/校验都扫目录，不依赖索引文件；目录与 collected 不一致时 check 给 warn，repair 可归位。
 """
-import argparse, datetime, os, random, re, string, sys
+import argparse, datetime, json, os, random, re, string, sys
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 CONFIG = os.path.join(ROOT, "config")
-DB = os.path.join(CONFIG, "情报库.yaml")
+OUTPUT = os.path.join(ROOT, "output")
+IDIR = os.path.join(OUTPUT, "情报库")          # 一条情报一个 yaml，按采集日期分目录
 STATUS = ["待复核", "已入库", "已引用", "已驳回"]
 DT = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def load(name):
@@ -37,18 +46,122 @@ def refs():
     return comp, src, fmap
 
 
-def read_db():
-    if not os.path.exists(DB):
+# 不能进文件名的字符：/ 与反斜杠（路径分隔）、ASCII 冒号（Windows 非法、SMB 上用不了）、
+# 以及 0x00-0x1f 控制字符。统一替换成全角等价字符，保留可读性而不是变成下划线。
+_BAD_CHARS = {"/": "／", "\\": "＼", ":": "：", "*": "＊", "?": "？",
+              '"': "＂", "<": "＜", ">": "＞", "|": "｜"}
+_CTRL = re.compile(r"[\x00-\x1f]")
+_MAX_BYTES = 200                                   # 文件名主体字节上限（.yaml 再占 5，远低于 255）
+
+
+def sanitize(title):
+    """title -> 跨平台安全、仍可读的文件名主体（只做必要替换，尽可能保留原标题）。"""
+    s_ = _CTRL.sub(" ", title or "")
+    for bad, good in _BAD_CHARS.items():
+        s_ = s_.replace(bad, good)
+    s_ = re.sub(r"\s+", " ", s_).strip().strip(". ")
+    if len(s_.encode("utf-8")) > _MAX_BYTES:
+        s_ = s_.encode("utf-8")[:_MAX_BYTES].decode("utf-8", "ignore").rstrip()
+    return s_
+
+
+def entry_files():
+    """目录下所有条目文件：output/情报库/<采集日期>/<标题>.yaml，也认旧版平铺在根下的文件。
+    跳过以 _ 开头的说明/归档文件与目录（只下探一层日期目录）。"""
+    if not os.path.isdir(IDIR):
         return []
-    with open(DB, encoding="utf-8") as f:
-        return (yaml.safe_load(f) or {}).get("entries") or []
+    out = []
+    for name in sorted(os.listdir(IDIR)):
+        p = os.path.join(IDIR, name)
+        if name.startswith("_"):
+            continue
+        if os.path.isdir(p):
+            out += [os.path.join(p, n) for n in sorted(os.listdir(p))
+                    if n.endswith(".yaml") and not n.startswith("_")]
+        elif name.endswith(".yaml"):
+            out.append(p)
+    return out
+
+
+def date_dir(e):
+    """条目所属目录名 = 采集日期（collected 的日期部分）；缺失或非法时退回「未标日期」。"""
+    d = str(e.get("collected") or "")[:10]
+    return d if DATE_RE.match(d) else "未标日期"
+
+
+def orphan_files():
+    """扫描范围之外的 yaml：递归找，扣掉 entry_files() 认得的那些。
+    这些文件会被 read_db 静默忽略（等于丢数据），check 里要报出来而不是装作不存在。
+    以 _ 开头的文件与目录是约定的说明/归档区，不算孤儿。"""
+    known = set(os.path.realpath(p) for p in entry_files())
+    out = []
+    for root, dirs, files in os.walk(IDIR):
+        dirs[:] = [d for d in dirs if not d.startswith("_")]
+        for n in files:
+            if not n.endswith(".yaml") or n.startswith("_"):
+                continue
+            p = os.path.join(root, n)
+            if os.path.realpath(p) not in known:
+                out.append(p)
+    return out
+
+
+def read_db():
+    """读全部条目。文件损坏时明确报错，不静默跳过（静默跳过等于丢数据）。"""
+    entries = []
+    for path in entry_files():
+        with open(path, encoding="utf-8") as f:
+            doc = yaml.safe_load(f) or {}
+        e = doc.get("entry") if isinstance(doc, dict) and "entry" in doc else doc
+        if not isinstance(e, dict):
+            sys.exit("文件格式不对，应为一条情报的记录：%s" % path)
+        if not e.get("id"):
+            sys.exit("文件缺少 id 字段（无法定位这条情报，也不该静默删除）：%s" % path)
+        e["_path"] = path
+        entries.append(e)
+    return entries
+
+
+def plan_files(entries):
+    """给每条情报分配路径 output/情报库/<采集日期>/<文件名>。按 id 排序分配，保证同样数据每次
+    运行得到同样结果（若按文件名排序分配，同名条目的后缀会随排序互换，导致每次运行都改名）。"""
+    used, plan = set(), {}
+    for e in sorted(entries, key=lambda x: x["id"]):
+        base = sanitize(e.get("title")) or e["id"]
+        name = base + ".yaml"
+        if (date_dir(e), name) in used:
+            name = "%s [%s].yaml" % (base, e["id"][:6])
+        k = 2
+        while (date_dir(e), name) in used:
+            name = "%s [%s-%d].yaml" % (base, e["id"][:6], k)
+            k += 1
+        used.add((date_dir(e), name))
+        plan[e["id"]] = os.path.join(IDIR, date_dir(e), name)
+    return [(plan[e["id"]], e) for e in entries]
 
 
 def write_db(entries):
-    head = "# 友商情报库（由 intel.py 维护，勿手改 entries；字段定义见 template/情报库模板.yaml）\nschema_version: 1\n"
-    body = yaml.safe_dump({"entries": entries}, allow_unicode=True, sort_keys=False, width=1000)
-    with open(DB, "w", encoding="utf-8") as f:
-        f.write(head + body)
+    """把全部条目落盘：每条一个文件并按采集日期分目录，清掉已不在库里的条目文件与空日期目录。"""
+    if not os.path.isdir(IDIR):
+        os.makedirs(IDIR)
+    head = "# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）\n"
+    planned = plan_files(entries)
+    keep = set()
+    for path, e in planned:
+        d = os.path.dirname(path)
+        if not os.path.isdir(d):
+            os.makedirs(d)
+        body = {k: v for k, v in e.items() if k != "_path"}
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(head + yaml.safe_dump(body, allow_unicode=True, sort_keys=False, width=1000))
+        keep.add(path)
+    for path in entry_files():
+        if path not in keep:
+            os.remove(path)
+    for name in sorted(os.listdir(IDIR)):          # 归位后清掉空日期目录（不动根目录与 _ 前缀目录）
+        p = os.path.join(IDIR, name)
+        if os.path.isdir(p) and not name.startswith("_") and not os.listdir(p):
+            os.rmdir(p)
 
 
 def norm_url(u):
@@ -118,6 +231,29 @@ def cmd_add(a):
     print("已写入", e["id"])
 
 
+def cmd_migrate(a):
+    """把旧的单文件情报库（config/情报库.yaml 那种 entries: 列表）拆成一条一个文件。"""
+    if not os.path.exists(a.src):
+        sys.exit("找不到源文件：%s" % a.src)
+    with open(a.src, encoding="utf-8") as f:
+        doc = yaml.safe_load(f) or {}
+    entries = doc.get("entries") if isinstance(doc, dict) else None
+    if not entries:
+        sys.exit("源文件里没有 entries 列表：%s" % a.src)
+    existing = {e["id"]: e for e in read_db()}
+    added = updated = 0
+    for e in entries:
+        if e["id"] in existing:
+            updated += 1
+        else:
+            added += 1
+        existing[e["id"]] = e
+    order = list(existing.values())
+    write_db(order)
+    print("已导入 %d 条（新增 %d，已存在 %d）→ %s" % (len(entries), added, updated, IDIR))
+    print("源文件保留未动：%s（确认无误后可自行删除）" % a.src)
+
+
 def find(entries, i):
     for x in entries:
         if x["id"] == i:
@@ -135,6 +271,16 @@ def cmd_review(a):
         x["review_note"] = a.note
     if a.reviewer:
         x["reviewer"] = a.reviewer
+    # 摘要重写：模板约定「摘要生成模块可重写，改后 summary_by 记录生成者」。
+    # 只改摘要与字段归属，不碰 id/url/published 等事实字段。
+    if a.summary is not None:
+        x["summary"] = a.summary
+        x["summary_by"] = a.summary_by or "人工"
+    if a.field:
+        x["fields"] = split(a.field)
+        # 字段变了，主题/标签按新字段重新推导，避免两者不一致
+        x["topics"] = list(dict.fromkeys(fmap[f][0] for f in x["fields"] if f in fmap))
+        x["tags"] = list(dict.fromkeys(fmap[f][1] for f in x["fields"] if f in fmap))
     errs = validate(x, comp, src, fmap)
     if errs:
         sys.exit("拒绝：\n  " + "\n  ".join(errs))
@@ -143,12 +289,25 @@ def cmd_review(a):
 
 
 def pick(a):
+    """按 source / company / status / field 过滤。status 可写逗号分隔的多个状态。"""
     r = read_db()
-    for k, f in (("source", lambda x: x["source"] == a.source), ("company", lambda x: a.company in x["companies"]),
-                 ("status", lambda x: x["status"] == a.status)):
-        if getattr(a, k, None):
-            r = [x for x in r if f(x)]
+    if getattr(a, "source", None):
+        r = [x for x in r if x["source"] == a.source]
+    if getattr(a, "company", None):
+        r = [x for x in r if a.company in (x.get("companies") or [])]
+    want = [s.strip() for s in str(getattr(a, "status", "") or "").split(",") if s.strip()]
+    if want:
+        r = [x for x in r if x["status"] in want]
+    fw = getattr(a, "field", None)
+    if fw:
+        r = [x for x in r if fw in (x.get("fields") or [])]
     return r
+
+
+def brief(x):
+    """条目的可机读摘要字段（不含 _path 与内部键）。"""
+    return {k: x.get(k) for k in ("id", "title", "url", "source", "published", "collected",
+                                  "status", "companies", "fields", "summary")}
 
 
 def cmd_latest(a):
@@ -156,14 +315,52 @@ def cmd_latest(a):
     print(max((str(x["published"]) for x in r), default="无记录"))
 
 
+def cmd_show(a):
+    x = find(read_db(), a.id)
+    if getattr(a, "json", False):
+        print(json.dumps(brief(x), ensure_ascii=False))
+        return
+    print("%s | %s | %s" % (x["id"], x["status"], x["title"]))
+    print("  URL    %s" % x["url"])
+    print("  来源   %s ｜ 发布 %s ｜ 采集 %s" % (x["source"], x["published"], x["collected"]))
+    print("  企业   %s" % "、".join(x.get("companies") or []))
+    print("  字段   %s" % "、".join(x.get("fields") or []))
+    print("  摘要   %s" % (x.get("summary") or ""))
+    print("  复核   %s%s" % (x.get("reviewer") or "—",
+                            ("：" + x["review_note"]) if x.get("review_note") else ""))
+
+
 def cmd_list(a):
-    for x in sorted(pick(a), key=lambda x: str(x["published"]), reverse=True):
+    rows = sorted(pick(a), key=lambda x: str(x["published"]), reverse=True)
+    if getattr(a, "json", False):
+        for x in rows:
+            print(json.dumps(brief(x), ensure_ascii=False))
+        return
+    for x in rows:
         print("%s | %s | %s | %s | %s" % (x["id"], x["published"], "/".join(x["companies"]), x["status"], x["title"]))
+
+
+def cmd_repair(a):
+    entries = read_db()
+    before = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in entries}
+    write_db(entries)
+    after = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in read_db()}
+    changed = [(i, before[i], after.get(i)) for i in before if before[i] != after.get(i)]
+    for i, b, af in changed:
+        print("重命名 %s：%s → %s" % (i, b, af))
+    print("共 %d 条，改名/移位 %d 条" % (len(entries), len(changed)))
 
 
 def cmd_check(a):
     comp, src, fmap = refs()
     entries, bad, seen, urls = read_db(), 0, set(), set()
+    paths = {}
+    for x in entries:
+        paths.setdefault(x["_path"], []).append(x)
+    for path, xs in paths.items():
+        if len(xs) > 1:
+            bad += 1
+            print("[error] 同一文件里有 %d 条情报：%s" % (len(xs), path))
     for x in entries:
         errs = validate(x, comp, src, fmap)
         if x["id"] in seen:
@@ -176,7 +373,25 @@ def cmd_check(a):
         for e in errs:
             bad += 1
             print("[error] %s: %s" % (x["id"], e))
-    print("共 %d 条，%d 个错误" % (len(entries), bad))
+    for x in entries:
+        expect = sanitize(x.get("title")) or x["id"]
+        rel = os.path.relpath(x["_path"], IDIR)
+        name = os.path.basename(x["_path"])
+        if not (name == expect + ".yaml" or name.startswith(expect + " [")):
+            print("[warn] 文件名与 title 不一致（可运行 repair 重命名）：%s" % rel)
+        parent = os.path.dirname(rel)
+        if parent != date_dir(x):
+            print("[warn] 未按采集日期归档（应放 %s/，可运行 repair 归位）：%s"
+                  % (date_dir(x), rel))
+    for p in orphan_files():
+        bad += 1
+        print("[error] 该文件不在扫描范围内，条目会被漏读：%s"
+              % os.path.relpath(p, IDIR))
+    by_date = {}
+    for x in entries:
+        by_date[date_dir(x)] = by_date.get(date_dir(x), 0) + 1
+    print("按采集日期：" + "，".join("%s %d 条" % (d, by_date[d]) for d in sorted(by_date)))
+    print("共 %d 条，%d 个错误（数据目录 %s）" % (len(entries), bad, os.path.relpath(IDIR, ROOT)))
     sys.exit(1 if bad else 0)
 
 
@@ -194,13 +409,27 @@ def main():
     x.add_argument("--status", choices=STATUS)
     x.add_argument("--note")
     x.add_argument("--reviewer")
+    x.add_argument("--summary", help="重写摘要（≤150 字），同时写 summary_by")
+    x.add_argument("--summary-by", dest="summary_by", help="摘要生成者，缺省记「人工」")
+    x.add_argument("--field", help="改提及字段（逗号分隔），主题/标签随之重新推导")
     x.set_defaults(fn=cmd_review)
     for n, fn in (("latest", cmd_latest), ("list", cmd_list)):
         x = s.add_parser(n)
         for k in ("source", "company", "status"):
             x.add_argument("--" + k)
+        if n == "list":
+            x.add_argument("--field", help="按卡片字段名过滤（取 fields 含该字段的条目）")
+            x.add_argument("--json", action="store_true", help="每行一条 JSON，供脚本消费")
         x.set_defaults(fn=fn)
+    x = s.add_parser("show", help="查看一条情报全文（--json 供 card.py --intel 引用）")
+    x.add_argument("id")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(fn=cmd_show)
     s.add_parser("check").set_defaults(fn=cmd_check)
+    x = s.add_parser("migrate", help="把旧的单文件情报库拆成一条一个文件")
+    x.add_argument("--from", dest="src", required=True)
+    x.set_defaults(fn=cmd_migrate)
+    s.add_parser("repair", help="按 collected 归位到采集日期目录 + 按 title 重算文件名").set_defaults(fn=cmd_repair)
     a = p.parse_args()
     a.fn(a)
 

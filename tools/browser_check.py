@@ -9,7 +9,7 @@
 
 用法：
     python3 tools/browser_check.py                                  # 默认 playwright + 第四范式，只看结果
-    python3 tools/browser_check.py --write                          # 回填信源表 + 生成 output/浏览器复核记录.md
+    python3 tools/browser_check.py --write                          # 回填信源表 + 生成 process/浏览器复核记录.md
     python3 tools/browser_check.py --ids aiqicha,boss-zhipin --write # 登录后复测指定条目
     python3 tools/browser_check.py --headed                         # 有窗口（首次登录用）
     python3 tools/browser_check.py --engine cdp --write             # 走本机 Chrome（需先起 proxy）
@@ -32,7 +32,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 SOURCE_FILE = os.path.join(ROOT, "config", "采集渠道信源.yaml")
-REPORT_FILE = os.path.join(ROOT, "output", "浏览器复核记录.md")
+REPORT_FILE = os.path.join(ROOT, "process", "浏览器复核记录.md")
 DEFAULT_PROXY = "http://127.0.0.1:3456"
 
 

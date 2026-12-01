@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""友商情报卡维护脚本（仅标准库）。
+"""友商情报卡维护脚本（仅标准库；情报回链通过子进程调用 intel.py，需要 PyYAML）。
 
 字段是原子；总结块记录所依据内容的指纹，依据变化即标「待刷新」，避免僵尸总结。
 头部 created 一经生成固定；updated 仅在卡片内容真实变化时更新。
@@ -7,21 +7,24 @@
   init <企业> [--out 路径]        从模板生成卡片
   set <卡> <字段ID> --value … [--src S1,S2] [--conf 1-5] [--status …] [--by …]
   src <卡> --id <信源id> --url … [--date …] [--excerpt …]   登记来源，输出 [S#]
+  src <卡> --intel <情报id>                                 引用已审核情报（自动填 title/URL/信源，置「已引用」）
+  candidates <卡> <字段ID>                                  列该字段的已入库/已引用情报，按发布日倒序
   sync <卡>                       重算指纹/完成度/日期，标记过期总结
   stale <卡>                      输出待刷新总结及其依据材料
   seal <卡> <总结键…> [--text …]  重写完成后封印（键如 G:C1-G1、C:C1、T:TOP、K:TOP）
   check <卡>                      只读校验（退出码 1 表示有错误）
-  upgrade <卡>                    按模板补齐缺失字段块
+  upgrade <卡>                    按模板补齐缺失字段块、迁移来源登记表到 6 列
 """
-import argparse, hashlib, os, re, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 CONFIG = os.path.join(ROOT, "config")
 TEMPLATE_DIR = os.path.join(ROOT, "template")
-OUTPUT = os.path.join(ROOT, "output")
-CARDS = os.path.join(OUTPUT, "cards")
+OUTPUT = os.path.join(ROOT, "output")            # 最终产出：情报卡、情报库
+PROCESS = os.path.join(ROOT, "process")          # 过程数据：entities.yaml 等
+CARDS = os.path.join(OUTPUT, "情报卡")
 TEMPLATE = os.path.join(TEMPLATE_DIR, "友商情报卡模板.md")
 STATUS = {"待采": "⬜ 待采", "已采未验": "🟨 已采未验", "已验证": "✅ 已验证", "存疑": "⚠️ 存疑", "不适用": "➖ 不适用"}
 FIELD_RE = re.compile(r"<!-- field:([\w-]+) -->(.*?)<!-- /field -->", re.S)
@@ -31,8 +34,13 @@ MARK_RE = re.compile(r"^> ⚠️ \*\*待刷新\*\*.*\n", re.M)
 FM_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
 
-README = os.path.join(ROOT, "agentInfo", "README.md")
+README = os.path.join(ROOT, "README.md")
 FREF_RE = re.compile(r"(?<!\[)\bF:(C\d+-G\d+-F\d+)\b(?!\])")
+INTEL = os.path.join(HERE, "intel.py")
+# 来源登记表：六列。情报ID 列把卡片来源回链到情报库条目；API 类来源填「—」。
+SRC_HEADER = "| 标识 | 情报ID | 信源（信源表 id） | 标题/摘录 | 具体页面 URL（含查询词） | 访问日期 |"
+SRC_SEP = "| --- | --- | --- | --- | --- | --- |"
+INTEL_OK = ("已入库", "已引用")          # 只有复核通过的情报才能当卡片依据
 
 
 def prompt_of(name):
@@ -91,6 +99,41 @@ def h(s):
 
 def cells(line):
     return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+
+def src_rows(text):
+    """来源登记表的数据行（已按 | 拆成单元格；旧 5 列格式原样返回，由 upgrade 迁移）。"""
+    return [cells(line) for line in text.split("\n") if re.match(r"^\|\s*\[S\d+\]\s*\|", line)]
+
+
+def intel_cmd(*args):
+    proc = subprocess.run([sys.executable, INTEL] + list(args),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def intel_get(iid):
+    """读一条情报（--json）。不存在返回 None，不打印、不吞错细节。"""
+    rc, out, err = intel_cmd("show", iid, "--json")
+    if rc != 0:
+        return None
+    try:
+        return json.loads(out.strip().splitlines()[0])
+    except (IndexError, ValueError):
+        return None
+
+
+def intel_list(company=None, field=None, status="已入库,已引用"):
+    """按企业与字段列候选情报（intel.py list --json）。"""
+    args = ["list", "--json", "--status", status]
+    if company:
+        args += ["--company", company]
+    if field:
+        args += ["--field", field]
+    rc, out, err = intel_cmd(*args)
+    if rc != 0:
+        sys.exit("读取情报库失败：" + (err or out).strip())
+    return [json.loads(line) for line in out.splitlines() if line.strip()]
 
 
 def parse_field(fid, body):
@@ -253,12 +296,33 @@ def save(p, t):
     open(p, "w", encoding="utf-8").write(t)
 
 
+def resolved_name(short):
+    """卡片抬头用调研解析出的现行主体全称（process/entities.yaml，由 resolve_entities.py 生成）。
+    友商清单不被改动；解析不到就沿用传入名称。返回 (抬头, 是否被替换)。"""
+    path = os.path.join(PROCESS, "entities.yaml")
+    if not os.path.exists(path):
+        return short, False
+    try:
+        import yaml
+        with open(path, encoding="utf-8") as fh:
+            for e in (yaml.safe_load(fh) or {}).get("entities", []):
+                if e.get("short") == short and e.get("resolved_full"):
+                    return e["resolved_full"], e["resolved_full"] != short
+    except Exception:
+        pass
+    return short, False
+
+
 def cmd_init(a):
     t = load(TEMPLATE)
     d = today()
+    title, swapped = resolved_name(a.company)
+    # 文件名与卡片 ID 仍用简称（稳定、好找）；抬头 company 用调研查到的全称
     cid = f"CARD-{a.company}-{d.replace('-', '')}"
-    for k, v in {"card_id": cid, "company": a.company, "created": d, "updated": d}.items():
+    for k, v in {"card_id": cid, "company": title, "created": d, "updated": d}.items():
         t = t.replace("{{" + k + "}}", v)
+    if swapped:
+        print(f"抬头使用调研解析的主体：{title}（简称 {a.company}）")
     t = fm_set(t, "created_seal", seal_of(d, cid))
     out = a.out or os.path.join(CARDS, f"{a.company}.md")
     if os.path.exists(out):
@@ -313,12 +377,67 @@ def cmd_set(a):
 
 def cmd_src(a):
     t = load(a.card)
+    iid = getattr(a, "intel", None)
+    e = None
+    if iid:
+        e = intel_get(iid)
+        if not e:
+            sys.exit(f"情报库没有 {iid}（先 intel.py add 再复核入库）")
+        if e["status"] not in INTEL_OK:
+            sys.exit(f"情报 {iid} 状态为「{e['status']}」，只有 已入库/已引用 的情报才能作卡片依据"
+                     f"（先 intel.py review {iid} --status 已入库 --reviewer …）")
+        if a.id and a.id != e["source"]:
+            sys.exit(f"--id {a.id} 与情报来源「{e['source']}」不一致，去掉 --id 由情报自动填")
+        for c in src_rows(t):
+            if len(c) >= 6 and c[1] == iid:        # 同一情报重复登记 → 复用编号（幂等）
+                print(c[0])
+                return
+        sid, url, title, ex = e["source"], e["url"], e["title"], ""
+    else:
+        if not (a.id and a.url):
+            sys.exit("非 --intel 登记必须同时给 --id 与 --url")
+        sid, url, title, ex = a.id, a.url, "", a.excerpt or ""
     n = max([int(x) for x in re.findall(r"\| \[S(\d+)\] \|", t)] or [0]) + 1
-    ex = (a.excerpt or "").replace("|", "\\|")
-    row = f"| [S{n}] | {a.id} | {a.url} | {a.date or today()} | {ex} |"
+    row = "| [S%d] | %s | %s | %s | %s | %s |" % (
+        n, iid or "—", sid,
+        (title or ex).replace("|", "\\|"), url.replace("|", "\\|"), a.date or today())
     t = t.replace("<!-- sources:end -->", row + "\n<!-- sources:end -->")
     save(a.card, sync(t))
     print(f"[S{n}]")
+    if iid and e["status"] == "已入库":
+        rc, out, err = intel_cmd("review", iid, "--status", "已引用",
+                                 "--reviewer", getattr(a, "by", None) or "agent")
+        if rc == 0:
+            print(f"情报 {iid} → 已引用")
+        else:
+            print("⚠️ 情报状态未能置为「已引用」：" + (err or out).strip(), file=sys.stderr)
+
+
+def cmd_candidates(a):
+    """列某字段可用的已审核情报：已入库（待引用）+ 已引用（可复用）。"""
+    t = load(a.card)
+    f = next((x for x in fields(t) if x["id"] == a.fid), None)
+    if not f:
+        sys.exit(f"字段不存在：{a.fid}")
+    company = os.path.splitext(os.path.basename(a.card))[0]
+    rows = intel_list(company, f["name"])
+    if not rows:
+        full = fm_get(t, "company")
+        if full and full != company:
+            rows = intel_list(full, f["name"])
+    reg = {}
+    for c in src_rows(t):
+        if len(c) >= 6 and re.fullmatch(r"S\d+", c[0].strip("[]")):
+            reg.setdefault(c[1], c[0])
+    print(f"{a.fid} {f['name']} ｜ 企业 {company} ｜ 已审核候选 {len(rows)} 条（按发布日倒序）")
+    for x in rows:
+        tag = reg.get(x["id"], "新引用")
+        print(f"  {tag} ｜ {x['published']} ｜ {x['source']} ｜ {x['id']} ｜ {x['title']}")
+        print(f"      {x['url']}")
+    if rows:
+        print(f"引用：card.py src {a.card} --intel <id>")
+    else:
+        print("  该字段暂无已入库情报；先采集，再用 intel.py review --status 已入库 复核")
 
 
 def cmd_sync(a):
@@ -424,12 +543,58 @@ def cmd_check(a):
         warn.append(f"{len(pend)} 处总结待刷新")
     if body_hash(t) != fm_get(t, "content_hash"):
         warn.append("内容有改动尚未 sync，updated 未更新")
+    # 来源登记表：情报回链必须存在且处于已审核状态（旧 5 列格式先迁移）
+    if not any(line.startswith("| 标识 | 情报ID |") for line in t.split("\n")):
+        warn.append("来源登记表为旧 5 列格式，运行 card.py upgrade 迁移（补「情报ID」列）")
+    cache = {}
+    for c in src_rows(t):
+        sn = c[0]
+        if len(c) < 6:
+            continue
+        iid, url = c[1], c[4]
+        if not iid or iid in ("—", "-"):
+            continue
+        if iid not in cache:
+            cache[iid] = intel_get(iid)
+        e = cache[iid]
+        if not e:
+            err.append(f"来源 {sn} 引用的情报 {iid} 不在情报库")
+            continue
+        if e["status"] not in INTEL_OK:
+            err.append(f"来源 {sn} 引用的情报 {iid} 状态为「{e['status']}」，只有 已入库/已引用 可作依据")
+        elif e["status"] == "已入库":
+            warn.append(f"情报 {iid} 已被 {sn} 引用但状态仍是 已入库（应由 src --intel 自动置 已引用）")
+        if e["url"] != url:
+            warn.append(f"来源 {sn} 的 URL 与情报 {iid} 的原文 URL 不一致")
     for e in err:
         print("[error]", e)
     for w_ in warn:
         print("[warn] ", w_)
     print(f"{len(err)} error / {len(warn)} warning")
     sys.exit(1 if err else 0)
+
+
+def migrate_sources(t):
+    """把来源登记表迁到 6 列（加「情报ID」）。旧行 标识|信源|URL|日期|摘录 → 标识|—|信源|摘录|URL|日期。"""
+    lines = t.split("\n")
+    try:
+        i = next(k for k, line in enumerate(lines) if line.startswith("| 标识 | 信源"))
+    except StopIteration:
+        return t, 0
+    j = i
+    while j < len(lines) and lines[j].startswith("|"):
+        j += 1
+    rows = []
+    for line in lines[i:j]:
+        if line.startswith("| ---") or line.startswith("| 标识 |"):
+            continue
+        c = cells(line)
+        if len(c) == 5:
+            rows.append([c[0], "—", c[1], c[4], c[2], c[3]])
+        elif len(c) >= 6:
+            rows.append(c[:6])
+    new = [SRC_HEADER, SRC_SEP] + ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(lines[:i] + new + lines[j:]), len(rows)
 
 
 def cmd_upgrade(a):
@@ -450,9 +615,14 @@ def cmd_upgrade(a):
         have.add(fid)
         prev = fid
         added += 1
+    migrated = 0
+    if not any(line.startswith("| 标识 | 情报ID |") for line in t.split("\n")):
+        t, migrated = migrate_sources(t)
     t = fm_set(t, "template_version", fm_get(tm, "template_version"))
     save(a.card, sync(t))
     print(f"补入 {added} 个字段块")
+    if migrated:
+        print(f"来源登记表迁移 {migrated} 行（补「情报ID」列）")
 
 
 def main():
@@ -463,8 +633,15 @@ def main():
     for k in ("value", "src", "conf", "status", "note"):
         x.add_argument("--" + k)
     x.add_argument("--by", default="agent"); x.set_defaults(fn=cmd_set)
-    x = s.add_parser("src"); x.add_argument("card"); x.add_argument("--id", required=True)
-    x.add_argument("--url", required=True); x.add_argument("--date"); x.add_argument("--excerpt"); x.set_defaults(fn=cmd_src)
+    x = s.add_parser("src"); x.add_argument("card")
+    x.add_argument("--id", help="信源表 id（情报/API 来源，如 qcc / cninfo-api / 新浪财经）")
+    x.add_argument("--url", help="具体页面 URL（含查询词）；--intel 模式由情报自动填")
+    x.add_argument("--intel", help="引用一条已审核情报（已入库/已引用），自动填 title/URL/信源")
+    x.add_argument("--date"); x.add_argument("--excerpt", help="标题/摘录列（非情报来源时写坐标或接口）")
+    x.add_argument("--by", default="agent", help="复核人（写入情报的 reviewer）")
+    x.set_defaults(fn=cmd_src)
+    x = s.add_parser("candidates"); x.add_argument("card"); x.add_argument("fid")
+    x.set_defaults(fn=cmd_candidates)
     for n, fn in (("sync", cmd_sync), ("check", cmd_check), ("upgrade", cmd_upgrade)):
         x = s.add_parser(n); x.add_argument("card"); x.set_defaults(fn=fn)
     x = s.add_parser("stale"); x.add_argument("card"); x.add_argument("--brief", action="store_true"); x.set_defaults(fn=cmd_stale)

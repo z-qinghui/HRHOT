@@ -18,8 +18,8 @@ stats:
   groups: 20
   fields: 213
   source_rows: 90
-  sources: 24
-  channel_links: 859
+  sources: 25
+  channel_links: 882
 categories:
   - name: 企业基础信息类
     groups:
@@ -64,24 +64,28 @@ categories:
           - name: 融资轮次
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
           - name: 估值/市值
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
           - name: 上市状态
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
           - name: 实控人
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
@@ -98,6 +102,7 @@ categories:
           - name: 高管团队名单
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
@@ -106,6 +111,7 @@ categories:
           - name: 员工总规模
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
@@ -114,6 +120,7 @@ categories:
           - name: 全国/海外分子公司/研发中心分布
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
@@ -128,12 +135,14 @@ categories:
           - name: 知识产权
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
           - name: 核心专利数量
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
@@ -184,12 +193,14 @@ categories:
           - name: 技术路线
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
               - {id: company-site, name: 企业官网, url: null}
           - name: 核心研发方向
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
               - {id: company-site, name: 企业官网, url: null}
@@ -292,12 +303,14 @@ categories:
           - name: 主要投资方
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
           - name: 最新融资时间&金额
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
@@ -351,16 +364,19 @@ categories:
           - name: 经营风险
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
           - name: 负面舆情
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
           - name: 合规情况
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
   - name: 组织与人才结构类
@@ -459,6 +475,7 @@ categories:
           - name: 异地分公司/研发中心的团队配置
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
@@ -466,6 +483,7 @@ categories:
           - name: 职能划分
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
@@ -644,6 +662,7 @@ categories:
           - name: 技术壁垒
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
               - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
@@ -651,6 +670,7 @@ categories:
           - name: 核心专利
             priority: 高
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
               - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
@@ -698,18 +718,21 @@ categories:
           - name: 资质壁垒
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: company-site, name: 企业官网, url: null}
           - name: 行业准入
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: company-site, name: 企业官网, url: null}
           - name: 合规资质
             priority: 中
             channels:
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: company-site, name: 企业官网, url: null}

@@ -1,0 +1,18 @@
+{
+ "stats": {
+  "过旧/已入库|安硕技术": 40,
+  "无日期|安硕技术": 15
+ },
+ "failed": [
+  {
+   "source": "36kr",
+   "source_name": "36氪",
+   "company": "安硕技术",
+   "keyword": "安硕信息",
+   "url": "https://36kr.com/search/articles/%E5%AE%89%E7%A1%95%E4%BF%A1%E6%81%AF",
+   "status": "empty_page",
+   "items": [],
+   "note": "正文仅 0 字，疑似被拦或未渲染"
+  }
+ ]
+}

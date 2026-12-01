@@ -1,0 +1,20 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 1nr4xi-20261201171542
+title: 【安硕信息】安硕信息:安硕信息2026年第三次临时股东会见证法律意见书
+summary: 安硕信息披露2026年第三次临时股东会的见证法律意见书（东方财富公告页，正文为公告附件，页面未提供可摘要的文字）。
+url: http://data.eastmoney.com/notices/detail/300380/AN202611161831757053.html
+published: '2026-11-16'
+collected: '2026-12-01 17:15:42'
+source: 东方财富研报中心
+companies:
+- 安硕技术
+fields:
+- 合规情况
+topics:
+- 企业基础信息类
+tags:
+- 经营与资本情况
+status: 已驳回
+review_note: 关于公司 2026 年前三季度利润分配方案的议案,不涉及合规情况
+reviewer: zhouxiaoming
+summary_by: Agent

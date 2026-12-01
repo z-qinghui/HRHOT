@@ -1,0 +1,32 @@
+# 调研解析出的友商主体（产物，由 tools/resolve_entities.py 生成，勿手改；友商清单不受影响）
+schema_version: 1
+updated_at: '2026-12-01'
+entities:
+- short: 容联
+  list_full: 北京容联易通信息技术有限公司
+  resolved_full: 北京容联易通信息技术有限公司
+  status: same
+  via: 企查查工商登记
+  official_site: https://www.yuntongxun.com
+  note: ''
+- short: 知鸟
+  list_full: 平安国际智慧城市科技股份有限公司
+  resolved_full: 平安国际智慧城市科技股份有限公司
+  status: same
+  via: 企查查工商登记
+  official_site: www.zhi-niao.com
+  note: ''
+- short: 云学堂
+  list_full: 云学堂信息科技（江苏）有限公司
+  resolved_full: 云学堂信息科技（江苏）有限公司
+  status: same
+  via: 企查查工商登记
+  official_site: null
+  note: ''
+- short: 安硕技术
+  list_full: 上海安硕信息技术股份有限公司
+  resolved_full: 上海安硕信息技术股份有限公司
+  status: same
+  via: 企查查工商登记
+  official_site: https://www.amarsoft.com
+  note: ''

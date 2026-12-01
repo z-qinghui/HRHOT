@@ -1,6 +1,11 @@
 # 友商情报库 · 条目模板与字段定义
-# 情报库数据在「情报库.yaml」的 entries 列表中，一条有效信息一条记录；
-# 一律用 python3 intel.py add 写入（自动生成编号、去重、校验），不手改 entries。
+# 情报库数据：**一条有效信息一个文件，并按采集日期分目录**，落在 output/情报库/<YYYY-MM-DD>/<标题>.yaml。
+# 日期目录取该条情报的 collected（首次入库那天），同一批采集落在同一个目录，多次采集各占一天、互不混淆。
+# 文件名 = 该条情报的 title（`/ \ : * ? " < > |` 等跨平台非法字符替换为全角等价字符、超 200 字节截断、重名追加 [id前6位]）。
+# 一律用 python3 intel.py add 写入（自动生成编号、去重、校验、按 collected 选日期目录并按 title 落文件名），不手改文件。
+# 子命令：add / review / latest / list / show / check / migrate（旧单文件库拆分）/ repair（按 collected 归位目录 + 按 title 重算文件名）。
+# 与情报卡的关系：情报卡字段的「来源引用」= [S#]，S# 登记表里的「情报ID」回链到本库条目；
+#   引用入口 `card.py src <卡> --intel <id>`，只接受 status 为 已入库/已引用 的条目，引用后自动置 已引用。
 schema_version: 1
 
 fields:                       # 字段定义（真源，intel.py 的校验按此执行）
@@ -12,13 +17,14 @@ fields:                       # 字段定义（真源，intel.py 的校验按此
     published: {type: 日期,     required: true,  note: "原始发布日期。有时分秒写 'YYYY-MM-DD hh:mm:ss'，否则只写 'YYYY-MM-DD'；增量采集的水位线"}
     collected: {type: 日期时间, required: true,  note: "采集时间 'YYYY-MM-DD hh:mm:ss'，脚本自动取当前时间"}
     source:    {type: 文本,     required: true,  note: "信源 name，必须是 采集渠道信源.yaml 中的 name"}
+    summary_by: {type: 文本,    required: false, note: "摘要生成者：采集脚本写的占位摘要为 空；人工或模型重写后记录，如 人工 / Agent"}
   情报归属:
     companies: {type: 文本列表, required: true,  note: "提及企业，友商简称，取自 友商清单.yaml；一条情报可提及多家"}
     fields:    {type: 文本列表, required: true,  note: "提及字段，取自 竞对信息采集字段.yaml 的 fields.name；可多个"}
     topics:    {type: 文本列表, required: false, note: "主题 = 字段所属 categories.name；留空由脚本按 fields 自动推导"}
     tags:      {type: 文本列表, required: false, note: "标签 = 字段所属 groups.name；留空由脚本按 fields 自动推导"}
   情报维护:
-    status:    {type: 单选,     required: true,  enum: [待复核, 已入库, 已引用, 已驳回], default: 待复核}
+    status:    {type: 单选,     required: true,  enum: [待复核, 已入库, 已引用, 已驳回], default: 待复核, note: "已引用 = 已被某张情报卡作为来源引用（card.py src --intel 自动置位）；只有 已入库/已引用 能被卡片引用"}
     review_note: {type: 文本,   required: false, note: "复核意见，人工填写"}
     reviewer:  {type: 人员,     required: false, note: "复核人，人工确认；status 变为 已入库/已引用/已驳回 时必填"}
 

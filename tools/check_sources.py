@@ -9,7 +9,7 @@
     python3 tools/check_sources.py                 # 只出报告
     python3 tools/check_sources.py --write         # 同时把 last_checked / check_result 写回信源表
     python3 tools/check_sources.py --sample 商汤   # 换样本企业
-报告输出：output/信源可用性检查.md
+报告输出：process/信源可用性检查.md
 """
 import argparse
 import datetime
@@ -27,7 +27,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 SOURCE_FILE = os.path.join(ROOT, "config", "采集渠道信源.yaml")
-REPORT_FILE = os.path.join(ROOT, "output", "信源可用性检查.md")
+REPORT_FILE = os.path.join(ROOT, "process", "信源可用性检查.md")
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")

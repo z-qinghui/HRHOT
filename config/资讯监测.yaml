@@ -1,0 +1,64 @@
+# 资讯监测配置（浏览器版资讯采集器 tools/news_watch.py 的输入）
+#
+# 为什么需要这份配置
+#   媒体上的称呼和友商清单的简称不一定一致：容联在媒体上多写作「容联云」，「知鸟」是常见词易撞车。
+#   关键词由人声明，不让脚本猜；同时用 must_contain 过滤——标题里必须含其中一个词才入库，
+#   宁可漏报也不把无关文章塞进待复核队列（那会让人失去对队列的信任）。
+#   友商清单.yaml 不受影响。
+schema_version: 1
+
+# 采集哪些信源（id 对应 采集渠道信源.yaml；engine=browser 用 Playwright 渲染后取）
+sources:
+  # 36氪：2026-12-01 起对本机返回验证页（首页与搜索页都是 0 字正文，title 为空，含 captcha 字样），
+  # 疑似频率限制/IP 风控。不绕过验证；暂停启用，恢复后再放开。此前探测成功过一次，说明并非永久不可用。
+  # - {id: 36kr,         name: 36氪,            engine: browser, url: "https://36kr.com/search/articles/{kw}"}
+  - {id: yicai,        name: 第一财经,        engine: browser, url: "https://www.yicai.com/search?keys={kw}"}
+  - {id: eastmoney-research, name: 东方财富研报中心, engine: browser, url: "https://so.eastmoney.com/web/s?keyword={kw}"}
+  - {id: sina-finance, name: 新浪财经,        engine: browser, url: "https://search.sina.com.cn/?q={kw}&c=news&from=channel&ie=utf-8"}
+  - {id: jiemian,      name: 界面新闻,        engine: browser, url: "https://a.jiemian.com/index.php?m=search&a=index&opt=old&msg={kw}"}
+  # 以下两个实测渲染后仍取不到企业相关标题（可能需要登录/滚动/验证），暂不启用，待查明再开：
+  # - {id: tmtpost, ...}  钛媒体：渲染后正文有内容但无「容联」标题链接
+  # - {id: thepaper, ...} 澎湃新闻：同上
+
+# 文章页带标准发布时间元数据（article:published_time / JSON-LD datePublished）、可用来补日期的信源。
+# 列入前必须实测：界面新闻文章页没有这类元数据，不列；新浪财经有，列入。
+meta_date_sources: [sina-finance]
+
+# 每家友商的搜索词与过滤词
+companies:
+  容联:
+    keywords: [容联云, 容联易通]
+    must_contain: [容联]
+    fields_default: [近期战略规划, 重大战略合作]
+  知鸟:
+    keywords: [知鸟 平安, 平安知鸟, 智鸟 灵活用工]
+    must_contain: [知鸟, 智鸟, 平安国际智慧城市]
+    fields_default: [近期战略规划, 重大战略合作]
+  云学堂:
+    keywords: [云学堂]
+    must_contain: [云学堂]
+    fields_default: [近期战略规划, 重大战略合作]
+  安硕技术:
+    keywords: [安硕信息]
+    must_contain: [安硕]
+    fields_default: [近期战略规划, 重大战略合作]
+
+# 标题关键词 → 字段归属（命中第一条规则即采用；都不中则用 fields_default）。
+# 规则按「标题里出现什么」判断字段，是为了让情报库的「提及字段」有意义；宁可落到默认也不乱归。
+field_rules:
+  - {if: [融资, 估值, 投资方, 轮, 募资, 私有化, 上市, IPO, 退市, 收购, 并购, 出售],  fields: [最新融资时间&金额]}
+  - {if: [发布, 推出, 上线, 新品, 升级, 产品, Agent, 大模型],                        fields: [主力产品/服务清单]}
+  - {if: [合作, 签约, 战略, 联合, 携手],                                             fields: [重大战略合作]}
+  - {if: [奖, 榜, 入选, 荣获, 认证],                                                 fields: [行业奖项]}
+  - {if: [处罚, 诉讼, 违规, 风险, 亏损],                                             fields: [经营风险]}
+
+# 排除规则：命中任一即丢弃（宁漏勿错）。来自实际误报，新增误报先在这里补，不要放宽 must_contain。
+exclude:
+  title_contains: [明德云学堂, 主力资金, 盘前信息差, 龙虎榜, 融资融券余额, 北向资金, 涨停, 跌停, 收盘报, 股吧]
+  title_regex: ['^\S+\s*\([A-Za-z]{1,6}\)$']   # 纯「公司名 (代码)」的行情页标题
+
+# 增量规则
+incremental:
+  lookback_days: 30            # 只收最近 N 天发布的文章，避免首次跑把历史文章全灌进库
+  max_per_company_per_run: 12  # 每家每次最多入库条数，防止一次涌入太多
+  rate_limit_sec: 3.0          # 两次页面请求之间的间隔

@@ -1,0 +1,20 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 718wkt-20261201171543
+title: 【安硕信息】安硕信息:2026年第三次临时股东会决议公告
+summary: 安硕信息披露2026年第三次临时股东会决议公告（东方财富公告页，正文为公告附件）；同日证券日报网讯称，会议审议通过前三季度利润分配方案议案。
+url: http://data.eastmoney.com/notices/detail/300380/AN202611161831757035.html
+published: '2026-11-16'
+collected: '2026-12-01 17:15:43'
+source: 东方财富研报中心
+companies:
+- 安硕技术
+fields:
+- 重大战略合作
+topics:
+- 企业基础信息类
+tags:
+- 经营与资本情况
+status: 已驳回
+review_note: 决议公告为三季度利润分配主题，不涉及重大战略合作
+reviewer: zhouxiaoming
+summary_by: Agent

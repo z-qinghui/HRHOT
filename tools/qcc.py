@@ -12,7 +12,7 @@
 子命令
     check                     校验 .env / CLI / 连接性
     sync                      把 .env 同步进 ~/.qcc/config.json
-    tools [--server S]        导出工具清单到 output/qcc/_tools/tools.json
+    tools [--server S]        导出工具清单到 process/qcc/_tools/tools.json
     list [--server S]         列出服务与工具名（读本地缓存，不联网）
     map [--apply] [--write]   用 hint 关键词把映射表里 tool 为空的条目自动补全
     probe   --company C --server S --tool T [--param k=v]   打印 JSON 结构，辅助填 path
@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 from datetime import datetime
+from urllib.parse import urlencode
 
 try:
     import yaml
@@ -39,10 +40,11 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 CONFIG = os.path.join(ROOT, "config")
-OUTPUT = os.path.join(ROOT, "output")
+OUTPUT = os.path.join(ROOT, "output")            # 最终产出：情报卡、情报库
+PROCESS = os.path.join(ROOT, "process")          # 过程数据：原始响应、日志、运行态
 ENV_FILE = os.path.join(CONFIG, ".env")
 MAPPING = os.path.join(ROOT, "config", "企查查工具映射.yaml")
-QCC_OUT = os.path.join(OUTPUT, "qcc")
+QCC_OUT = os.path.join(PROCESS, "qcc")
 TOOLS_OUT = os.path.join(QCC_OUT, "_tools")
 CLI_CONFIG = os.path.join(os.path.expanduser("~"), ".qcc", "config.json")
 CLI_TOOLS_CACHE = os.path.join(os.path.expanduser("~"), ".qcc", "cache", "tools.json")
@@ -366,14 +368,29 @@ def run_card(args):
             proc.stderr.decode("utf-8", "replace"))
 
 
-def register_source(card_path):
-    """已有 qcc 来源就复用编号，避免每跑一次就多出一行 [S#]。"""
+def api_source_url(env, server, tool, params):
+    """来源引用用的可复现 URL：接口（server）+ 工具名 + 实际查询词，而不是 qcc.com 首页。
+    例：https://agent.qcc.com/mcp/company?tool=get_company_registration_info&searchKey=北京容联易通信息技术有限公司"""
+    base = (env.get("QCC_MCP_BASE") or DEFAULT_BASE).rstrip("/")
+    query = {k: v for k, v in (params or {}).items() if v not in (None, "")}
+    q = urlencode({"tool": tool, **query})
+    return "%s/%s?%s" % (base, server, q)
+
+
+def register_source(card_path, url, label=""):
+    """按「接口 + 查询词」登记来源；同一 URL 复用编号，避免每跑一次多出一行 [S#]。"""
     if os.path.exists(card_path):
         with io.open(card_path, encoding="utf-8") as fh:
-            found = re.search(r"\|\s*\[(S\d+)\]\s*\|\s*qcc\s*\|", fh.read())
-        if found:
-            return found.group(1)
-    rc, out, err = run_card(["src", card_path, "--id", "qcc", "--url", "https://www.qcc.com/"])
+            for line in fh:
+                if not re.match(r"^\|\s*\[S\d+\]\s*\|", line):
+                    continue
+                c = [x.strip() for x in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+                # 新格式 6 列：信源在第 3 列、URL 在第 5 列；旧格式 5 列：信源第 2、URL 第 3
+                if (len(c) >= 6 and c[2] == "qcc" and c[4] == url) or \
+                        (len(c) == 5 and c[1] == "qcc" and c[2] == url):
+                    return c[0].strip("[]")
+    rc, out, err = run_card(["src", card_path, "--id", "qcc", "--url", url,
+                             "--excerpt", label or url])
     m = re.search(r"\[(S\d+)\]", out or "")
     if rc != 0 or not m:
         raise RuntimeError("登记来源失败：%s" % (err or out)[:300])
@@ -563,9 +580,11 @@ def cmd_collect(args):
                     with io.open(raw_path, "w", encoding="utf-8") as fh:
                         json.dump(used[cache_key], fh, ensure_ascii=False, indent=2)
         data = used[cache_key]
+        url = api_source_url(env, server, tool, params)
         if isinstance(data, Exception):
             results.append({"field": item.get("field"), "value": "", "path": "",
-                            "status": "失败", "note": str(data)[:160]})
+                            "status": "失败", "note": str(data)[:160],
+                            "api": "%s/%s" % (server, tool), "url": url})
             continue
         hit_path, value = extract(data, item.get("path"))
         value = shape_value(item, value)
@@ -576,6 +595,8 @@ def cmd_collect(args):
             "status": "命中" if value is not None else "未命中",
             "note": item.get("note") or "",
             "conf": item.get("conf", 4),
+            "api": "%s/%s" % (server, tool),
+            "url": url,
         })
 
     report = os.path.join(folder, "采集结果.md")
@@ -583,10 +604,11 @@ def cmd_collect(args):
              "- 采集时间：%s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
              "- 来源：企查查（qcc-agent-cli，置信度基准 4）",
              "- 命中 %d / %d" % (len([r for r in results if r["status"] == "命中"]), len(results)),
-             "", "| 字段 | 值 | 状态 | 取值路径 |", "| --- | --- | :-: | --- |"]
+             "", "| 字段 | 值 | 状态 | 接口 | 取值路径 |", "| --- | --- | :-: | --- | --- |"]
     for row in results:
         value = (row["value"] or "").replace("|", r"\|")
-        lines.append("| %s | %s | %s | %s |" % (row["field"], value or "—", row["status"], row["path"] or "—"))
+        lines.append("| %s | %s | %s | `%s` | %s |" % (
+            row["field"], value or "—", row["status"], row["api"], row["path"] or "—"))
     with io.open(report, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     print("\n".join("%-18s %-6s %s" % (r["field"], r["status"], (r["value"] or "—")[:60])
@@ -596,8 +618,7 @@ def cmd_collect(args):
     if args.write_card:
         card = args.write_card
         index = card_field_index(card)
-        src = register_source(card)
-        written = 0
+        written, srcs = 0, []
         for row in results:
             if row["status"] != "命中":
                 continue
@@ -605,6 +626,9 @@ def cmd_collect(args):
             if not fid:
                 print("跳过（卡片无此字段）：%s" % row["field"])
                 continue
+            # 来源登记到「接口 + 查询词」粒度，并给每个字段用它自己的接口编号
+            src = register_source(card, row["url"], "%s %s" % (row["api"], row["field"]))
+            srcs.append(src)
             rc, out, err = run_card(["set", card, fid, "--value", row["value"],
                                      "--src", src, "--conf", str(row["conf"]),
                                      "--status", "已验证"])
@@ -613,8 +637,10 @@ def cmd_collect(args):
                 continue
             written += 1
         rc, out, err = run_card(["sync", card])
+        uniq = sorted(set(srcs), key=lambda s: int(s[1:]))
         print("写卡 %d 个字段（来源 %s）→ %s；sync：%s" % (
-            written, src, card, "ok" if rc == 0 else (err or out)[:200]))
+            written, "、".join("[%s]" % s for s in uniq) or "无", card,
+            "ok" if rc == 0 else (err or out)[:200]))
     elif args.dry_run:
         print("--dry-run：不写卡")
     return 0
@@ -688,7 +714,7 @@ def cmd_selftest(args):
         print("  ✗ 映射表缺失")
         ok = False
     print("== 卡片字段索引 ==")
-    card = os.path.join(OUTPUT, "cards", "容联.md")
+    card = os.path.join(OUTPUT, "情报卡", "容联.md")
     index = card_field_index(card)
     print("  %s 解析到 %d 个字段名（卡片不存在时为 0 属正常）" % (
         "✓" if index else "-", len(index)))
@@ -734,7 +760,7 @@ def build_parser():
     x.add_argument("--company", required=True)
     x.add_argument("--fields", help="只采这些字段，逗号分隔")
     x.add_argument("--only-mapped", action="store_true")
-    x.add_argument("--reuse", action="store_true", help="复用 output/qcc/<企业>/ 已落盘的原始 JSON，不重复调用接口")
+    x.add_argument("--reuse", action="store_true", help="复用 process/qcc/<企业>/ 已落盘的原始 JSON，不重复调用接口")
     x.add_argument("--write-card", help="写入指定情报卡")
     x.add_argument("--dry-run", action="store_true")
     x.set_defaults(fn=cmd_collect)

@@ -1,0 +1,116 @@
+# 采集节奏配置（字段分档 × 触发方式）
+#
+# 用途：Agent 按档取字段、决定「自动 / 半自动 / 手动」；人读版见 README「友商调研任务总览」。
+# 规则：以「分组」为单位分档（同组字段取数口径一致）；分组名必须与 竞对信息采集字段.yaml 一致。
+# 真源关系：字段与信源的对应以 采集渠道信源.yaml 的 coverage 为准，本表只回答「多久采一次、谁触发」。
+schema_version: 1
+updated_at: '2026-12-01'
+
+triggers:
+  auto:   cron 无人值守；只允许不依赖登录态、凭证长期有效的来源
+  semi:   cron 只采集入库，人工复核后才落卡并刷新总结
+  manual: 人工发起，Agent 执行；涉及登录态或需人工提供 token/登录
+
+tiers:
+  - id: T1
+    name: 周更 · 登记事实与资本动态
+    cadence: 每周一
+    trigger: auto
+    groups:
+      - {category: 企业基础信息类, group: 企业主体信息}
+      - {category: 企业基础信息类, group: 经营与资本情况}
+    sources: [qcc, 36kr, tmtpost, jiemian, sina-finance, cninfo]
+    tools: ['tools/qcc.py collect --write-card', 'tools/run_qcc_collect.sh']
+    exclude_from_cron: [cninfo-api]   # token 2 小时过期，不进 cron
+    note: 企查查映射表 22 字段为主；融资动态靠财经媒体增量，以 intel.py latest 为水位线
+
+  - id: T2
+    name: 月更 · 业务画像与商业模式
+    cadence: 每月 1 日
+    trigger: semi
+    groups:
+      - {category: 企业基础信息类, group: 业务与产品体系}
+      - {category: 企业基础信息类, group: 市场与行业定位}
+      - {category: 商业模式与核心竞争力类, group: 商业盈利模式}
+      - {category: 商业模式与核心竞争力类, group: 核心壁垒}
+      - {category: 商业模式与核心竞争力类, group: 运营与获客模式}
+      - {category: 商业模式与核心竞争力类, group: 资源布局}
+    sources: [company-site, campus-site, iresearch, analysys, eastmoney-research, 36kr, cninfo, sse, szse]
+    method: 官网/校招站做页面指纹变化检测，变了才入库；研报/研究机构按月扫描
+    note: 上市友商额外取公告原文（营收结构、研发投入）；巨潮上市轨走按需，不自动
+
+  - id: T3
+    name: 季更/事件 · 组织与人才
+    cadence: 每季度，或招聘出现大批量变动、友商宣布组织调整时
+    trigger: manual
+    groups:
+      - {category: 组织与人才结构类, group: 组织架构概况}
+      - {category: 组织与人才结构类, group: 部门与团队设置}
+      - {category: 组织与人才结构类, group: 人才画像与配比}
+      - {category: 组织与人才结构类, group: 人员流动情况}
+    sources: [boss-zhipin, liepin, maimai, jobui, yingjiesheng, nowcoder, company-site]
+    method: 招聘平台自存每周快照做岗位差分；点评做抽样
+    login_required: [boss-zhipin, maimai]
+    confidence_cap: 3      # 多为间接推断，置信度上限 3；点评类上限 2
+    note: 登录态过期时先引导人工续登录，再重跑；空结果不得当作「无变化」
+
+  - id: T4
+    name: 年更/一次性 · 薪酬激励与综合福利
+    cadence: 建卡时一次；之后每年一次，或友商公告薪酬/福利体系调整时
+    trigger: manual
+    groups:
+      - {category: 薪酬激励体系类, group: 固定薪酬}
+      - {category: 薪酬激励体系类, group: 浮动薪酬与补贴}
+      - {category: 薪酬激励体系类, group: 社保公积金}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）}
+      - {category: 综合福利与职场政策类, group: 基础假期福利}
+      - {category: 综合福利与职场政策类, group: 日常员工福利}
+      - {category: 综合福利与职场政策类, group: 职场制度与文化}
+      - {category: 综合福利与职场政策类, group: 发展与关怀福利}
+    sources: [boss-zhipin, liepin, maimai, jobui, nowcoder, cninfo, sse, szse]
+    method: JD 抽样 + 点评交叉验证；上市友商股权激励以公告为准（置信 5）
+    login_required: [boss-zhipin, maimai]
+    confidence_cap: 3
+    note: 变化最慢、噪声最大；不要进周更
+
+# 与字段表的核对：4 档合计必须覆盖全部 20 个分组、213 个字段（由 tools/validate_cadence.py 校验）
+on_demand:
+  - id: OD1
+    name: 新友商入库
+    trigger: manual
+    flow: 友商清单登记 → card.py init → 判上市轨/非上市轨 → 依次跑 T1→T4 → 收口
+  - id: OD2
+    name: 巨潮按需取证
+    trigger: manual
+    when: 其他信源取不到、而巨潮能力范围内（营收分产品、员工职能结构、诉讼处罚金额、招投标、知产明细）
+    flow: cninfo.py check → 405 则引导人工更新 token → 2 小时内 collect → 落卡（来源 cninfo-api，置信 4）
+  - id: OD3
+    name: 友商上市/更名
+    trigger: manual
+    flow: 重刷 seccode_index.json → 友商清单补 aliases → 切换上市轨 → 补 T1/T2 的年报级字段
+
+# 事件流（情报库）：每周增量，浏览器版采集器已实现（tools/news_watch.py）
+# 官网变化（site_watch）与资讯（news_watch）都经 intel_sink 写入情报库 status=待复核，
+# 统一走人工复核流程：python3 tools/intel.py list --status 待复核
+event_stream:
+  cadence: 每周一
+  trigger: auto
+  automation_ready: true
+  collector: tools/news_watch.py（Playwright 渲染 + 过滤 + 增量）
+  config: config/资讯监测.yaml
+  enabled_sources: [yicai, eastmoney-research, sina-finance, jiemian]
+  suspended_sources:
+    36kr: 对本机返回验证页（0 字正文），疑似风控；不绕过
+    tmtpost: 渲染后无企业相关标题链接，待查明
+    thepaper: 同上
+  quality_gates: [标题含企业词, 必须有可信发布日期, 命中排除规则丢弃, 同URL去重, 每家每次≤12条]
+  date_policy: 取不到可信日期的条目不入库（宁漏勿错）；界面新闻列表无日期且文章页无元数据，当前基本拿不到
+  watermark: 'python3 tools/intel.py latest --source <信源> --company <简称>'
+  rule: 无新增就是无新增；页面渲染失败要单独列出，不当作「没新增」
+
+# 当前 crontab（唯一入口 tools/run_weekly.sh）
+cron:
+  entry: 'tools/run_weekly.sh'
+  schedule: '10 9 * * 1'
+  steps: [企查查T1周更, 官网页面指纹, 资讯采集]
+  failure_flag: process/weekly/LAST_FAILED
