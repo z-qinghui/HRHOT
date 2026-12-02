@@ -9,14 +9,12 @@ source: 新浪财经
 companies:
 - 容联
 fields:
-- 行业奖项
-- 重大战略合作
+- 行业话语权
 topics:
-- 企业基础信息类
+- 商业模式与核心竞争力类
 tags:
-- 企业主体信息
-- 经营与资本情况
-status: 已入库
-review_note: ''
-reviewer: zhouxiaoming
+- 核心壁垒
+status: 已引用
+review_note: 字段改判：参与制定行业标准归「行业话语权」
+reviewer: agent
 summary_by: Agent

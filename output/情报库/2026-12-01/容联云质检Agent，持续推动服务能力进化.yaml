@@ -9,12 +9,12 @@ source: 新浪财经
 companies:
 - 容联
 fields:
-- 主力产品/服务清单
+- 产品迭代节奏
 topics:
 - 企业基础信息类
 tags:
 - 业务与产品体系
-status: 已入库
-review_note: ''
-reviewer: zhouxiaoming
+status: 已引用
+review_note: 字段改判：产品升级事件归「产品迭代节奏」而非「主力产品/服务清单」
+reviewer: agent
 summary_by: Agent

@@ -52,7 +52,7 @@
 | 校验凭证/CLI/连通 | `python3 tools/qcc.py check` | 实测 168 个工具 |
 | 同步工具清单 | `python3 tools/qcc.py tools --refresh` | 落 `process/qcc/_tools/tools.json` |
 | 探接口结构 | `python3 tools/qcc.py probe --company <全称> --server <服务> --tool <工具> [--param k=v]` | 打印 JSON 骨架，据此填 mapping 的 path |
-| 采集并写卡 | `python3 tools/qcc.py collect --company <全称> --reuse --write-card output/情报卡/<简称>.md` | 原始 JSON 落 `process/qcc/<企业>/`；`--reuse` 复用已落盘 JSON，不重复计费 |
+| 采集并写卡 | `python3 tools/qcc.py collect --company <全称> --reuse --write-card output/情报卡/<简称>.md` | 原始 JSON 落 `process/qcc/<企业>/`；`--reuse` 复用已落盘 JSON，不重复计费；`--offline` 仅用缓存、缺工具跳过、绝不联网 |
 | 批量（cron） | `./tools/run_qcc_collect.sh` | 日志 `process/qcc/_logs/` |
 | MCP 配置（探索用，勿常驻） | `python3 tools/qcc.py mcp --format json`（或 `dsh`） | 按 `~/.dsh/patches/qcc-mcp.yml` 临时加载 |
 | 离线自测 | `python3 tools/qcc.py selftest` | 不联网，验证解析逻辑 |
@@ -65,19 +65,42 @@
 
 | 目的 | 命令 | 说明 |
 |---|---|---|
-| 校验凭证 + 拉接口树 | `python3 tools/cninfo.py check` | 鉴权探测 + 树落 `process/cninfo/doc_tree.json`（唯一接口名 2081 个） |
+| 校验凭证 + 拉接口树 | `python3 tools/cninfo.py check` | **用免费接口 `p_stock2100` 验 token，不计费**；树落 `process/cninfo/doc_tree.json`（唯一接口名 2081 个） |
 | 查接口编码 | `python3 tools/cninfo.py apis --grep <词>` / `--like <正则>` | **只读文档站，不计费** |
 | 看入参/真实输出字段 | `python3 tools/cninfo.py doc --name <接口>` | **只读文档站，不计费** |
 | 探返回结构 | `python3 tools/cninfo.py probe --name <接口> --param k=v` | 真实调用；原始返回落 `process/cninfo/` |
+| 抓字段中文名 | `python3 tools/cninfo.py dict [--all] [--force]` | **只读文档站，不计费**；落 `process/cninfo/字段字典.json` |
+| 反查字段含义 | `python3 tools/cninfo.py dict --grep <中文词>` / `--api <接口>` | 例：`--grep 律师` → `p_stock2100.F040V` |
+| 重渲染中文对照 | `python3 tools/cninfo.py zh [--company <简称>] [--md]` | **离线**，只读 `process/cninfo/` 缓存，不碰网络与 token |
+| 由中文数据落卡 | `python3 tools/cninfo.py card [--company <简称>] [--dry-run]` | **离线、不计费**：读 `中文数据.json`，按**中文字段名**取数写入 `output/情报卡/`；值没变不重写，来源摘录列同步写成中文字段名 |
+| 生成选列配置 | `python3 tools/cninfo.py columns --build` | 由映射表 `keys` ∪ 代码必需列生成 `config/巨潮采集列.yaml`，并用字段字典+缓存响应对账 |
+| 查看选列效果 | `python3 tools/cninfo.py columns` | 每接口 选列/全列 与「是否支持 `@column`」；`collect` 默认带选列，`--full-columns` 关 |
 | 选型与分工 | 读 `config/巨潮接口清单.md` + `config/巨潮接口映射.yaml` | **双轨**：上市走 scode 轨（年报级），未上市走 BIGDATA 轨 |
+| 缺口规划 | 读 `config/字段缺口与获取方案.md` | 字段缺口按 5 桶（结构化直取/网页自动化/需人工/主观推断/结构不可得）+ 20 组方案 + 三阶段路线；**排期前先看它，不要重复试已判定不可得的字段** |
 
-上市轨主力（`scode` 键）：`p_stock2100` 工商画像 58 字段 / `p_stock2107` 员工总数+学历+职能 /
-`p_stock2352` 营收分产品 / `p_stock2102` 高管任职 / `p_stock2213` 实控人 / `p_stock2246`+`p_stock2248`
-诉讼处罚 / `p_com_tendering` 招投标 / `p_com_socialsecurity` 社保人数 / `p_info3085` 公告原文。
+**字段只有英文键——文档有中文名，响应体没有**：`format=csv/xml/xlsx` 与 `@column` 选列拿到的仍是
+`F040V` / `SECNAME`，`@column=中文名` 返回 200 但记录为空。中文名只存在于文档站元数据
+（`outputParameter.fieldChineseName`），所以映射不可避免；做法是**自动抓取 + 嵌进输出**，读的人不必反查：
 
-非上市轨：`cid` 依赖 `p_holders`/`p_managers`/`p_job`/`p_APP`/`p_branchs`/`p_changes`/`p_invests`/
-`p_financinghistory`，需先用 `p_gsinfo_batch?fullname=<全称>` 拿 `cid`（**未验证**，拿不到则这批暂缓）。
-按 `cname`/`companyname`/`applicantname` 可直调：专利、软著、商标、失信、被执行、开庭、法院公告、新闻。
+- `<组>__<接口>.json`：接口原样（英文键），用于取证核对、`--reuse` 离线重放、机器解析；
+- `中文数据.json`：**一家企业一份**，全部接口合并，`记录` 以**中文字段名**为键，`字段` 段自带 `英文键→中文名` 与来源标记；
+- `采集结果.md`：该企业的结论与关键表（汇总版）；`_调用参数.json`：每接口实际入参（已去 token）。
+
+逐接口的 Markdown 表格（单条竖表、多条横表）改为**按需**：`cninfo.py zh --md`，看完即可删，不常驻。
+
+**落卡也走中文名**：`cninfo.py card` 只读 `中文数据.json`，取值一律用中文字段名
+（`员工总数`/`投资方`/`专利名称`…），不再硬编码 `STAFFNUM`/`F002V`；字段值、来源 URL、来源摘录三处同时受益。
+`采集结果.md` 与卡片是同一套中文口径，改字段名只需重跑 `dict` + `zh` + `card`，脚本不用动键。
+截断要说清楚：`总数 2097 / 本页 20` 的接口值统一带「（本页取前 N 条，总数 M）」，不当全量写。
+`cid` 口径的 `p_branchs` 会把关联公司一并返回，真分支按「名称以本企业全称开头」过滤后计数。
+
+**选列**：`@column=a,b,c` 实测只有 `stock/*`（以及 `sysapi/` `cninfo/` `info/` 组）认，`bigdata/*` 静默忽略返回全列。
+`collect` 默认按 `config/巨潮采集列.yaml` 带选列（安硕实测 `p_stock2246` 76 KB → 13 KB），
+**但省的是流量不是钱——一次请求仍算一次调用**。代码直接读取的列（`CODE_REQUIRED`）会被强制补齐，
+所以 `--full-columns` 只在排查「字段莫名变空」时用；改选列后务必比对写卡字段数与报告正文。
+
+中文名来源只有两处：文档站 `fieldChineseName`（`dict` 自动抓、缓存到 `字段字典.json`，478 字段），
+代码里显式补标的 14 个漏标键（推断的标 `◇`，`来源` 字段写明）。**其余显示 `英文键（未标注）`，不得臆造。**
 
 **能力范围（其他信源拿不到时才走巨潮）**
 
@@ -94,7 +117,7 @@
 **按需采集工作流（巨潮不接 cron，跑前必验 token）**
 
 1. **判上市**：查 `process/cninfo/seccode_index.json`（7,406 条，全称→代码）；命中走 `scode` 轨，未命中走 BIGDATA 轨。
-2. **验 token**：`python3 tools/cninfo.py check`。
+2. **验 token**：`python3 tools/cninfo.py check`（内部打免费接口 `p_stock2100`；**不要**拿需包时长的 `p_gsinfo_batch` 验，它只会回 415）。
 3. **见 `405 token过期` 立即停手**：不重试、不换接口凑数、不用旧数据或推测值填卡。
 4. **引导人工更新 token**——把这句原样发给用户：
 
@@ -103,7 +126,7 @@
    > 把新 Token 覆盖到 `config/.env` 的 `CNINFO_ACCESS_TOKEN=`，完成后回我一句，我继续采集。
 
 5. **重跑 check**：`200` 才继续；若是 `415`，说明该接口需购买包时长——**不要再去折腾 token**，如实告知该字段暂不可得。
-6. **2 小时内取证落卡**：`python3 tools/cninfo.py src --api <接口> --param <键=值> --card <卡> --label <用途>` 把来源登记到接口粒度（URL 含查询词、不含 token）；置信度按数据性质记：接口抽取 4，能锚定公告/年报原文的 5 并登公告 URL。原始返回留 `process/cninfo/`。
+6. **2 小时内取证落卡**：批量落卡用 `python3 tools/cninfo.py collect --company <简称> --reuse --write-card output/情报卡/<简称>.md`（复用 `process/cninfo/` 缓存 JSON，离线跑不重复计费，上市轨年报级字段自动写卡并逐字段登记接口 URL）；单条用 `python3 tools/cninfo.py src --api <接口> --param <键=值> --card <卡> --label <用途>`。置信度按数据性质记：接口抽取 4，能锚定公告/年报原文的 5 并登公告 URL。原始返回留 `process/cninfo/`。
 
 > 三种失败码别混：`402` = 参数没传全（补 `page` / `subid`）、`405` = token 过期（走第 3–5 步）、`415` = 没买包时长（找用户决策，别动凭证）。
 
@@ -111,7 +134,7 @@
 
 | 目的 | 命令 | 说明 |
 |---|---|---|
-| 写一条情报 | `python3 tools/intel.py add --title … --summary … --url … --published … --source … --company … --field …` | 自动编号、URL 去重；**落成 `output/情报库/<采集日期>/<title>.yaml`**（一条一个文件，日期目录取该条 `collected`）；可选 `--collected --topics --tags` |
+| 写一条情报 | `python3 tools/intel.py add --title … --summary … --url … --published … --source … --company … --field …` | 自动编号、URL 去重；**落成 `output/情报库/<title>.yaml`**（一条一个文件，平铺不建子目录）；可选 `--collected --topics --tags` |
 | 复核情报 | `python3 tools/intel.py review <id> --status 已入库 --note … --reviewer …` | 非「待复核」必须填 reviewer |
 | 查候选情报 | `python3 tools/intel.py list --field <字段名> [--company <简称>] [--status 已入库,已引用]` | `--field` 用卡片字段中文名；`--json` 供脚本消费 |
 | 看一条情报 | `python3 tools/intel.py show <id> [--json]` | `--json` 供 `card.py src --intel` 读取 |
@@ -146,18 +169,19 @@
 5. **密钥**：只放 `config/.env`（600、已 gitignore）；不打印、不进命令行参数、不提交。
 6. **计费**：企查查与巨潮均按调用计费（巨潮还需先在控制台订购对应接口）；巨潮的 `doc`/`apis` 只读文档站不消耗额度，调字段前先用它们把参数摸清；只采映射表内的结构化字段，主观判断类（技术路线、组织层级、技术壁垒等）走网页/访谈/年报；探索用 `probe` / `raw`，采集用 `collect --reuse`。
 7. **信源准入**：只收 Agent 可执行（网页/登录可完成）的信源；线下访谈、人工试用不加；移除标签记入 `excluded_legacy_labels`。
-8. **情报库写入**：只经 `intel.py add`；来源/企业/字段必须在册；状态流转用 `review`；**目录按采集日期自动分（`output/情报库/<collected 日期>/`），不手工移动文件**（要归位跑 `repair`）。
+8. **情报库写入**：只经 `intel.py add`；来源/企业/字段必须在册；状态流转用 `review`；**一条情报一个文件，落 `output/情报库/<标题>.yaml` 平铺、不建子目录**（标题里的文件名非法字符由 `sanitize()` 转全角，要归位跑 `repair`）。
 9. **路径**：不写死本机绝对路径（cron 除外）；脚本已按自身位置解析。
 10. **不许跳校验**：交付前必须过 §6 的校验关。
 11. **巨潮按需、不接 cron**：其他信源拿不到而巨潮能力范围内时临时取用；token 过期一律按 §3.4 第 3–5 步引导人工更新，不得以旧数据、推测值或跳过字段静默降级。
 12. **输出分区**：`output/` 只放最终产出（`情报卡/`、`情报库/`）；原始响应、运行态、复核报告等过程数据一律落 `process/`（脚本内为 `PROCESS` 常量）。**不新建「往 output/ 塞中间文件」的路径**，也不手工在两者间搬文件。
 13. **情报引用**：卡片字段以情报为依据时，只能用 `card.py src --intel <id>`（引用后情报自动置「已引用」），**不得手抄 title/URL**，也不得引用 `待复核/已驳回` 的情报；API 结构化快照（企查查/巨潮接口）**不建情报**，直接 `card.py src --id qcc|cninfo-api --url <接口URL含查询词>` 登记，情报ID 记 `—`。来源登记表用 6 列（旧 5 列卡片跑 `card.py upgrade` 迁移）。
+14. **巨潮字段中文名**：原始 JSON 保留英文键，不得为「好看」改写成中文键（会破坏 `--reuse` 与取证）；中文名只写进 `中文数据.json`（一企业一份，`记录` 用中文键），逐接口 `.zh.md` 按需渲染、不常驻。落卡用 `cninfo.py card`，取值走中文字段名。中文名来源只认 `字段字典.json`（文档站抓取）+ 代码里显式补标的漏标键，**不得臆造**；查不到就显示 `英文键（未标注）`。计数一律取接口的 `总数`，本页条数另写「（本页取前 N 条，总数 M）」，不得把截断当全量。
 
 ## 5. 标准工作流
 
 ### 5.0 友商调研总流程（从最终产出倒推）
 
-**最终产出**：每家友商一张情报卡（`output/情报卡/<简称>.md`，5 维度 20 分组 213 字段 + 顶层结论）＋ 情报库条目（`output/情报库/<采集日期>/<标题>.yaml`，**一条情报一个文件、按采集日期分目录**，带来源/企业/字段归属）。
+**最终产出**：每家友商一张情报卡（`output/情报卡/<简称>.md`，5 维度 20 分组 213 字段 + 顶层结论）＋ 情报库条目（`output/情报库/<标题>.yaml`，**一条情报一个文件、平铺**，带来源/企业/字段归属）。
 两者的关系：**情报卡 = 稳定属性（回答「它是什么样」）；情报库 = 动态事件（回答「它最近做了什么」）**。情报库条目的 `fields` 就是卡片字段名，因此可按 `(企业, 字段)` 反查已审核情报；落卡时用 `card.py candidates <卡> <字段ID>` 取候选、`card.py src --intel <id>` 引用——登记表里的「情报ID」列负责回链，`check` 校验引用有效。企查查/巨潮接口回的结构化快照不进库，直接登记接口 URL（判据见 §3.5 两轨表）。
 
 #### A. 先判这家友商走哪条链路（每家友商开工前做一次）
@@ -295,7 +319,7 @@
 
 ### 5.5 写入 / 复核情报 / 由情报落卡
 
-1. `intel.py add …`（摘要 ≤150 字；发布日期 `YYYY-MM-DD` 或带时分秒）→ 自动落成 `output/情报库/<采集日期>/<标题>.yaml` 一个文件（日期目录取 `collected`，多次采集各占一天一个目录，不混在平铺目录里）。
+1. `intel.py add …`（摘要 ≤150 字；发布日期 `YYYY-MM-DD` 或带时分秒）→ 自动落成 `output/情报库/<标题>.yaml` 一个文件（平铺、不建日期子目录；采集日期记在条目 `collected` 字段里）。
 2. `intel.py check`。
 3. `intel.py review <id> --status 已入库 --reviewer …`（需要时）。
 4. **由情报落卡**（事件类字段）：
@@ -343,7 +367,7 @@
 
 - 回复说清：做了什么、改了哪些文件、跑了哪些命令、校验结果。
 - 生成物只通过脚本更新；不静默改；不跳校验。
-- 文件落点：**最终产出**——卡片 `output/情报卡/<简称>.md`、情报库 `output/情报库/<采集日期>/`（一条一个 yaml，文件名 = title，按 `collected` 分日期目录）；**过程数据**——`process/信源可用性检查.md`、`process/浏览器复核记录.md`、企查查原始 `process/qcc/`（gitignore）、巨潮原始 `process/cninfo/`、运行态 `process/weekly/`、`process/site_watch/`、`process/news_watch/`、主体解析 `process/entities.yaml`。
+- 文件落点：**最终产出**——卡片 `output/情报卡/<简称>.md`、情报库 `output/情报库/`（一条一个 yaml，文件名 = title，平铺不建子目录）；**过程数据**——`process/信源可用性检查.md`、`process/浏览器复核记录.md`、企查查原始 `process/qcc/`（gitignore）、巨潮原始 `process/cninfo/`、运行态 `process/weekly/`、`process/site_watch/`、`process/news_watch/`、主体解析 `process/entities.yaml`。
 - 若用户要求提交：提交信息为一句话「改了什么 + 校验结果」，不夹带无关文件。
 
 ## 9. 与 README 的分工（内容规划）

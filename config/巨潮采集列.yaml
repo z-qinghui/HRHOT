@@ -1,0 +1,161 @@
+# 巨潮采集选列（@column）配置 —— 由 `cninfo.py columns --build` 生成，勿手改
+_meta:
+  built_at: '2026-12-01 19:49:32'
+  checked: 字段字典 27 个接口 / 缓存响应 54 个接口
+  note: 只对 stock/ sysapi/ cninfo/ info/ 组生效；bigdata/ 实测静默忽略。代码必需列会被 columns_for()
+    强制补齐，改这里不要删它们
+  source: config/巨潮接口映射.yaml 的 keys ∪ 代码必需列（CODE_REQUIRED）
+apis:
+  bigdata/p_com_branch:
+    alias: 沪深AB股分支机构
+    columns:
+    - F001V
+    count: 1
+    note: 实测忽略 @column（返回全列），保留配置以便平台日后支持
+    supported: false
+  bigdata/p_com_patent:
+    alias: 沪深AB股专利列表
+    columns:
+    - CRECODE
+    - F001V
+    - F006D
+    - F007V
+    - F009V
+    count: 5
+    note: 实测忽略 @column（返回全列），保留配置以便平台日后支持
+    supported: false
+  bigdata/p_com_socialsecurity:
+    alias: 沪深AB股工商社保
+    columns:
+    - F005V
+    - F008V
+    - F016V
+    - F017V
+    - F021D
+    count: 5
+    note: 实测忽略 @column（返回全列），保留配置以便平台日后支持
+    supported: false
+  bigdata/p_com_tendering:
+    alias: 沪深AB股招投标
+    columns:
+    - CRECODE
+    - F001V
+    - F004V
+    - F005V
+    - F006V
+    - F008V
+    count: 6
+    note: 实测忽略 @column（返回全列），保留配置以便平台日后支持
+    supported: false
+  info/p_info3085:
+    alias: ''
+    columns:
+    - F001D
+    - F002V
+    - F003V
+    - F006V
+    count: 4
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2100:
+    alias: 公司基本信息
+    columns:
+    - F003V
+    - F004V
+    - F007N
+    - F010D
+    - F015V
+    - F016V
+    - F034V
+    - F036V
+    - F040V
+    - F041V
+    - F042V
+    - F050V
+    - F054V
+    - ORGNAME
+    - SECCODE
+    - SECNAME
+    count: 16
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2102:
+    alias: 公司管理人员任职情况
+    columns:
+    - DECLAREDATE
+    - F002V
+    - F007D
+    - F008D
+    - F009V
+    - F015V
+    - F017V
+    - F019V
+    - F020C
+    count: 9
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2107:
+    alias: 公司员工情况表
+    columns:
+    - ENDDATE
+    - F003N
+    - F004N
+    - F005N
+    - F007N
+    - F008N
+    - F009N
+    - F010N
+    - F011N
+    - F012N
+    - F013N
+    - F014N
+    - STAFFNUM
+    count: 13
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2213:
+    alias: 公司股东实际控制人
+    columns:
+    - F004V
+    - F006N
+    - F008V
+    - F014V
+    count: 4
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2246:
+    alias: 公司诉讼
+    columns:
+    - DECLAREDATE
+    - F001V
+    - F002V
+    - F005V
+    - F006N
+    - F017V
+    - F018V
+    count: 7
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2248:
+    alias: 公司受处罚表
+    columns:
+    - DECLAREDATE
+    - F002V
+    - F003V
+    - F004V
+    - F006V
+    - F007N
+    count: 6
+    note: 实测支持 @column
+    supported: true
+  stock/p_stock2352:
+    alias: ''
+    columns:
+    - F002V
+    - F003V
+    - F005N
+    - F006N
+    - F007N
+    count: 5
+    note: 实测支持 @column
+    supported: true

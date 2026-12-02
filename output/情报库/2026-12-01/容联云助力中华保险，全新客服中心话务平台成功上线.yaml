@@ -10,13 +10,11 @@ companies:
 - 容联
 fields:
 - 重大合作项目
-- 主力产品/服务清单
 topics:
 - 企业基础信息类
 tags:
 - 企业主体信息
-- 业务与产品体系
-status: 待复核
-review_note: ''
-reviewer: ''
+status: 已引用
+review_note: 会话确认已审核；字段由「主力产品/服务清单」改判为「重大合作项目」（客户案例，非产品清单）
+reviewer: agent
 summary_by: Agent

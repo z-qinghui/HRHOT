@@ -9,13 +9,12 @@ source: 东方财富研报中心
 companies:
 - 安硕技术
 fields:
-- 营收结构
 - 经营风险
 topics:
 - 企业基础信息类
 tags:
 - 经营与资本情况
-status: 已入库
-review_note: 
-reviewer: zhouxiaoming
+status: 已引用
+review_note: 字段改判：现金流与应收账款风险归「经营风险」；自媒体观点，置信度按 2 记
+reviewer: agent
 summary_by: Agent

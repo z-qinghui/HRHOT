@@ -568,9 +568,11 @@ def cmd_collect(args):
         cache_key = (server, tool, json.dumps(params, sort_keys=True))
         raw_path = os.path.join(folder, "%s__%s.json" % (server, tool))
         if cache_key not in used:
-            if args.reuse and os.path.exists(raw_path):
+            if os.path.exists(raw_path) and (args.reuse or args.offline):
                 with io.open(raw_path, encoding="utf-8") as fh:
                     used[cache_key] = json.load(fh)
+            elif args.offline:
+                used[cache_key] = None
             else:
                 try:
                     used[cache_key] = call_tool(env, server, tool, params)
@@ -581,6 +583,11 @@ def cmd_collect(args):
                         json.dump(used[cache_key], fh, ensure_ascii=False, indent=2)
         data = used[cache_key]
         url = api_source_url(env, server, tool, params)
+        if data is None:
+            results.append({"field": item.get("field"), "value": "", "path": "",
+                            "status": "跳过", "note": "离线模式：无缓存",
+                            "api": "%s/%s" % (server, tool), "url": url})
+            continue
         if isinstance(data, Exception):
             results.append({"field": item.get("field"), "value": "", "path": "",
                             "status": "失败", "note": str(data)[:160],
@@ -761,6 +768,7 @@ def build_parser():
     x.add_argument("--fields", help="只采这些字段，逗号分隔")
     x.add_argument("--only-mapped", action="store_true")
     x.add_argument("--reuse", action="store_true", help="复用 process/qcc/<企业>/ 已落盘的原始 JSON，不重复调用接口")
+    x.add_argument("--offline", action="store_true", help="仅用已缓存 JSON：缺工具的字段跳过，绝不联网（配合 --write-card 离线落卡）")
     x.add_argument("--write-card", help="写入指定情报卡")
     x.add_argument("--dry-run", action="store_true")
     x.set_defaults(fn=cmd_collect)
