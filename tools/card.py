@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """友商情报卡维护脚本（仅标准库；情报回链通过子进程调用 intel.py，需要 PyYAML）。
 
-字段是原子；总结块记录所依据内容的指纹，依据变化即标「待刷新」，避免僵尸总结。
+字段是原子；总结只有「第 0 层」一页结论，记录所引用字段的指纹，这些字段变化即标「待刷新」，避免僵尸总结。
 头部 created 一经生成固定；updated 仅在卡片内容真实变化时更新。
 
   init <企业> [--out 路径]        从模板生成卡片
@@ -11,7 +11,7 @@
   candidates <卡> <字段ID>                                  列该字段的已入库/已引用情报，按发布日倒序
   sync <卡>                       重算指纹/完成度/日期，标记过期总结
   stale <卡>                      输出待刷新总结及其依据材料
-  seal <卡> <总结键…> [--text …]  重写完成后封印（键如 G:C1-G1、C:C1、T:TOP、K:TOP）
+  seal <卡> <总结键…> [--text …]  重写完成后封印（键只有 K:TOP 关键事实、T:TOP 一页判断；先 K 后 T）
   check <卡>                      只读校验（退出码 1 表示有错误）
   upgrade <卡>                    按模板补齐缺失字段块、迁移来源登记表到 6 列
 """
@@ -99,6 +99,7 @@ def refresh_blocks(text):
             text = LEGEND_RE.sub(lambda _: tm.group(0), text, count=1)
     except OSError:
         pass
+    text = re.sub(r"<!-- summary:[GC]:[\w-]+(?: based_on:\w+)? -->\n.*?<!-- /summary -->\n\n?", "", text, flags=re.S)
     def fix(m):
         fid, body = m.group(1), m.group(2)
         sp = specs.get(fid)
@@ -280,22 +281,24 @@ def sum_hash(s):
     return h(s["body"].strip())
 
 
+CITE_RE = re.compile(r"F:(C\d+-G\d+-F\d+)")
+
+
+def cited(key, sums):
+    """总结所依据的字段 ID：关键事实(K)=自己引用的字段；一页判断(T)=自己引用的 + 关键事实引用的。"""
+    ids = set(CITE_RE.findall(sums[key]["body"]))
+    if key[0] == "T" and ("K", key[1]) in sums:
+        ids |= set(CITE_RE.findall(sums[("K", key[1])]["body"]))
+    return ids
+
+
 def dep_hash(key, fs, sums):
-    kind, sid = key
-    if kind == "G":
-        return h("".join(f"{f['id']}:{fhash(f)};" for f in fs if f["id"].startswith(sid + "-")))
-    if kind == "C":
-        return h("".join(f"{k[1]}:{sum_hash(v)};" for k, v in sorted(sums.items())
-                         if k[0] == "G" and k[1].startswith(sid + "-")))
-    return h("".join(f"{k[1]}:{sum_hash(v)};" for k, v in sorted(sums.items()) if k[0] == "C"))
+    """只有「第 0 层」两块总结（T 判断 / K 关键事实），直接依据所引用的字段；这些字段的值/置信度/状态一变即过期。"""
+    ids = cited(key, sums)
+    return h("".join(f"{f['id']}:{fhash(f)};" for f in fs if f["id"] in ids))
 
 
 def scope_fields(key, fs):
-    kind, sid = key
-    if kind == "G":
-        return [f for f in fs if f["id"].startswith(sid + "-")]
-    if kind == "C":
-        return [f for f in fs if f["id"].startswith(sid + "-")]
     return fs
 
 
@@ -376,16 +379,18 @@ def sync(text, init=False):
     extra = (f"（高优先 {hi_done}/{len(hi)} = {hi_done / len(hi) * 100:.1f}%；已验证 {ver}；低置信 {low}；"
              f"查无/未执行 {miss}；全量 {len(fs)}，不适用 {na}）") if hi else ""
     text = auto_set(text, "done:ALL", cnt(fs) + extra)
-    rows = ["| 维度 | 一句话小结 | 完成度 | 最近核验 |", "| --- | --- | --- | --- |"]
+    rows = ["| 维度 | 完成度 | 已验证 | 低置信 | 查无/未执行 | 最近核验 |", "| --- | --- | --- | --- | --- | --- |"]
     for m in re.finditer(r"## (.)\s+(.*?)\n\n完成度 <!--auto:done:(C\d+)-->", text):
         cid = m.group(3)
         sub = [f for f in fs if f["id"].startswith(cid + "-")]
         dates = [f["date"] for f in sub if f["date"]]
         text = auto_set(text, f"done:{cid}", cnt(sub))
         text = auto_set(text, f"last:{cid}", max(dates) if dates else "—")
-        s = sums.get(("C", cid))
-        summ = "—" if not s or s["ph"] else first_sentence(s["body"])
-        rows.append(f"| [{m.group(2)}](#{cid.lower()}) | {summ} | {cnt(sub)} | {max(dates) if dates else '—'} |")
+        ins = [f for f in sub if not excluded(f)]
+        rows.append("| [%s](#%s) | %s | %d | %d | %d | %s |" % (
+            m.group(2), cid.lower(), cnt(sub), sum(1 for f in ins if f["status"].startswith("✅")),
+            sum(1 for f in ins if f["value"].startswith(LOW)), sum(1 for f in ins if f["status"].startswith("➖")),
+            max(dates) if dates else "—"))
     text = auto_set(text, "overview", "\n".join(rows))
     pend = [f"{k[0]}:{k[1]}" for k, v in res.items() if v[0] in ("过期", "待撰写", "待封印")]
     text = auto_set(text, "stale", f"⚠️ **{len(pend)} 处总结待刷新**：{'、'.join(pend)}" if pend else "✅ 总结均为最新")
@@ -619,20 +624,12 @@ def cmd_stale(a):
         print(f"\n===== {k[0]}:{k[1]} 生成要求 =====\n{prompt_of('common')}\n\n{prompt_of(k[0])}")
         if k[0] == "T":
             print(f"整体完成度：{auto_get(t, 'done:ALL')}\n我方定位：{positioning()}")
-        if k[0] == "K":
-            print("候选字段（已按优先级/置信度排序）：")
-            for f in candidates(fs):
-                print(f"  F:{f['id']} {f['name']} | {f['value']} | 置信{f['conf'] or '-'} | {f['status']} | 核验{f['date'] or '-'}")
-        print(f"\n===== {k[0]}:{k[1]} 当前总结 =====\n{sums[k]['body'].strip()}\n----- 依据材料 -----")
-        if k[0] == "G":
-            for f in scope_fields(k, fs):
-                print(f"{f['id']} {f['name']} | {f['value'] or '(空)'} | 来源{f['src'] or '无'} | 置信{f['conf'] or '-'} | {f['status']}")
-        else:
-            want = "G" if k[0] == "C" else "C"
-            for kk, v in sorted(sums.items()):
-                if kk[0] == want and (k[0] == "T" or k[0] == "K" or kk[1].startswith(k[1] + "-")):
-                    print(f"{kk[0]}:{kk[1]}: {v['body'].strip()}")
-    print("\n重写后执行：card.py seal <卡> <总结键…>")
+        print(f"\n===== {k[0]}:{k[1]} 当前总结 =====\n{sums[k]['body'].strip()}")
+    print("\n----- 依据材料：全部已采字段 -----")
+    for f in fs:
+        if filled(f):
+            print(f"F:{f['id']} {f['name']} [{f['prio']}] | {f['value']} | 置信{f['conf'] or '-'} | {f['status']}")
+    print("\n重写后执行：card.py seal <卡> K:TOP，再 card.py seal <卡> T:TOP")
 
 
 def cmd_seal(a):
@@ -703,6 +700,8 @@ def cmd_check(a):
                 err.append("T:TOP 建议动作须为 跟进/对标/预警/无需动作")
             if not re.search(r"\*\*一句话判断\*\*：\S", b):
                 err.append("T:TOP 缺少一句话判断")
+            if not CITE_RE.search(b):
+                err.append("T:TOP 未引用任何字段 ID（依据须含 ≥1 个 F:ID）")
         if kind == "K":
             for n in (1, 2, 3):
                 m = re.search(r"\*\*关键事实 %d\*\*：(.+?) → \[F:(C\d+-G\d+-F\d+)\]" % n, b)

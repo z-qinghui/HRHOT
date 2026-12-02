@@ -56,7 +56,7 @@ scope_tag: "{{{{scope_tag}}}}"
 - **关键事实 3**：{{{{结论}}}} → [F:C1-G1-F01](#c1-g1-f01)
 <!-- /summary -->
 
-### 五大维度速览（自动生成，勿手改）
+### 五大维度采集情况
 
 {A('overview', '…')}
 
@@ -78,12 +78,8 @@ for i, c in enumerate(d["categories"], 1):
     n = sum(len(g["fields"]) for g in c["groups"])
     w(f'<a id="c{i}"></a>\n\n## {NUM[i-1]} {c["name"]}\n')
     w(f"完成度 {A(f'done:C{i}')} ｜ 最近核验 {A(f'last:C{i}')}\n")
-    w(f"<!-- summary:C:C{i} -->\n> **维度结论**：{{{{1–2 句概括本维度核心判断，第一句将用于顶部速览}}}}\n<!-- /summary -->\n")
     for j, g in enumerate(c["groups"], 1):
         w(f'### {i}.{j} {g["name"]}\n')
-        ana = "".join(f"> **分析结论 · {a['name']}**：{{{{推断结论；依据 ≥2 个字段 ID（参考：{a['basis']}）；置信 ≤3}}}}\n"
-                      for a in g.get("analysis") or [])
-        w(f"<!-- summary:G:C{i}-G{j} -->\n> **分组要点**：{{{{2–3 条要点，注明依据的字段 ID}}}}\n{ana}<!-- /summary -->\n")
         for k, f in enumerate(g["fields"], 1):
             fid = f["id"]
             assert fid == f"C{i}-G{j}-F{k:02d}", fid

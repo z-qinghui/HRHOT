@@ -12,7 +12,7 @@
 6. 渠道标签归一（仅播种时使用）：「第三方数据机构（易观、QuestMobile等）」并入「第三方数据机构」。
 
 7. 字段口径叠加（config/字段口径.yaml，人工维护）：merges 合并重复字段（原名成为 aliases）、analysis 把主观结论类
-   移出采集字段改为分组「分析结论」、fields 给每个字段定 可得性 / 主备信源 / 取数口径。
+   移出采集字段（卡片里不单独成块）、fields 给每个字段定 可得性 / 主备信源 / 取数口径。
    字段 ↔ 信源关系以字段口径的 primary/backup 为唯一真源，本脚本据此反写信源表各条的 coverage 与 role。
 
 用法：python3 tools/csv_to_yaml.py   （任意目录执行；需先有 config/采集渠道信源.yaml 与 config/字段口径.yaml）
@@ -270,7 +270,7 @@ def main():
         "overlay_file": os.path.basename(OVERLAY),
         "title": title,
         "description": "科技类友商调研信息采集字段配置：一级大类 / 二级字段分类 / 采集字段三级；"
-        "CSV 原始 %d 个细分字段经 字段口径.yaml 合并为 %d 个采集字段 + %d 个分析项（主观结论，写在分组总结里）。"
+        "CSV 原始 %d 个细分字段经 字段口径.yaml 合并为 %d 个采集字段 + %d 个分析项（主观结论，卡片里不单独成块）。"
         % (raw_total, len(fields), n_analysis),
         "priority_levels": ["高", "中"],
         "availability_levels": {"S": "API 结构化直取", "W": "公开网页可抽取", "M": "需登录态/口碑抽样",
@@ -301,7 +301,7 @@ def main():
         "#   python3 tools/csv_to_yaml.py && python3 tools/validate_sources.py && python3 tools/gen_intel_card.py\n"
         "# 字段：id（与卡片一致）/ name / priority / aliases（被合并的原字段名）/ avail（S|W|M|I|X，avail_nl=非上市口径）/\n"
         "#       primary（主信源，可带「:落点」）/ backup（备信源）/ rule（取数口径）/ channels（主备信源的 id,name,url）。\n"
-        "# 分组的 analysis = 主观结论类，不采集，由分组内已采字段综合推断后写进分组总结。\n\n"
+        "# 分组的 analysis = 主观结论类，不采集，卡片里不单独成块；需要时写进顶部一页结论并注明依据字段。\n\n"
     )
     with io.open(DST, "w", encoding="utf-8") as fh:
         fh.write(comment + text)
