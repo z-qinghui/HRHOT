@@ -7,7 +7,8 @@
 每次调用：开新后台 tab → 等待 → 可选滚动 → 取正文（或执行 --js）→ **关闭自己开的 tab**。
 保护用户账号：同一站点（按主域名）全局串行、两次加载间隔 ≥ MIN_GAP 秒（多个 Agent 并发时靠文件锁排队），
 并按站点记当日页面数，超过 DAY_CAP 直接拒绝。只读：本脚本不提供点击/输入。
-正文出现验证码/登录墙/频控特征时退出码 3，调用方应**停止该站点**而不是重试。
+退出码：3=风控/验证页（站点冷却 20 分钟，期间一律拒绝；调用方应停止该站点、不绕过）｜4=正文为空（渲染失败，可加大 --wait 重试一次）
+｜5=登录墙（只影响本页，用户浏览器未登录该站点；不冷却）。判定只认强信号（验证页标题/URL、短正文拦截语），不因正文里出现「验证码登录」就误判。
 """
 import argparse, fcntl, json, os, sys, time, urllib.request, urllib.parse
 
@@ -17,9 +18,16 @@ STATE = os.path.join(ROOT, "process", "cdp")
 BASE = os.environ.get("CDP_PROXY", "http://localhost:3456")
 MIN_GAP = {"zhipin.com": 8, "maimai.cn": 8, "sogou.com": 6, "liepin.com": 4}
 DAY_CAP = {"zhipin.com": 60, "maimai.cn": 40, "sogou.com": 40}
-BLOCK = ("安全验证", "请完成验证", "滑动验证", "验证码", "访问过于频繁", "操作过于频繁", "异常访问", "人机验证",
-         "请输入图中", "Access Denied", "403 Forbidden")
-LOGIN = ("登录后查看", "请先登录", "扫码登录", "登录/注册后", "登录查看更多")
+# 风控判定只认「强信号」（2026-12-02 修订：原规则只要正文里出现「验证码」「登录/注册」就判拦截，
+# 招聘站正常页面也会命中，导致猎聘/职友集被整日误封）：
+#   ① 标题或最终 URL 是验证/拦截页；② 正文很短（<400 字）且含拦截提示语。正常长页面不会因为文案里
+#   带「验证码登录」就被判拦截。
+BLOCK_TITLE = ("安全验证", "人机验证", "访问验证", "验证码", "Access Denied", "Just a moment", "Attention Required",
+               "403 Forbidden", "访问被拒绝", "请求过于频繁")
+BLOCK_URL = ("captcha", "verify", "antispider", "/punish", "security-check", "/waf", "slider", "nocaptcha")
+BLOCK_BODY = ("请完成安全验证", "请完成验证", "滑动验证", "访问过于频繁", "操作过于频繁", "异常访问", "请输入图中", "拖动滑块")
+LOGIN_BODY = ("登录后查看", "请先登录", "扫码登录后", "登录后才能查看", "登录查看更多")
+COOLDOWN = 20 * 60          # 命中风控后该站点冷却 20 分钟（不是封一整天）；冷却后放行一次探测
 
 
 def site_of(url):
@@ -56,10 +64,12 @@ def main():
         with open(os.path.join(STATE, "usage.lock"), "a+") as ul:
             fcntl.flock(ul, fcntl.LOCK_EX)
             usage = json.load(open(usage_p)) if os.path.exists(usage_p) else {}
-            rec = usage.setdefault(day, {}).setdefault(site, {"n": 0, "last": 0, "blocked": False})
-            if rec.get("blocked"):
-                sys.exit("站点 %s 今日已触发风控/验证，停止访问（process/cdp/usage.json）" % site) if False else (
-                    print("站点 %s 今日已触发风控/验证，已停止访问" % site, file=sys.stderr), sys.exit(3))
+            rec = usage.setdefault(day, {}).setdefault(site, {"n": 0, "last": 0})
+            wait_ = rec.get("blocked_until", 0) - time.time()
+            if wait_ > 0:
+                print("站点 %s 触发过风控（%s），冷却中，还需 %d 分钟；停止该站点，相关字段按「渠道未执行」处理"
+                      % (site, rec.get("block_reason", "?"), wait_ // 60 + 1), file=sys.stderr)
+                sys.exit(3)
             if site in DAY_CAP and rec["n"] >= DAY_CAP[site]:
                 print("站点 %s 今日已达页面上限 %d" % (site, DAY_CAP[site]), file=sys.stderr)
                 sys.exit(3)
@@ -92,28 +102,43 @@ def main():
             with open(os.path.join(STATE, "usage.lock"), "a+") as ul:
                 fcntl.flock(ul, fcntl.LOCK_EX)
                 usage = json.load(open(usage_p)) if os.path.exists(usage_p) else {}
-                rec = usage.setdefault(day, {}).setdefault(site, {"n": 0, "last": 0, "blocked": False})
+                rec = usage.setdefault(day, {}).setdefault(site, {"n": 0, "last": 0})
                 rec["n"] += 1
                 rec["last"] = time.time()
                 json.dump(usage, open(usage_p, "w"), ensure_ascii=False, indent=1)
     text = text or ""
-    head = text[:1500]
-    blocked = len(text) < 1200 and any(k in head for k in BLOCK)
-    login = len(text) < 800 and any(k in head for k in LOGIN)
+    try:
+        meta = json.loads(info)
+    except ValueError:
+        meta = {}
+    title, final_url = str(meta.get("title") or ""), str(meta.get("url") or "").lower()
+    reason = ""
+    if any(k in title for k in BLOCK_TITLE):
+        reason = "标题=%s" % title[:30]
+    elif any(k in final_url for k in BLOCK_URL) and not any(k in a.url.lower() for k in BLOCK_URL):
+        reason = "跳转到验证页 %s" % final_url[:80]
+    elif len(text) < 400 and any(k in text for k in BLOCK_BODY):
+        reason = "短正文含拦截提示"
+    blocked = bool(reason)
+    login = (not blocked) and len(text) < 600 and any(k in text for k in LOGIN_BODY)
     print("[cdp] %s" % info.strip()[:300])
     print("[cdp] 正文 %d 字%s" % (len(text), "（已截断到 %d）" % a.max if len(text) > a.max else ""))
     print(text[:a.max])
     if links:
         print("\n[cdp] links\n" + links)
-    if blocked or login:
+    if blocked:
         with open(os.path.join(STATE, "usage.lock"), "a+") as ul:
             fcntl.flock(ul, fcntl.LOCK_EX)
             usage = json.load(open(usage_p))
-            usage[day][site]["blocked"] = blocked
+            usage[day][site]["blocked_until"] = time.time() + COOLDOWN
+            usage[day][site]["block_reason"] = reason
             json.dump(usage, open(usage_p, "w"), ensure_ascii=False, indent=1)
-        print("\n[cdp] ⚠ 疑似%s：停止该站点，相关字段按「渠道未执行」处理" % ("风控/验证码" if blocked else "登录墙"),
+        print("\n[cdp] ⚠ 风控/验证（%s）：该站点冷却 %d 分钟，相关字段按「渠道未执行」处理；不要绕过" % (reason, COOLDOWN // 60),
               file=sys.stderr)
         sys.exit(3)
+    if login:
+        print("\n[cdp] ⚠ 登录墙：该页面需要登录态（用户浏览器未登录此站点？）；只影响本页，不冷却站点", file=sys.stderr)
+        sys.exit(5)
     if len(text.strip()) < 80:
         print("\n[cdp] ⚠ 正文几乎为空（渲染失败或被拦），不要当作「没有数据」", file=sys.stderr)
         sys.exit(4)

@@ -63,7 +63,9 @@
 | 每周事件流 / 页面指纹 | `tools/run_weekly.sh [qcc|site|news]` | cron：每周一 09:10；失败看 `process/weekly/LAST_FAILED` |
 | 信源可用性复核 | `python3 tools/check_sources.py [--write]`、`./tools/run_browser_check.sh [--ids …]` | 报告落 `process/` |
 
-`cdp.py` 退出码 3 = 验证码/风控/登录墙/当日上限 → **立即停止该站点**；退出码 4 = 正文为空（不当作「没有数据」）。
+`cdp.py` 退出码：3 = 风控/验证页或当日上限（站点冷却 20 分钟，**停止该站点**、不绕过）；4 = 正文为空（不当作「没有数据」）；5 = 登录墙（只影响本页）。
+
+SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自 `config/.env` 的 `SEC_USER_AGENT`（用户本人授权），未配置则拒绝，不编造身份。
 
 ### 3.5 情报库
 

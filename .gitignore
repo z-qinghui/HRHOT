@@ -13,3 +13,4 @@ __pycache__/
 *.lock
 output/情报库/_lock
 process/cdp/
+process/sec/
