@@ -1,12 +1,43 @@
 # 友商公司清单（主数据）。情报库「提及企业」只能取 short 值。
-# 新增友商：追加一条即可，intel.py 校验时自动识别。
-schema_version: 1
+# 新增友商：追加一条 → python3 tools/baseline.py plan <简称>（建卡首轮全量，见 config/采集节奏.yaml 的 T0）。
+# 字段：
+#   short      简称（卡片文件名、情报库 companies 用它）
+#   full       采集用的工商主体全称（企查查/巨潮按它查）
+#   aliases    曾用名/关联主体/品牌名（检索与巨潮 cid 反查用）
+#   brand      对外品牌与产品名
+#   listed     full 这个法人主体是否 A 股上市（决定走巨潮上市轨、以及「仅上市可得」字段是否应采）
+#   stock      上市代码（listed=true 时）
+#   group_listing  集团/关联上市主体说明（法人主体未上市但集团上市时写；T0 核实后更新）
+#   scope_tag  主体口径标注：非空时，来自工商/知产/风险类信源的值自动加〔<scope_tag>〕
+#   entity_note 卡头「主体口径」说明
+schema_version: 2
 companies:
   - short: 容联
     full: 北京容联易通信息技术有限公司
+    brand: 容联云（Cloopen）
+    listed: false
+    group_listing: 集团上市主体为容联云（Cloopen Group，美股代码 RAAS），现状待建卡首轮核实；本卡工商数据取境内运营实体
+    scope_tag: ''
+    entity_note: 法人主体=北京容联易通信息技术有限公司（境内运营实体，未在 A 股上市）；品牌=容联云
   - short: 知鸟
     full: 平安国际智慧城市科技股份有限公司
+    brand: 平安知鸟
+    listed: false
+    group_listing: 隶属中国平安集团（601318.SH / 2318.HK）；平安国际智慧城市本身未上市
+    scope_tag: 母公司口径
+    entity_note: 知鸟是业务线/品牌，无独立可采的工商主体口径；工商、知产、风险、员工规模等数据取母公司「平安国际智慧城市科技股份有限公司」，相应字段标〔母公司口径〕，不代表知鸟业务线本身
   - short: 云学堂
-    full: 云学堂信息科技（江苏）有限公司
+    full: 绚星智慧科技有限公司
+    aliases: [云学堂信息科技（江苏）有限公司, 江苏云学堂网络科技有限公司]
+    brand: 云学堂 / 绚星（Radnova）
+    listed: false
+    group_listing: 集团上市主体为云学堂（YXT.COM，纳斯达克，代码 YXT），现状待建卡首轮核实
+    scope_tag: ''
+    entity_note: 法人主体=绚星智慧科技有限公司（2026-12-02 用户确认，替换原「云学堂信息科技（江苏）有限公司」）；品牌=云学堂/绚星
   - short: 安硕技术
     full: 上海安硕信息技术股份有限公司
+    brand: 安硕信息（Amarsoft）
+    listed: true
+    stock: 300380.SZ
+    scope_tag: ''
+    entity_note: 法人主体=上海安硕信息技术股份有限公司（深交所创业板 300380，上市主体即法人主体）

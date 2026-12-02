@@ -50,6 +50,7 @@ ENUM_OPENNESS = {"公开", "半公开", "非公开"}
 ENUM_APPLICABILITY = {"适用", "部分适用", "不适用"}
 ENUM_CHECK = {"可用", "需登录", "反爬", "需JS渲染", "可达未确认", "不可用", "无检索入口"}
 ENUM_METHOD = {"http", "browser", "api"}
+ENUM_ROLE = {"field", "event", "verify", "manual"}
 
 
 class Report(object):
@@ -253,15 +254,20 @@ def check_sources(doc, fields_index, report):
             report.error("%s：deleted=false 时 deleted_at 应为 null" % sid)
 
         labels = s.get("legacy_labels") or []
-        if not labels:
-            report.error("%s：legacy_labels 为空" % sid)
+        if not labels and str(s.get("created_at") or "") < "2026-12-02":
+            report.error("%s：legacy_labels 为空（仅 2026-12-02 起新增的信源允许为空）" % sid)
+        role = s.get("role")
+        if role not in ENUM_ROLE:
+            report.error("%s：role=%r 应为 %s" % (sid, role, "/".join(sorted(ENUM_ROLE))))
         for label in labels:
             if label not in ALL_CSV_LABELS:
                 report.error("%s：legacy_labels 含未知标签 %r" % (sid, label))
 
         coverage = s.get("coverage") or []
-        if not deleted and not coverage:
-            report.warn("%s：生效信源没有 coverage" % sid)
+        if not deleted and not coverage and role == "field":
+            report.error("%s：role=field 但没有任何字段把它列为主/备信源（重跑 csv_to_yaml.py）" % sid)
+        if not deleted and coverage and role != "field":
+            report.error("%s：有 coverage 但 role=%s（重跑 csv_to_yaml.py）" % (sid, role))
         seen = set()
         for cov in coverage:
             cat, grp = cov.get("category"), cov.get("group")
@@ -308,9 +314,11 @@ def check_sources(doc, fields_index, report):
     if extra_labels:
         report.error("legacy_labels 含字典外标签：%s" % "、".join(sorted(extra_labels)))
 
-    for key in fields_index:
-        if key not in active_keys:
-            report.warn("字段无生效信源：%s／%s／%s" % key)
+    for key, rec in fields_index.items():
+        if key not in active_keys and rec.get("avail") != "X":
+            report.error("非 X 级字段无生效信源：%s／%s／%s" % key)
+        if len(rec.get("primary") or []) > 2 or len(rec.get("backup") or []) > 2:
+            report.error("主信源至多 2 个、备信源至多 2 个：%s／%s／%s" % key)
     return sources, active_keys
 
 

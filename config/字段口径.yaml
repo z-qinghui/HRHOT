@@ -1,0 +1,241 @@
+# 字段口径叠加层（人工维护）——字段合并、分析项、以及每个字段「去哪采、能不能采到、怎么算」
+#
+# 谁读：tools/csv_to_yaml.py 把本文件叠加到 CSV 原始 213 字段上，生成 config/竞对信息采集字段.yaml
+#       （合并后 165 个采集字段 + 11 个分析项），再由 gen_intel_card.py 生成卡片模板。
+# 改完重跑：python3 tools/csv_to_yaml.py && python3 tools/validate_sources.py && python3 tools/gen_intel_card.py
+#
+# merges   新字段名: [被合并的原字段名…]；新字段落在第一个成员所在分组的原位置，优先级取成员最高值。
+#          原字段名自动成为别名（aliases），采集脚本/情报库用旧名写入时会解析到新字段。
+# analysis 主观结论类：不再作为采集字段，改为所在分组总结块里的「分析结论」，由多个已采字段综合推断，
+#          必须注明依据的字段 ID（≥2 个），置信度上限 3。
+# fields   每个采集字段一条（必须全覆盖，validate_sources.py 校验）：
+#   avail     可得性：S=API 结构化直取 ｜ W=公开网页可抽取 ｜ M=需登录态/口碑抽样 ｜ I=多源推断 ｜ X=公开不可得
+#   avail_nl  非上市企业的可得性（与 avail 不同时才写；avail 即上市口径）
+#   primary   主信源（先查，1~2 个）；写法「信源id」或「信源id:落点」（接口名/官网栏目）
+#   backup    备信源（主信源取不到再查，≤2 个）
+#   rule      取数口径：时点、单位、多值如何取
+# 完成度分母（应采字段）= 全量 − 该卡上可得性为 X 的字段；X 字段建卡时预置「➖ 不适用（公开不可得）」。
+# 置信度 1~2（口碑/传闻）允许入卡，card.py set 自动加「🔸低置信」前缀。
+schema_version: 1
+updated_at: '2026-12-02'
+
+merges:
+  知识产权与专利: [知识产权, 核心专利数量, 核心专利]
+  企业资质与准入许可: [企业资质, 资质壁垒, 行业准入, 合规资质]
+  重大合作与战略合作: [重大合作项目, 重大战略合作]
+  技术路线与研发方向: [技术路线, 核心研发方向]
+  核心竞争对手与对标企业: [核心竞争对手名单, 对标企业]
+  营收模式与核心收入来源: [营收模式, 核心收入来源]
+  营收结构（分业务占比）: [营收结构, 各业务营收占比, 主要盈利板块]
+  上下游与生态合作方: [上下游生态布局, 合作生态, 生态合作布局, 上下游核心合作方]
+  组织模式与管理层级: [组织模式（扁平化/多层级/事业部制）, 管理层级, 层级文化, 扁平化程度]
+  近期组织调整与架构变革: [近期组织调整, 架构变革, 部门拆分/合并动态]
+  一级部门清单与职能划分: [一级部门清单（研发、产品、市场、销售、职能等）, 职能划分]
+  离职率（整体/核心岗位）: [整体离职率, 核心岗位离职率]
+  数据资源与应用能力: [数据资源, 数据应用能力]
+  研发投入与费用占比: [技术研发投入, 研发费用占比]
+  供应链与核心供应商: [供应链布局, 核心供应商资源]
+  海外布局与国际化战略: [海外市场布局, 国际化战略]
+  调薪规则（周期/幅度）: [调薪规则, 调薪周期, 调薪幅度]
+  年终奖规则（系数/时间/保底封顶）: [年终奖规则, 发放系数, 发放时间, 保底/封顶规则]
+  加班工资与计算规则: [加班工资, 加班费计算规则]
+  补充商业保险与团体险: [补充商业保险, 团体险配置, 保障范围]
+  远程/居家办公政策: [远程办公政策, 居家办公规则]
+  加班规则与强度（含大小周/996）: [加班规则, 加班文化, 是否大小周/996]
+  心理健康与EAP: [心理健康支持, EAP服务]
+
+analysis:
+  - {name: 赛道卡位与竞争优势, from: [赛道卡位, 核心竞争优势], basis: 行业排名、市场占有率、主力产品、目标客群}
+  - {name: 品牌标签, from: [品牌标签], basis: 官网自述、媒体报道口径、行业奖项}
+  - {name: 技术壁垒与护城河, from: [技术壁垒, 技术护城河], basis: 知识产权与专利、技术路线与研发方向、研发投入、行业话语权}
+  - {name: 数据壁垒, from: [数据壁垒], basis: 数据资源与应用能力、产品用户规模}
+  - {name: 渠道壁垒, from: [渠道壁垒], basis: 销售渠道、上下游与生态合作方、分支机构分布}
+  - {name: 品牌壁垒与市场口碑, from: [品牌壁垒, 市场口碑], basis: 行业奖项、负面舆情、客户案例、口碑平台抽样}
+  - {name: 职场氛围与管理风格, from: [职场氛围, 管理风格], basis: 加班规则与强度、组织模式与管理层级、口碑平台抽样（置信 ≤2）}
+
+fields:
+  # ── C1-G1 企业主体信息 ──
+  企业全称: {avail: S, primary: ['qcc:get_company_registration_info'], backup: [cninfo-api], rule: 工商登记现行全称；集团/品牌另见卡头主体口径}
+  简称: {avail: S, primary: [qcc], backup: [company-site], rule: 品牌简称；上市公司另写证券简称}
+  成立时间: {avail: S, primary: [qcc], rule: 工商登记成立日期 YYYY-MM-DD}
+  注册地: {avail: S, primary: [qcc], rule: 工商登记住所}
+  总部地址: {avail: S, primary: [qcc], backup: [company-site], rule: 实际办公总部；与注册地不同时两者都写}
+  企业性质: {avail: S, primary: [qcc], rule: 工商登记企业类型}
+  融资轮次: {avail: S, primary: ['cninfo-api:p_financinghistory', qcc], backup: [36kr], rule: 最近一轮轮次；已上市写「已上市」；无披露写「无公开披露」}
+  估值/市值: {avail: W, primary: [eastmoney-research], backup: [36kr, jiemian], rule: 上市写市值（标交易日与币种）；非上市写最近一轮投后估值及出处日期，无则「无公开披露」}
+  上市状态: {avail: S, primary: [qcc, cninfo-api], backup: [hkex], rule: 法人主体与集团上市主体分别写（交易所+代码）；境外上市/退市须写明}
+  实控人: {avail: S, primary: ['qcc:get_actual_controller'], backup: [cninfo-api], rule: 姓名/机构 + 持股或表决权比例}
+  核心创始人: {avail: S, primary: [qcc], backup: [company-site], rule: 创始人姓名与现任职务}
+  高管团队名单: {avail: S, primary: [qcc, cninfo-api], backup: [company-site], rule: 仅在职；姓名·职务}
+  员工总规模: {avail: S, primary: [qcc, 'cninfo-api:p_stock2107'], backup: [liepin], rule: 写人数+时点+口径（年报披露/社保参保/招聘页自述），不同口径不混写}
+  全国/海外分子公司/研发中心分布: {avail: S, primary: ['cninfo-api:p_branchs', qcc], backup: [company-site], rule: 写总数 + 城市分布；只计真分支，不含关联公司}
+  企业资质与准入许可: {avail: S, primary: ['qcc:get_qualifications', 'qcc:get_administrative_license'], backup: [company-site], rule: 资质证书/行政许可名称+有效期；总数取接口 total}
+  知识产权与专利: {avail: S, primary: [cninfo-api, 'qcc:get_patent_info'], backup: [cnipa], rule: 专利/软著/商标分别写总数（取 total，不数本页条数）+ 代表性专利 3~5 条}
+  行业奖项: {avail: W, primary: ['company-site:荣誉/新闻'], backup: [jiemian, sogou-weixin], rule: 事件型，以情报库条目为主源；近 24 个月，写奖项名+颁发方+年份}
+  重大合作与战略合作: {avail: W, primary: ['company-site:新闻/客户案例', jiemian], backup: ['cninfo-api:p_com_tendering', ccgp], rule: 事件型，以情报库条目为主源；近 24 个月，写合作方+内容+日期}
+  # ── C1-G2 业务与产品体系 ──
+  核心主营业务: {avail: W, primary: ['company-site:关于我们'], backup: [qcc, cninfo-api], rule: 一句话主营 + 2~3 条业务线；上市公司以年报「主要业务」为准}
+  业务赛道分类: {avail: W, primary: [company-site], backup: [iresearch, eastmoney-research], rule: 行业赛道（如 智能客服/企业培训 SaaS/金融 IT）}
+  主力产品/服务清单: {avail: W, primary: ['company-site:产品/解决方案'], backup: ['cninfo-api:p_APP'], rule: 产品名+定位，逐条列；以官网导航为准}
+  产品迭代节奏: {avail: W, primary: ['company-site:新闻/更新日志', sogou-weixin], backup: [qimai, jiemian], rule: 近 12 个月发布/升级事件清单（日期+内容）}
+  技术路线与研发方向: {avail: I, primary: ['company-site:产品/技术', cninfo-api], backup: [liepin], rule: 由官网技术自述 + 专利主题 + JD 技术栈综合，写明依据}
+  目标客群（ToB/ToC/政企）: {avail: W, primary: ['company-site:客户案例'], backup: [ccgp], rule: 客群类型 + 重点行业 + 代表客户}
+  服务覆盖区域: {avail: W, primary: [company-site, 'cninfo-api:p_branchs'], rule: 国内区域/海外国家；以分支机构与官网服务网络为准}
+  产品用户规模: {avail: W, primary: ['company-site:关于我们', qimai], backup: ['cninfo-api:p_APP'], rule: 写指标名（客户数/注册用户/下载量）+ 数值 + 时点；官方自述标「自述」}
+  市场占有率: {avail: I, primary: [iresearch, eastmoney-research], backup: [company-site], rule: 仅第三方研报估算或官方引用，必须写口径（细分市场、年份、机构）}
+  # ── C1-G3 市场与行业定位 ──
+  行业排名: {avail: W, primary: [iresearch, 'company-site:荣誉/新闻'], backup: [analysys, jiemian], rule: 榜单名+机构+年份+名次；榜单口径不一不合并}
+  近期战略规划: {avail: W, primary: [jiemian, 'company-site:新闻'], backup: [36kr, cninfo], rule: 事件型；近 12 个月管理层公开表态/公告的战略方向}
+  重点拓展领域: {avail: W, primary: ['company-site:解决方案/新闻', jiemian], backup: [liepin], rule: 新进入的行业/产品线/区域，注明信号来源}
+  核心竞争对手与对标企业: {avail: I, primary: [eastmoney-research, iresearch], backup: [jiemian, cninfo], rule: 研报/年报/媒体明确点名的竞对；上市公司取年报「行业竞争格局」}
+  # ── C1-G4 经营与资本情况 ──
+  主要投资方: {avail: S, primary: ['qcc:get_shareholder_info', 'cninfo-api:p_holders'], backup: [36kr], rule: 前五大股东/历轮领投方 + 持股比例}
+  最新融资时间&金额: {avail: S, primary: ['cninfo-api:p_financinghistory', 'qcc:get_financing_records'], backup: [36kr], rule: 日期+轮次+金额+币种；无披露写「无公开披露」}
+  融资用途: {avail: W, primary: [36kr, jiemian], backup: [cninfo], rule: 融资新闻/公告披露的资金用途；上市公司取募投项目}
+  营收模式与核心收入来源: {avail: W, primary: [cninfo, 'company-site:产品/定价'], backup: [eastmoney-research], rule: 订阅/项目制/按量计费等 + 第一大收入来源}
+  营收结构（分业务占比）: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], rule: 仅上市主体：最近一期年报分产品/分行业收入与占比（年份、币种、单位）}
+  上下游与生态合作方: {avail: W, primary: ['company-site:合作伙伴', 'cninfo-api:p_invests'], backup: [jiemian], rule: 上游（云/模型/运营商）、下游渠道、生态伙伴分列；对外投资另写家数}
+  经营风险: {avail: S, primary: ['qcc:get_company_risk_scan', cninfo-api], backup: [jiemian], rule: 诉讼/被执行/失信/经营异常的数量与金额（取 total）+ 时点}
+  负面舆情: {avail: S, primary: ['qcc:get_news_sentiment'], backup: [jiemian, maimai], rule: 仅负面：近 12 个月事件+日期+来源；中性新闻不入此字段，无则写「近 12 个月未见」}
+  合规情况: {avail: S, primary: ['qcc:get_administrative_penalty', cninfo-api], backup: [creditchina], rule: 行政处罚/监管措施数量与金额；无则写「未见处罚记录（查询日期）」}
+  # ── C2-G1 组织架构概况 ──
+  组织模式与管理层级: {avail: I, primary: [liepin, boss-zhipin], backup: [maimai, cninfo], rule: 事业部制/职能制/矩阵 + 管理层级数；由岗位族与汇报对象推断，写明依据}
+  决策架构: {avail: I, primary: [qcc, cninfo], backup: [company-site], rule: 董事会/经营管理层构成；上市取年报公司治理章节}
+  汇报线: {avail: M, primary: [liepin, boss-zhipin], backup: [maimai], rule: 取 JD「汇报对象」字段抽样；口碑类置信 ≤2}
+  近期组织调整与架构变革: {avail: W, primary: [jiemian, 'cninfo-api:p_changes'], backup: [maimai, qcc], rule: 事件型；近 12 个月高管变动/事业部拆并/工商董监高变更}
+  # ── C2-G2 部门与团队设置 ──
+  一级部门清单与职能划分: {avail: W, primary: [liepin, boss-zhipin], backup: [company-site], rule: 在招岗位按部门聚合得到的部门清单（写抓取日期与岗位数）}
+  核心事业部/研发中心划分: {avail: W, primary: [company-site, liepin], backup: [cninfo], rule: 事业部/研发中心名称+所在城市}
+  业务线团队配置: {avail: W, primary: [liepin, boss-zhipin], rule: 各业务线在招岗位数与岗位族构成（快照日期）}
+  重点扩招/缩编部门: {avail: W, primary: [liepin, boss-zhipin], backup: [maimai], rule: 在招岗位数 Top 部门；缩编需两期快照差分或口碑佐证}
+  新增业务团队: {avail: W, primary: [liepin, boss-zhipin], backup: [jiemian], rule: 新出现的岗位族/部门名（相对上期快照；首轮写「首轮快照，无对比」）}
+  异地分公司/研发中心的团队配置: {avail: W, primary: [liepin, 'cninfo-api:p_branchs'], backup: [boss-zhipin], rule: 各城市在招岗位数与岗位族}
+  # ── C2-G3 人才画像与配比 ──
+  全员岗位结构占比（研发/产品/运营/销售/职能）: {avail: S, avail_nl: I, primary: ['cninfo-api:p_stock2107'], backup: [liepin], rule: 上市取年报员工构成；非上市用在招岗位族占比近似并标「招聘口径」}
+  人才层级分布（基层/资深/专家/管理岗）: {avail: I, primary: [liepin, boss-zhipin], rule: 由 JD 经验年限与职级词分布推断，标「招聘口径」}
+  研发人员占比: {avail: S, avail_nl: I, primary: ['cninfo-api:p_stock2107'], backup: [liepin, company-site], rule: 上市=技术人员/员工总数（年报）；非上市取官方自述或招聘口径}
+  核心技术团队规模: {avail: I, primary: [company-site, cninfo], backup: [liepin], rule: 官方自述研发人数或年报研发人员数，标时点}
+  学历结构: {avail: S, avail_nl: I, primary: ['cninfo-api:p_stock2107'], backup: [liepin], rule: 上市取年报学历构成；非上市取 JD 学历要求分布并标「招聘口径」}
+  工作年限分布: {avail: I, primary: [liepin, boss-zhipin], rule: JD 经验要求分布（1-3/3-5/5-10 年占比），标「招聘口径」}
+  核心人才背景: {avail: W, primary: ['company-site:管理团队', qcc], backup: [maimai, cninfo], rule: 核心高管教育与从业背景（前东家）}
+  校招/社招招聘侧重: {avail: W, primary: [campus-site, liepin], backup: [nowcoder], rule: 校招是否常设 + 社招岗位占比}
+  目标院校/人群: {avail: W, primary: [campus-site], backup: [yingjiesheng, nowcoder], rule: 宣讲院校/专业要求/目标人群}
+  # ── C2-G4 人员流动情况 ──
+  离职率（整体/核心岗位）: {avail: X, primary: [], rule: 无公开来源；用「人员扩张/收缩节奏」的净变化间接反映}
+  核心人才流向: {avail: M, primary: [maimai], backup: [jiemian], rule: 高管/核心骨干离职去向（公开报道或脉脉职业轨迹），置信 ≤2}
+  挖角/人才引入方向: {avail: M, primary: [maimai, liepin], backup: [jiemian], rule: 新任高管前东家；JD 指定背景偏好}
+  人员扩张/收缩节奏: {avail: S, avail_nl: W, primary: ['cninfo-api:p_stock2107', 'qcc:get_annual_reports'], backup: [liepin], rule: 员工数时间序列（上市=年报；非上市=工商年报参保人数）+ 当前在招岗位总量}
+  年度招聘计划: {avail: W, primary: [campus-site, liepin], backup: [nowcoder], rule: 校招批次/名额 + 社招在招岗位数（快照日期）}
+  # ── C3-G1 商业盈利模式 ──
+  收费模式: {avail: W, primary: ['company-site:定价/产品'], backup: [ccgp, eastmoney-research], rule: 订阅/按量/项目制/License；官网无定价页写「未公开定价，需销售询价」}
+  产品/服务定价体系: {avail: W, primary: ['company-site:定价'], backup: [ccgp], rule: 公开套餐价或中标单价区间（标来源与日期）；未公开如实写}
+  盈利增长逻辑: {avail: I, primary: [eastmoney-research, cninfo], backup: [jiemian], rule: 推断；依据营收结构与战略规划，写明依据字段}
+  核心增长驱动因素: {avail: I, primary: [eastmoney-research, cninfo], backup: [jiemian], rule: 推断；管理层/研报明确提到的增长点优先}
+  客户生命周期价值: {avail: X, primary: [], rule: 公司不披露}
+  获客成本: {avail: X, primary: [], rule: 公司不披露；上市可用销售费用率间接描述（写入营收相关字段，不填此项）}
+  复购率: {avail: X, primary: [], rule: 公司不披露；如年报/招股书披露续费率则填并标口径}
+  # ── C3-G2 核心壁垒 ──
+  数据资源与应用能力: {avail: I, primary: ['company-site:产品/技术'], backup: [cninfo-api, jiemian], rule: 官方自述的数据规模/行业语料/模型能力，标「自述」}
+  销售渠道: {avail: W, primary: ['company-site:合作伙伴/渠道'], backup: [liepin, ccgp], rule: 直销/渠道/代理/云市场；销售岗城市分布可作佐证}
+  行业话语权: {avail: W, primary: [std-samr, 'company-site:新闻'], backup: [jiemian], rule: 参与制定的国标/行标/团标数量与名称、行业协会任职}
+  # ── C3-G3 运营与获客模式 ──
+  核心客户获取渠道: {avail: W, primary: [ccgp, 'company-site:客户案例'], backup: ['cninfo-api:p_com_tendering'], rule: 招投标/直销/渠道/生态导流的占比线索；写中标记录数与采购方类型}
+  获客策略: {avail: I, primary: ['company-site:活动/新闻', liepin], backup: [sogou-weixin], rule: 推断；市场活动、内容营销、行业会议、销售岗 JD}
+  用户运营策略: {avail: I, primary: ['company-site:客户成功/社区'], backup: [liepin, sogou-weixin], rule: 推断；客户成功/社区/培训认证等公开举措}
+  客户留存体系: {avail: I, primary: ['company-site:客户成功'], backup: [liepin], rule: 推断；客户成功岗设置、续约相关公开表述}
+  政企合作: {avail: W, primary: [ccgp, 'cninfo-api:p_com_tendering'], backup: [jiemian], rule: 政府/国企/金融机构采购方家数、省份分布、示例项目}
+  行业资源储备情况: {avail: I, primary: [company-site, jiemian], backup: [std-samr], rule: 推断；行业协会、标杆客户、牌照/资质带来的资源}
+  # ── C3-G4 资源布局 ──
+  研发投入与费用占比: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], rule: 仅上市主体：最近年报研发费用金额与占营收比（年份/币种）}
+  产研团队规划: {avail: I, primary: [liepin, boss-zhipin], backup: [jiemian], rule: 产研在招岗位数与方向（快照日期）}
+  技术人才储备: {avail: I, primary: [liepin, cninfo-api], backup: [company-site], rule: 研发在招岗位技术栈分布 + 发明人数量}
+  供应链与核心供应商: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得}
+  海外布局与国际化战略: {avail: W, primary: [company-site, 'cninfo-api:p_branchs'], backup: [jiemian], rule: 海外主体/办公室/语言版本/海外客户；无则写「未见海外布局」}
+  # ── C4-G1 固定薪酬 ──
+  整体薪酬分位（行业P25/P50/P75）: {avail: I, primary: [jobui, kanzhun], backup: [liepin], rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2}
+  分岗位/分城市/分职级薪资区间: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 薪资区间按岗位族×城市汇总（税前月薪 K × 月数，快照日期，样本数）}
+  职级体系: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: 职级序列命名（P/T/M）；口碑类置信 ≤2}
+  职级对应薪资带宽: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2，标样本数}
+  应届生/社招起薪标准: {avail: W, primary: [liepin, nowcoder], backup: [boss-zhipin], rule: 应届岗/1-3 年岗 JD 薪资下限区间}
+  校招薪资包: {avail: W, primary: [nowcoder, campus-site], backup: [yingjiesheng], rule: offer 帖/校招页披露的薪资包，标届别}
+  调薪规则（周期/幅度）: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  # ── C4-G2 浮动薪酬与补贴 ──
+  绩效规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  绩效奖金比例/发放周期: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: JD 写明的绩效占比优先；口碑置信 ≤2}
+  年终奖规则（系数/时间/保底封顶）: {avail: M, primary: [liepin, maimai], backup: [kanzhun], rule: JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）}
+  项目奖金: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: 口碑类，置信 ≤2}
+  专项激励奖金规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签出现的补贴项与频次（快照日期）}
+  加班工资与计算规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  # ── C4-G3 社保公积金 ──
+  社保缴纳基数: {avail: M, primary: [maimai, kanzhun], rule: 口碑类（全额/最低基数），置信 ≤2}
+  社保缴纳比例: {avail: X, primary: [], rule: 按属地法定比例执行，无公司特定公开信息}
+  是否全额缴纳: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: JD「全额五险一金」表述（置信 3）或口碑（≤2）}
+  公积金缴纳基数: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  公积金缴纳比例: {avail: W, primary: [liepin, boss-zhipin], backup: [maimai], rule: JD 明示比例（如 12%）；未明示再看口碑}
+  是否封顶: {avail: X, primary: [], rule: 属个人合同/属地政策，无公开来源}
+  是否有补充公积金: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签是否出现「补充公积金」}
+  补充商业保险与团体险: {avail: W, primary: [liepin, boss-zhipin], backup: [campus-site], rule: JD/校招页福利是否含补充医疗/商业保险及覆盖范围}
+  其他法定福利执行情况: {avail: M, primary: [maimai, kanzhun], backup: [qcc], rule: 口碑 + 劳动争议/欠薪类风险记录}
+  # ── C4-G4 长期激励（期权/股权） ──
+  期权/股权覆盖范围（全员/核心岗/管理层）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, liepin], rule: 上市取股权激励计划公告的激励对象范围与人数；非上市看 JD「期权」标签与口碑}
+  期权授予条件: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：激励计划公告的授予/解锁业绩条件}
+  授予额度: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：授予总量与占总股本比例}
+  授予周期: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：历次激励计划年份}
+  期权归属周期: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai], rule: 上市取公告的归属/解锁安排；非上市口碑置信 ≤2}
+  行权规则: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：行权/解锁比例安排}
+  行权价格: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：授予/行权价格（元/股）}
+  期权退出回购规则: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：回购注销条款}
+  分红政策: {avail: W, avail_nl: X, primary: [cninfo, cninfo-api], rule: 仅上市主体：最近年度分红方案（每 10 股派息、年份）}
+  其他长期激励形式（限制性股票、员工持股计划等）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, qcc], rule: 员工持股平台（工商股东中的有限合伙）/限制性股票/持股计划}
+  # ── C5-G1 基础假期福利 ──
+  法定年假+额外福利年假天数: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」}
+  年假规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  婚假: {avail: M, primary: [kanzhun, maimai], rule: 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）}
+  产假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
+  陪产假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
+  育儿假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
+  哺乳假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
+  特色假期: {avail: W, primary: [liepin, campus-site], backup: [kanzhun], rule: 公司特有假期（生日假/关爱假等）}
+  节假日放假安排: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  法定假期执行情况: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  带薪事假/病假规则: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  全勤奖规则: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: JD 福利标签或口碑}
+  # ── C5-G2 日常员工福利 ──
+  节日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签（快照日期）}
+  生日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: 同上}
+  结婚/生育福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  年度体检: {avail: W, primary: [liepin, boss-zhipin], backup: [campus-site], rule: JD 福利标签是否含体检}
+  体检套餐标准: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  家属体检福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  班车/食堂/宿舍: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
+  下午茶: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
+  团建: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
+  旅游福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
+  礼品福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  内购福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  员工优惠政策: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  其他特色日常福利: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 以上未覆盖的福利项}
+  # ── C5-G3 职场制度与文化 ──
+  考勤制度: {avail: M, primary: [kanzhun, maimai], rule: 口碑类（打卡方式），置信 ≤2}
+  上下班时间: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 写明的工作时间}
+  是否弹性工作制: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签「弹性工作」出现频次}
+  远程/居家办公政策: {avail: W, primary: [liepin, boss-zhipin], backup: [maimai], rule: JD 是否标注可远程；无则写「未见远程岗位」}
+  加班规则与强度（含大小周/996）: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）}
+  企业文化: {avail: W, primary: ['company-site:关于我们/文化', campus-site], rule: 官方使命/愿景/价值观原文}
+  内部沟通机制: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  # ── C5-G4 发展与关怀福利 ──
+  培训体系: {avail: W, primary: [campus-site, company-site], backup: [liepin], rule: 官方介绍的培训体系/企业大学}
+  新员工培训: {avail: W, primary: [campus-site], backup: [kanzhun], rule: 校招页的新人培养计划}
+  在职培训: {avail: W, primary: [liepin, campus-site], backup: [kanzhun], rule: JD 福利标签「带薪培训/定期培训」}
+  管理培训: {avail: M, primary: [campus-site, kanzhun], rule: 管培生项目/管理者培养计划}
+  学习补贴: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
+  考证福利: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
+  学历提升补贴: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  内部晋升机制: {avail: M, primary: [kanzhun, maimai], backup: [campus-site], rule: 晋升周期/评审方式，口碑置信 ≤2}
+  轮岗机制: {avail: M, primary: [campus-site, kanzhun], rule: 校招页或口碑}
+  职业发展通道: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 双通道（管理/专业）等官方表述}
+  员工关怀: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 官方/JD 列出的关怀项}
+  心理健康与EAP: {avail: M, primary: [campus-site, kanzhun], rule: 是否有 EAP/心理咨询，未见则标 ➖}
+  亲子/养老相关福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  家庭关怀政策: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}

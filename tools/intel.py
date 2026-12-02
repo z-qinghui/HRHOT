@@ -46,11 +46,22 @@ def refs():
     comp = [c["short"] for c in load("友商清单.yaml")["companies"]]
     src = [s["name"] for s in load("采集渠道信源.yaml")["sources"] if not s.get("deleted")]
     fmap = {}  # 字段名 -> (主题, 标签)
-    for c in load("竞对信息采集字段.yaml")["categories"]:
+    doc = load("竞对信息采集字段.yaml")
+    for c in doc["categories"]:
         for g in c["groups"]:
             for f in g["fields"]:
                 fmap[f["name"]] = (c["name"], g["name"])
+    ALIAS.clear()
+    ALIAS.update(doc.get("aliases") or {})         # 被合并的原字段名 → 现字段名
     return comp, src, fmap
+
+
+ALIAS = {}
+
+
+def canon(names):
+    """字段名规范化：合并前的旧名解析成现字段名，去重保序。"""
+    return list(dict.fromkeys(ALIAS.get(n, n) for n in names))
 
 
 # 不能进文件名的字符：/ 与反斜杠（路径分隔）、ASCII 冒号（Windows 非法、SMB 上用不了）、
@@ -244,7 +255,7 @@ def cmd_add(a):
     comp, src, fmap = refs()
     entries = read_db()
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    fields = split(a.field)
+    fields = canon(split(a.field))
     e = {
         "id": "",
         "title": a.title, "summary": a.summary, "url": a.url,
@@ -317,7 +328,7 @@ def cmd_review(a):
         x["summary"] = a.summary
         x["summary_by"] = a.summary_by or "人工"
     if a.field:
-        x["fields"] = split(a.field)
+        x["fields"] = canon(split(a.field))
         # 字段变了，主题/标签按新字段重新推导，避免两者不一致
         x["topics"] = list(dict.fromkeys(fmap[f][0] for f in x["fields"] if f in fmap))
         x["tags"] = list(dict.fromkeys(fmap[f][1] for f in x["fields"] if f in fmap))
@@ -342,6 +353,9 @@ def pick(a):
         r = [x for x in r if x["status"] != "已驳回"]   # 已驳回不再流转给人工
     fw = getattr(a, "field", None)
     if fw:
+        if not ALIAS:
+            refs()
+        fw = ALIAS.get(fw, fw)
         r = [x for x in r if fw in (x.get("fields") or [])]
     return r
 
@@ -385,8 +399,19 @@ def cmd_list(a):
 
 def cmd_repair(a):
     """显式归位：按 collected 定日期目录、按**当前** status 定状态子目录、按 title 重算文件名。"""
+    comp, src, fmap = refs()
     entries = read_db()
     before = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in entries}
+    renamed = 0
+    for e in entries:                               # 字段合并后：旧字段名改写成现字段名，主题/标签重推
+        new = canon(e.get("fields") or [])
+        if new != (e.get("fields") or []):
+            e["fields"] = new
+            e["topics"] = list(dict.fromkeys(fmap[f][0] for f in new if f in fmap))
+            e["tags"] = list(dict.fromkeys(fmap[f][1] for f in new if f in fmap))
+            renamed += 1
+    if renamed:
+        print("字段名按合并结果改写 %d 条" % renamed)
     write_db(entries, regroup=True)
     after = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in read_db()}
     changed = [(i, before[i], after.get(i)) for i in before if before[i] != after.get(i)]

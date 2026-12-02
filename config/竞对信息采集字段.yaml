@@ -1,1594 +1,2443 @@
-# 竞对信息采集字段配置（生成物，勿手改：字段结构改 CSV，渠道改 采集渠道信源.yaml）
-# 生成顺序：python3 seed_sources.py（仅首次） → python3 csv_to_yaml.py → python3 validate_sources.py
-# 拆分规则：原表「细分信息字段」按顶层「、」拆为独立字段；括号内的「、」不拆。
-# 渠道引用：channels 每项 {id, name, url}，来自信源表 coverage 反查；
-#           url 为 null 的仅：企业官网 / 企业校招官网（无固定域名）与 2 条线下信源；
-#           各信源的 {企业名称} 检索入口在 采集渠道信源.yaml 的 search_url，不重复写入本文件。
+# 竞对信息采集字段配置（生成物，勿手改）
+# 字段结构改 input/ 的 CSV；合并 / 分析项 / 可得性 / 主备信源 / 取数口径改 config/字段口径.yaml；
+# 信源自身属性改 config/采集渠道信源.yaml。改完重跑：
+#   python3 tools/csv_to_yaml.py && python3 tools/validate_sources.py && python3 tools/gen_intel_card.py
+# 字段：id（与卡片一致）/ name / priority / aliases（被合并的原字段名）/ avail（S|W|M|I|X，avail_nl=非上市口径）/
+#       primary（主信源，可带「:落点」）/ backup（备信源）/ rule（取数口径）/ channels（主备信源的 id,name,url）。
+# 分组的 analysis = 主观结论类，不采集，由分组内已采字段综合推断后写进分组总结。
 
-schema_version: 1
+schema_version: 2
 source_file: 竞对信息采集规整表 - Sheet4.csv
+overlay_file: 字段口径.yaml
 title: 科技类友商调研信息字段总表
-description: 科技类友商调研信息采集字段配置：按一级大类 / 二级字段分类 / 细分信息字段三级组织；原表「、」分隔的细分字段已逐项拆为独立字段，channels 引用采集渠道信源表。
-source_field_separator: 、
+description: 科技类友商调研信息采集字段配置：一级大类 / 二级字段分类 / 采集字段三级；CSV 原始 213 个细分字段经 字段口径.yaml 合并为 165 个采集字段 + 7 个分析项（主观结论，写在分组总结里）。
 priority_levels:
   - 高
   - 中
+availability_levels:
+  S: API 结构化直取
+  W: 公开网页可抽取
+  M: 需登录态/口碑抽样
+  I: 多源推断
+  X: 公开不可得（不计入应采分母）
 stats:
   categories: 5
   groups: 20
-  fields: 213
+  fields: 165
+  fields_high: 94
+  analysis: 7
+  raw_fields: 213
   source_rows: 90
-  sources: 25
-  channel_links: 882
+  sources: 30
+  channel_links: 412
+  availability_listed:
+    S: 24
+    W: 73
+    M: 44
+    I: 18
+    X: 6
+  availability_non_listed:
+    S: 20
+    W: 61
+    M: 47
+    I: 21
+    X: 16
+aliases:
+  企业资质: 企业资质与准入许可
+  知识产权: 知识产权与专利
+  核心专利数量: 知识产权与专利
+  重大合作项目: 重大合作与战略合作
+  技术路线: 技术路线与研发方向
+  核心研发方向: 技术路线与研发方向
+  核心竞争对手名单: 核心竞争对手与对标企业
+  对标企业: 核心竞争对手与对标企业
+  营收模式: 营收模式与核心收入来源
+  核心收入来源: 营收模式与核心收入来源
+  营收结构: 营收结构（分业务占比）
+  重大战略合作: 重大合作与战略合作
+  上下游生态布局: 上下游与生态合作方
+  组织模式（扁平化/多层级/事业部制）: 组织模式与管理层级
+  管理层级: 组织模式与管理层级
+  近期组织调整: 近期组织调整与架构变革
+  架构变革: 近期组织调整与架构变革
+  部门拆分/合并动态: 近期组织调整与架构变革
+  一级部门清单（研发、产品、市场、销售、职能等）: 一级部门清单与职能划分
+  职能划分: 一级部门清单与职能划分
+  整体离职率: 离职率（整体/核心岗位）
+  核心岗位离职率: 离职率（整体/核心岗位）
+  主要盈利板块: 营收结构（分业务占比）
+  各业务营收占比: 营收结构（分业务占比）
+  核心专利: 知识产权与专利
+  数据资源: 数据资源与应用能力
+  数据应用能力: 数据资源与应用能力
+  资质壁垒: 企业资质与准入许可
+  行业准入: 企业资质与准入许可
+  合规资质: 企业资质与准入许可
+  合作生态: 上下游与生态合作方
+  生态合作布局: 上下游与生态合作方
+  上下游核心合作方: 上下游与生态合作方
+  技术研发投入: 研发投入与费用占比
+  研发费用占比: 研发投入与费用占比
+  供应链布局: 供应链与核心供应商
+  核心供应商资源: 供应链与核心供应商
+  海外市场布局: 海外布局与国际化战略
+  国际化战略: 海外布局与国际化战略
+  调薪规则: 调薪规则（周期/幅度）
+  调薪周期: 调薪规则（周期/幅度）
+  调薪幅度: 调薪规则（周期/幅度）
+  年终奖规则: 年终奖规则（系数/时间/保底封顶）
+  发放系数: 年终奖规则（系数/时间/保底封顶）
+  发放时间: 年终奖规则（系数/时间/保底封顶）
+  保底/封顶规则: 年终奖规则（系数/时间/保底封顶）
+  加班工资: 加班工资与计算规则
+  加班费计算规则: 加班工资与计算规则
+  补充商业保险: 补充商业保险与团体险
+  团体险配置: 补充商业保险与团体险
+  保障范围: 补充商业保险与团体险
+  远程办公政策: 远程/居家办公政策
+  居家办公规则: 远程/居家办公政策
+  加班规则: 加班规则与强度（含大小周/996）
+  加班文化: 加班规则与强度（含大小周/996）
+  是否大小周/996: 加班规则与强度（含大小周/996）
+  层级文化: 组织模式与管理层级
+  扁平化程度: 组织模式与管理层级
+  心理健康支持: 心理健康与EAP
+  EAP服务: 心理健康与EAP
+moved_to_analysis:
+  - 品牌壁垒
+  - 品牌标签
+  - 市场口碑
+  - 技术壁垒
+  - 技术护城河
+  - 数据壁垒
+  - 核心竞争优势
+  - 渠道壁垒
+  - 管理风格
+  - 职场氛围
+  - 赛道卡位
 categories:
   - name: 企业基础信息类
     groups:
       - name: 企业主体信息
+        id: C1-G1
         fields:
-          - name: 企业全称
+          - id: C1-G1-F01
+            name: 企业全称
             priority: 高
+            avail: S
+            primary:
+              - qcc:get_company_registration_info
+            backup:
+              - cninfo-api
+            rule: 工商登记现行全称；集团/品牌另见卡头主体口径
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C1-G1-F02
+            name: 简称
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup:
+              - company-site
+            rule: 品牌简称；上市公司另写证券简称
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 简称
+          - id: C1-G1-F03
+            name: 成立时间
             priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup: []
+            rule: 工商登记成立日期 YYYY-MM-DD
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
+          - id: C1-G1-F04
+            name: 注册地
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup: []
+            rule: 工商登记住所
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+          - id: C1-G1-F05
+            name: 总部地址
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup:
+              - company-site
+            rule: 实际办公总部；与注册地不同时两者都写
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 成立时间
+          - id: C1-G1-F06
+            name: 企业性质
             priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup: []
+            rule: 工商登记企业类型
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 注册地
+          - id: C1-G1-F07
+            name: 融资轮次
             priority: 高
-            channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 总部地址
-            priority: 高
-            channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 企业性质
-            priority: 高
-            channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 融资轮次
-            priority: 高
+            avail: S
+            primary:
+              - cninfo-api:p_financinghistory
+              - qcc
+            backup:
+              - 36kr
+            rule: 最近一轮轮次；已上市写「已上市」；无披露写「无公开披露」
             channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 估值/市值
+          - id: C1-G1-F08
+            name: 估值/市值
             priority: 高
+            avail: W
+            primary:
+              - eastmoney-research
+            backup:
+              - 36kr
+              - jiemian
+            rule: 上市写市值（标交易日与币种）；非上市写最近一轮投后估值及出处日期，无则「无公开披露」
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 上市状态
-            priority: 高
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 实控人
-            priority: 高
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 核心创始人
+          - id: C1-G1-F09
+            name: 上市状态
             priority: 高
+            avail: S
+            primary:
+              - qcc
+              - cninfo-api
+            backup:
+              - hkex
+            rule: 法人主体与集团上市主体分别写（交易所+代码）；境外上市/退市须写明
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 高管团队名单
-            priority: 高
-            channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 员工总规模
+              - {id: hkex, name: 港交所披露易, url: 'https://www.hkexnews.hk/'}
+          - id: C1-G1-F10
+            name: 实控人
             priority: 高
+            avail: S
+            primary:
+              - qcc:get_actual_controller
+            backup:
+              - cninfo-api
+            rule: 姓名/机构 + 持股或表决权比例
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C1-G1-F11
+            name: 核心创始人
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+            backup:
+              - company-site
+            rule: 创始人姓名与现任职务
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: company-site, name: 企业官网, url: null}
+          - id: C1-G1-F12
+            name: 高管团队名单
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+              - cninfo-api
+            backup:
+              - company-site
+            rule: 仅在职；姓名·职务
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: company-site, name: 企业官网, url: null}
+          - id: C1-G1-F13
+            name: 员工总规模
+            priority: 高
+            avail: S
+            primary:
+              - qcc
+              - cninfo-api:p_stock2107
+            backup:
+              - liepin
+            rule: 写人数+时点+口径（年报披露/社保参保/招聘页自述），不同口径不混写
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 全国/海外分子公司/研发中心分布
+          - id: C1-G1-F14
+            name: 全国/海外分子公司/研发中心分布
             priority: 高
+            avail: S
+            primary:
+              - cninfo-api:p_branchs
+              - qcc
+            backup:
+              - company-site
+            rule: 写总数 + 城市分布；只计真分支，不含关联公司
             channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 企业资质
+          - id: C1-G1-F15
+            name: 企业资质与准入许可
             priority: 中
+            aliases:
+              - 企业资质
+              - 资质壁垒
+              - 行业准入
+              - 合规资质
+            avail: S
+            primary:
+              - qcc:get_qualifications
+              - qcc:get_administrative_license
+            backup:
+              - company-site
+            rule: 资质证书/行政许可名称+有效期；总数取接口 total
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-          - name: 知识产权
-            priority: 中
+              - {id: company-site, name: 企业官网, url: null}
+          - id: C1-G1-F16
+            name: 知识产权与专利
+            priority: 高
+            aliases:
+              - 知识产权
+              - 核心专利数量
+              - 核心专利
+            avail: S
+            primary:
+              - cninfo-api
+              - qcc:get_patent_info
+            backup:
+              - cnipa
+            rule: 专利/软著/商标分别写总数（取 total，不数本页条数）+ 代表性专利 3~5 条
             channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-          - name: 核心专利数量
+          - id: C1-G1-F17
+            name: 行业奖项
             priority: 中
+            avail: W
+            primary:
+              - company-site:荣誉/新闻
+            backup:
+              - jiemian
+              - sogou-weixin
+            rule: 事件型，以情报库条目为主源；近 24 个月，写奖项名+颁发方+年份
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-          - name: 行业奖项
-            priority: 中
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
+              - {id: company-site, name: 企业官网, url: null}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 重大合作项目
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+          - id: C1-G1-F18
+            name: 重大合作与战略合作
             priority: 中
+            aliases:
+              - 重大合作项目
+              - 重大战略合作
+            avail: W
+            primary:
+              - company-site:新闻/客户案例
+              - jiemian
+            backup:
+              - cninfo-api:p_com_tendering
+              - ccgp
+            rule: 事件型，以情报库条目为主源；近 24 个月，写合作方+内容+日期
             channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
       - name: 业务与产品体系
+        id: C1-G2
         fields:
-          - name: 核心主营业务
+          - id: C1-G2-F01
+            name: 核心主营业务
             priority: 高
+            avail: W
+            primary:
+              - company-site:关于我们
+            backup:
+              - qcc
+              - cninfo-api
+            rule: 一句话主营 + 2~3 条业务线；上市公司以年报「主要业务」为准
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 业务赛道分类
-            priority: 高
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 主力产品/服务清单
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 产品迭代节奏
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 技术路线
-            priority: 中
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 核心研发方向
-            priority: 中
-            channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 目标客群（ToB/ToC/政企）
+          - id: C1-G2-F02
+            name: 业务赛道分类
             priority: 高
+            avail: W
+            primary:
+              - company-site
+            backup:
+              - iresearch
+              - eastmoney-research
+            rule: 行业赛道（如 智能客服/企业培训 SaaS/金融 IT）
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 服务覆盖区域
+              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+          - id: C1-G2-F03
+            name: 主力产品/服务清单
             priority: 高
+            avail: W
+            primary:
+              - company-site:产品/解决方案
+            backup:
+              - cninfo-api:p_APP
+            rule: 产品名+定位，逐条列；以官网导航为准
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 产品用户规模
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C1-G2-F04
+            name: 产品迭代节奏
+            priority: 高
+            avail: W
+            primary:
+              - company-site:新闻/更新日志
+              - sogou-weixin
+            backup:
+              - qimai
+              - jiemian
+            rule: 近 12 个月发布/升级事件清单（日期+内容）
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+              - {id: qimai, name: 七麦数据, url: 'https://www.qimai.cn/'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C1-G2-F05
+            name: 技术路线与研发方向
             priority: 中
+            aliases:
+              - 技术路线
+              - 核心研发方向
+            avail: I
+            primary:
+              - company-site:产品/技术
+              - cninfo-api
+            backup:
+              - liepin
+            rule: 由官网技术自述 + 专利主题 + JD 技术栈综合，写明依据
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C1-G2-F06
+            name: 目标客群（ToB/ToC/政企）
+            priority: 高
+            avail: W
+            primary:
+              - company-site:客户案例
+            backup:
+              - ccgp
+            rule: 客群类型 + 重点行业 + 代表客户
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
+          - id: C1-G2-F07
+            name: 服务覆盖区域
+            priority: 高
+            avail: W
+            primary:
+              - company-site
+              - cninfo-api:p_branchs
+            backup: []
+            rule: 国内区域/海外国家；以分支机构与官网服务网络为准
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C1-G2-F08
+            name: 产品用户规模
+            priority: 中
+            avail: W
+            primary:
+              - company-site:关于我们
+              - qimai
+            backup:
+              - cninfo-api:p_APP
+            rule: 写指标名（客户数/注册用户/下载量）+ 数值 + 时点；官方自述标「自述」
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: qimai, name: 七麦数据, url: 'https://www.qimai.cn/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C1-G2-F09
+            name: 市场占有率
+            priority: 中
+            avail: I
+            primary:
+              - iresearch
+              - eastmoney-research
+            backup:
+              - company-site
+            rule: 仅第三方研报估算或官方引用，必须写口径（细分市场、年份、机构）
             channels:
               - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 市场占有率
-            priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+              - {id: company-site, name: 企业官网, url: null}
       - name: 市场与行业定位
+        id: C1-G3
         fields:
-          - name: 行业排名
+          - id: C1-G3-F01
+            name: 行业排名
             priority: 高
+            avail: W
+            primary:
+              - iresearch
+              - company-site:荣誉/新闻
+            backup:
+              - analysys
+              - jiemian
+            rule: 榜单名+机构+年份+名次；榜单口径不一不合并
             channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
+              - {id: company-site, name: 企业官网, url: null}
               - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 赛道卡位
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 核心竞争优势
+          - id: C1-G3-F02
+            name: 近期战略规划
             priority: 高
+            avail: W
+            primary:
+              - jiemian
+              - company-site:新闻
+            backup:
+              - 36kr
+              - cninfo
+            rule: 事件型；近 12 个月管理层公开表态/公告的战略方向
             channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 品牌标签
-            priority: 高
-            channels:
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 近期战略规划
-            priority: 高
-            channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 重点拓展领域
+          - id: C1-G3-F03
+            name: 重点拓展领域
             priority: 高
+            avail: W
+            primary:
+              - company-site:解决方案/新闻
+              - jiemian
+            backup:
+              - liepin
+            rule: 新进入的行业/产品线/区域，注明信号来源
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 核心竞争对手名单
-            priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 对标企业
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C1-G3-F04
+            name: 核心竞争对手与对标企业
             priority: 中
+            aliases:
+              - 核心竞争对手名单
+              - 对标企业
+            avail: I
+            primary:
+              - eastmoney-research
+              - iresearch
+            backup:
+              - jiemian
+              - cninfo
+            rule: 研报/年报/媒体明确点名的竞对；上市公司取年报「行业竞争格局」
             channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
               - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+        analysis:
+          - {name: 赛道卡位与竞争优势, replaces: [赛道卡位, 核心竞争优势], basis: 行业排名、市场占有率、主力产品、目标客群}
+          - {name: 品牌标签, replaces: [品牌标签], basis: 官网自述、媒体报道口径、行业奖项}
       - name: 经营与资本情况
+        id: C1-G4
         fields:
-          - name: 主要投资方
+          - id: C1-G4-F01
+            name: 主要投资方
             priority: 高
+            avail: S
+            primary:
+              - qcc:get_shareholder_info
+              - cninfo-api:p_holders
+            backup:
+              - 36kr
+            rule: 前五大股东/历轮领投方 + 持股比例
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
+          - id: C1-G4-F02
+            name: 最新融资时间&金额
+            priority: 高
+            avail: S
+            primary:
+              - cninfo-api:p_financinghistory
+              - qcc:get_financing_records
+            backup:
+              - 36kr
+            rule: 日期+轮次+金额+币种；无披露写「无公开披露」
             channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 最新融资时间&金额
+          - id: C1-G4-F03
+            name: 融资用途
             priority: 高
+            avail: W
+            primary:
+              - 36kr
+              - jiemian
+            backup:
+              - cninfo
+            rule: 融资新闻/公告披露的资金用途；上市公司取募投项目
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 融资用途
-            priority: 高
-            channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-          - name: 营收模式
-            priority: 高
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 核心收入来源
-            priority: 高
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 营收结构
-            priority: 高
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 重大战略合作
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 上下游生态布局
-            priority: 中
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+          - id: C1-G4-F04
+            name: 营收模式与核心收入来源
+            priority: 高
+            aliases:
+              - 营收模式
+              - 核心收入来源
+            avail: W
+            primary:
+              - cninfo
+              - company-site:产品/定价
+            backup:
+              - eastmoney-research
+            rule: 订阅/项目制/按量计费等 + 第一大收入来源
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 经营风险
-            priority: 中
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+          - id: C1-G4-F05
+            name: 营收结构（分业务占比）
+            priority: 高
+            aliases:
+              - 营收结构
+              - 各业务营收占比
+              - 主要盈利板块
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+              - eastmoney-research
+            backup: []
+            rule: 仅上市主体：最近一期年报分产品/分行业收入与占比（年份、币种、单位）
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-          - name: 负面舆情
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+          - id: C1-G4-F06
+            name: 上下游与生态合作方
             priority: 中
+            aliases:
+              - 上下游生态布局
+              - 合作生态
+              - 生态合作布局
+              - 上下游核心合作方
+            avail: W
+            primary:
+              - company-site:合作伙伴
+              - cninfo-api:p_invests
+            backup:
+              - jiemian
+            rule: 上游（云/模型/运营商）、下游渠道、生态伙伴分列；对外投资另写家数
             channels:
+              - {id: company-site, name: 企业官网, url: null}
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-          - name: 合规情况
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C1-G4-F07
+            name: 经营风险
             priority: 中
+            avail: S
+            primary:
+              - qcc:get_company_risk_scan
+              - cninfo-api
+            backup:
+              - jiemian
+            rule: 诉讼/被执行/失信/经营异常的数量与金额（取 total）+ 时点
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C1-G4-F08
+            name: 负面舆情
+            priority: 中
+            avail: S
+            primary:
+              - qcc:get_news_sentiment
+            backup:
+              - jiemian
+              - maimai
+            rule: 仅负面：近 12 个月事件+日期+来源；中性新闻不入此字段，无则写「近 12 个月未见」
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C1-G4-F09
+            name: 合规情况
+            priority: 中
+            avail: S
+            primary:
+              - qcc:get_administrative_penalty
+              - cninfo-api
+            backup:
+              - creditchina
+            rule: 行政处罚/监管措施数量与金额；无则写「未见处罚记录（查询日期）」
+            channels:
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: creditchina, name: 信用中国, url: 'https://www.creditchina.gov.cn/'}
   - name: 组织与人才结构类
     groups:
       - name: 组织架构概况
+        id: C2-G1
         fields:
-          - name: 组织模式（扁平化/多层级/事业部制）
+          - id: C2-G1-F01
+            name: 组织模式与管理层级
             priority: 高
+            aliases:
+              - 组织模式（扁平化/多层级/事业部制）
+              - 管理层级
+              - 层级文化
+              - 扁平化程度
+            avail: I
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - maimai
+              - cninfo
+            rule: 事业部制/职能制/矩阵 + 管理层级数；由岗位族与汇报对象推断，写明依据
             channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 管理层级
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+          - id: C2-G1-F02
+            name: 决策架构
             priority: 中
+            avail: I
+            primary:
+              - qcc
+              - cninfo
+            backup:
+              - company-site
+            rule: 董事会/经营管理层构成；上市取年报公司治理章节
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 决策架构
+          - id: C2-G1-F03
+            name: 汇报线
             priority: 中
+            avail: M
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - maimai
+            rule: 取 JD「汇报对象」字段抽样；口碑类置信 ≤2
             channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C2-G1-F04
+            name: 近期组织调整与架构变革
+            priority: 高
+            aliases:
+              - 近期组织调整
+              - 架构变革
+              - 部门拆分/合并动态
+            avail: W
+            primary:
+              - jiemian
+              - cninfo-api:p_changes
+            backup:
+              - maimai
+              - qcc
+            rule: 事件型；近 12 个月高管变动/事业部拆并/工商董监高变更
+            channels:
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 汇报线
-            priority: 中
-            channels:
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 近期组织调整
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 架构变革
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 部门拆分/合并动态
-            priority: 高
-            channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
       - name: 部门与团队设置
+        id: C2-G2
         fields:
-          - name: 一级部门清单（研发、产品、市场、销售、职能等）
+          - id: C2-G2-F01
+            name: 一级部门清单与职能划分
             priority: 高
+            aliases:
+              - 一级部门清单（研发、产品、市场、销售、职能等）
+              - 职能划分
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - company-site
+            rule: 在招岗位按部门聚合得到的部门清单（写抓取日期与岗位数）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 核心事业部/研发中心划分
+          - id: C2-G2-F02
+            name: 核心事业部/研发中心划分
             priority: 高
+            avail: W
+            primary:
+              - company-site
+              - liepin
+            backup:
+              - cninfo
+            rule: 事业部/研发中心名称+所在城市
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: company-site, name: 企业官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 业务线团队配置
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+          - id: C2-G2-F03
+            name: 业务线团队配置
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup: []
+            rule: 各业务线在招岗位数与岗位族构成（快照日期）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 重点扩招/缩编部门
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+          - id: C2-G2-F04
+            name: 重点扩招/缩编部门
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - maimai
+            rule: 在招岗位数 Top 部门；缩编需两期快照差分或口碑佐证
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 新增业务团队
+          - id: C2-G2-F05
+            name: 新增业务团队
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - jiemian
+            rule: 新出现的岗位族/部门名（相对上期快照；首轮写「首轮快照，无对比」）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 异地分公司/研发中心的团队配置
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C2-G2-F06
+            name: 异地分公司/研发中心的团队配置
             priority: 中
+            avail: W
+            primary:
+              - liepin
+              - cninfo-api:p_branchs
+            backup:
+              - boss-zhipin
+            rule: 各城市在招岗位数与岗位族
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-          - name: 职能划分
-            priority: 中
-            channels:
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
       - name: 人才画像与配比
+        id: C2-G3
         fields:
-          - name: 全员岗位结构占比（研发/产品/运营/销售/职能）
+          - id: C2-G3-F01
+            name: 全员岗位结构占比（研发/产品/运营/销售/职能）
             priority: 高
+            avail: S
+            avail_nl: I
+            primary:
+              - cninfo-api:p_stock2107
+            backup:
+              - liepin
+            rule: 上市取年报员工构成；非上市用在招岗位族占比近似并标「招聘口径」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 人才层级分布（基层/资深/专家/管理岗）
+          - id: C2-G3-F02
+            name: 人才层级分布（基层/资深/专家/管理岗）
             priority: 高
+            avail: I
+            primary:
+              - liepin
+              - boss-zhipin
+            backup: []
+            rule: 由 JD 经验年限与职级词分布推断，标「招聘口径」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 研发人员占比
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+          - id: C2-G3-F03
+            name: 研发人员占比
             priority: 高
+            avail: S
+            avail_nl: I
+            primary:
+              - cninfo-api:p_stock2107
+            backup:
+              - liepin
+              - company-site
+            rule: 上市=技术人员/员工总数（年报）；非上市取官方自述或招聘口径
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 核心技术团队规模
+          - id: C2-G3-F04
+            name: 核心技术团队规模
             priority: 高
+            avail: I
+            primary:
+              - company-site
+              - cninfo
+            backup:
+              - liepin
+            rule: 官方自述研发人数或年报研发人员数，标时点
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 学历结构
-            priority: 中
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
-              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 工作年限分布
-            priority: 中
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
-              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 核心人才背景
-            priority: 中
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
-              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 校招/社招招聘侧重
-            priority: 中
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
-              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 目标院校/人群
+          - id: C2-G3-F05
+            name: 学历结构
             priority: 中
+            avail: S
+            avail_nl: I
+            primary:
+              - cninfo-api:p_stock2107
+            backup:
+              - liepin
+            rule: 上市取年报学历构成；非上市取 JD 学历要求分布并标「招聘口径」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C2-G3-F06
+            name: 工作年限分布
+            priority: 中
+            avail: I
+            primary:
+              - liepin
+              - boss-zhipin
+            backup: []
+            rule: JD 经验要求分布（1-3/3-5/5-10 年占比），标「招聘口径」
+            channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+          - id: C2-G3-F07
+            name: 核心人才背景
+            priority: 中
+            avail: W
+            primary:
+              - company-site:管理团队
+              - qcc
+            backup:
+              - maimai
+              - cninfo
+            rule: 核心高管教育与从业背景（前东家）
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+          - id: C2-G3-F08
+            name: 校招/社招招聘侧重
+            priority: 中
+            avail: W
+            primary:
+              - campus-site
+              - liepin
+            backup:
+              - nowcoder
+            rule: 校招是否常设 + 社招岗位占比
+            channels:
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
+          - id: C2-G3-F09
+            name: 目标院校/人群
+            priority: 中
+            avail: W
+            primary:
+              - campus-site
+            backup:
+              - yingjiesheng
+              - nowcoder
+            rule: 宣讲院校/专业要求/目标人群
+            channels:
+              - {id: campus-site, name: 企业校招官网, url: null}
               - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
               - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
       - name: 人员流动情况
+        id: C2-G4
         fields:
-          - name: 整体离职率
+          - id: C2-G4-F01
+            name: 离职率（整体/核心岗位）
             priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 核心岗位离职率
-            priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 核心人才流向
+            aliases:
+              - 整体离职率
+              - 核心岗位离职率
+            avail: X
+            primary: []
+            backup: []
+            rule: 无公开来源；用「人员扩张/收缩节奏」的净变化间接反映
+            channels: []
+          - id: C2-G4-F02
+            name: 核心人才流向
             priority: 高
+            avail: M
+            primary:
+              - maimai
+            backup:
+              - jiemian
+            rule: 高管/核心骨干离职去向（公开报道或脉脉职业轨迹），置信 ≤2
             channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 挖角/人才引入方向
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C2-G4-F03
+            name: 挖角/人才引入方向
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - liepin
+            backup:
+              - jiemian
+            rule: 新任高管前东家；JD 指定背景偏好
             channels:
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 人员扩张/收缩节奏
+          - id: C2-G4-F04
+            name: 人员扩张/收缩节奏
             priority: 中
+            avail: S
+            avail_nl: W
+            primary:
+              - cninfo-api:p_stock2107
+              - qcc:get_annual_reports
+            backup:
+              - liepin
+            rule: 员工数时间序列（上市=年报；非上市=工商年报参保人数）+ 当前在招岗位总量
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 年度招聘计划
+          - id: C2-G4-F05
+            name: 年度招聘计划
             priority: 中
+            avail: W
+            primary:
+              - campus-site
+              - liepin
+            backup:
+              - nowcoder
+            rule: 校招批次/名额 + 社招在招岗位数（快照日期）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
   - name: 商业模式与核心竞争力类
     groups:
       - name: 商业盈利模式
+        id: C3-G1
         fields:
-          - name: 收费模式
+          - id: C3-G1-F01
+            name: 收费模式
             priority: 高
+            avail: W
+            primary:
+              - company-site:定价/产品
+            backup:
+              - ccgp
+              - eastmoney-research
+            rule: 订阅/按量/项目制/License；官网无定价页写「未公开定价，需销售询价」
             channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 产品/服务定价体系
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+          - id: C3-G1-F02
+            name: 产品/服务定价体系
             priority: 高
+            avail: W
+            primary:
+              - company-site:定价
+            backup:
+              - ccgp
+            rule: 公开套餐价或中标单价区间（标来源与日期）；未公开如实写
             channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 主要盈利板块
-            priority: 高
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
+          - id: C3-G1-F03
+            name: 盈利增长逻辑
+            priority: 中
+            avail: I
+            primary:
+              - eastmoney-research
+              - cninfo
+            backup:
+              - jiemian
+            rule: 推断；依据营收结构与战略规划，写明依据字段
             channels:
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 各业务营收占比
-            priority: 高
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C3-G1-F04
+            name: 核心增长驱动因素
+            priority: 中
+            avail: I
+            primary:
+              - eastmoney-research
+              - cninfo
+            backup:
+              - jiemian
+            rule: 推断；管理层/研报明确提到的增长点优先
             channels:
+              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 盈利增长逻辑
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C3-G1-F05
+            name: 客户生命周期价值
             priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 核心增长驱动因素
+            avail: X
+            primary: []
+            backup: []
+            rule: 公司不披露
+            channels: []
+          - id: C3-G1-F06
+            name: 获客成本
             priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 客户生命周期价值
+            avail: X
+            primary: []
+            backup: []
+            rule: 公司不披露；上市可用销售费用率间接描述（写入营收相关字段，不填此项）
+            channels: []
+          - id: C3-G1-F07
+            name: 复购率
             priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 获客成本
-            priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 复购率
-            priority: 中
-            channels:
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+            avail: X
+            primary: []
+            backup: []
+            rule: 公司不披露；如年报/招股书披露续费率则填并标口径
+            channels: []
       - name: 核心壁垒
+        id: C3-G2
         fields:
-          - name: 技术壁垒
-            priority: 高
+          - id: C3-G2-F01
+            name: 数据资源与应用能力
+            priority: 中
+            aliases:
+              - 数据资源
+              - 数据应用能力
+            avail: I
+            primary:
+              - company-site:产品/技术
+            backup:
+              - cninfo-api
+              - jiemian
+            rule: 官方自述的数据规模/行业语料/模型能力，标「自述」
             channels:
+              - {id: company-site, name: 企业官网, url: null}
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 核心专利
-            priority: 高
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 技术护城河
-            priority: 高
-            channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: cnipa, name: 国家知识产权局, url: 'https://www.cnipa.gov.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 数据壁垒
-            priority: 中
-            channels:
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 数据资源
+          - id: C3-G2-F02
+            name: 销售渠道
             priority: 中
+            avail: W
+            primary:
+              - company-site:合作伙伴/渠道
+            backup:
+              - liepin
+              - ccgp
+            rule: 直销/渠道/代理/云市场；销售岗城市分布可作佐证
             channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 数据应用能力
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 资质壁垒
-            priority: 中
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 行业准入
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
+          - id: C3-G2-F03
+            name: 行业话语权
             priority: 中
+            avail: W
+            primary:
+              - std-samr
+              - company-site:新闻
+            backup:
+              - jiemian
+            rule: 参与制定的国标/行标/团标数量与名称、行业协会任职
             channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
+              - {id: std-samr, name: 全国标准信息公共服务平台, url: 'https://std.samr.gov.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 合规资质
-            priority: 中
-            channels:
-              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
-              - {id: tianyancha, name: 天眼查, url: 'https://www.tianyancha.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 渠道壁垒
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 销售渠道
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 合作生态
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 品牌壁垒
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 市场口碑
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 行业话语权
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
+        analysis:
+          - {name: 技术壁垒与护城河, replaces: [技术壁垒, 技术护城河], basis: 知识产权与专利、技术路线与研发方向、研发投入、行业话语权}
+          - {name: 数据壁垒, replaces: [数据壁垒], basis: 数据资源与应用能力、产品用户规模}
+          - {name: 渠道壁垒, replaces: [渠道壁垒], basis: 销售渠道、上下游与生态合作方、分支机构分布}
+          - {name: 品牌壁垒与市场口碑, replaces: [品牌壁垒, 市场口碑], basis: 行业奖项、负面舆情、客户案例、口碑平台抽样}
       - name: 运营与获客模式
+        id: C3-G3
         fields:
-          - name: 核心客户获取渠道
+          - id: C3-G3-F01
+            name: 核心客户获取渠道
             priority: 中
+            avail: W
+            primary:
+              - ccgp
+              - company-site:客户案例
+            backup:
+              - cninfo-api:p_com_tendering
+            rule: 招投标/直销/渠道/生态导流的占比线索；写中标记录数与采购方类型
             channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 获客策略
-            priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 用户运营策略
-            priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-          - name: 客户留存体系
-            priority: 中
-            channels:
-              - {id: 36kr, name: 36氪, url: 'https://36kr.com/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-          - name: 生态合作布局
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 上下游核心合作方
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C3-G3-F02
+            name: 获客策略
             priority: 中
+            avail: I
+            primary:
+              - company-site:活动/新闻
+              - liepin
+            backup:
+              - sogou-weixin
+            rule: 推断；市场活动、内容营销、行业会议、销售岗 JD
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 政企合作
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+          - id: C3-G3-F03
+            name: 用户运营策略
             priority: 中
+            avail: I
+            primary:
+              - company-site:客户成功/社区
+            backup:
+              - liepin
+              - sogou-weixin
+            rule: 推断；客户成功/社区/培训认证等公开举措
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 行业资源储备情况
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+          - id: C3-G3-F04
+            name: 客户留存体系
             priority: 中
+            avail: I
+            primary:
+              - company-site:客户成功
+            backup:
+              - liepin
+            rule: 推断；客户成功岗设置、续约相关公开表述
             channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: tmtpost, name: 钛媒体, url: 'https://www.tmtpost.com/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C3-G3-F05
+            name: 政企合作
+            priority: 中
+            avail: W
+            primary:
+              - ccgp
+              - cninfo-api:p_com_tendering
+            backup:
+              - jiemian
+            rule: 政府/国企/金融机构采购方家数、省份分布、示例项目
+            channels:
+              - {id: ccgp, name: 中国政府采购网, url: 'https://www.ccgp.gov.cn/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C3-G3-F06
+            name: 行业资源储备情况
+            priority: 中
+            avail: I
+            primary:
+              - company-site
+              - jiemian
+            backup:
+              - std-samr
+            rule: 推断；行业协会、标杆客户、牌照/资质带来的资源
+            channels:
+              - {id: company-site, name: 企业官网, url: null}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+              - {id: std-samr, name: 全国标准信息公共服务平台, url: 'https://std.samr.gov.cn/'}
       - name: 资源布局
+        id: C3-G4
         fields:
-          - name: 技术研发投入
+          - id: C3-G4-F01
+            name: 研发投入与费用占比
             priority: 中
+            aliases:
+              - 技术研发投入
+              - 研发费用占比
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+              - eastmoney-research
+            backup: []
+            rule: 仅上市主体：最近年报研发费用金额与占营收比（年份/币种）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
               - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 研发费用占比
+          - id: C3-G4-F02
+            name: 产研团队规划
             priority: 中
+            avail: I
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - jiemian
+            rule: 产研在招岗位数与方向（快照日期）
+            channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
+          - id: C3-G4-F03
+            name: 技术人才储备
+            priority: 中
+            avail: I
+            primary:
+              - liepin
+              - cninfo-api
+            backup:
+              - company-site
+            rule: 研发在招岗位技术栈分布 + 发明人数量
+            channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: company-site, name: 企业官网, url: null}
+          - id: C3-G4-F04
+            name: 供应链与核心供应商
+            priority: 中
+            aliases:
+              - 供应链布局
+              - 核心供应商资源
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-              - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
-          - name: 产研团队规划
+          - id: C3-G4-F05
+            name: 海外布局与国际化战略
             priority: 中
+            aliases:
+              - 海外市场布局
+              - 国际化战略
+            avail: W
+            primary:
+              - company-site
+              - cninfo-api:p_branchs
+            backup:
+              - jiemian
+            rule: 海外主体/办公室/语言版本/海外客户；无则写「未见海外布局」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 技术人才储备
-            priority: 中
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 供应链布局
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 核心供应商资源
-            priority: 中
-            channels:
-              - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: iresearch, name: 艾瑞咨询, url: 'https://www.iresearch.com.cn/'}
-              - {id: analysys, name: 易观分析, url: 'https://www.analysys.cn/'}
-          - name: 海外市场布局
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 国际化战略
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: company-site, name: 企业官网, url: null}
   - name: 薪酬激励体系类
     groups:
       - name: 固定薪酬
+        id: C4-G1
         fields:
-          - name: 整体薪酬分位（行业P25/P50/P75）
+          - id: C4-G1-F01
+            name: 整体薪酬分位（行业P25/P50/P75）
             priority: 高
+            avail: I
+            primary:
+              - jobui
+              - kanzhun
+            backup:
+              - liepin
+            rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 分岗位/分城市/分职级薪资区间
-            priority: 高
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C4-G1-F02
+            name: 分岗位/分城市/分职级薪资区间
+            priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - jobui
+            rule: JD 薪资区间按岗位族×城市汇总（税前月薪 K × 月数，快照日期，样本数）
+            channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 职级体系
+          - id: C4-G1-F03
+            name: 职级体系
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup:
+              - liepin
+            rule: 职级序列命名（P/T/M）；口碑类置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 职级对应薪资带宽
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C4-G1-F04
+            name: 职级对应薪资带宽
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2，标样本数
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 应届生/社招起薪标准
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G1-F05
+            name: 应届生/社招起薪标准
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - nowcoder
+            backup:
+              - boss-zhipin
+            rule: 应届岗/1-3 年岗 JD 薪资下限区间
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+          - id: C4-G1-F06
+            name: 校招薪资包
+            priority: 高
+            avail: W
+            primary:
+              - nowcoder
+              - campus-site
+            backup:
+              - yingjiesheng
+            rule: offer 帖/校招页披露的薪资包，标届别
+            channels:
+              - {id: nowcoder, name: 牛客网, url: 'https://www.nowcoder.com/'}
               - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 校招薪资包
-            priority: 高
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: campus-site, name: 企业校招官网, url: null}
-          - name: 调薪规则
+              - {id: yingjiesheng, name: 应届生求职网, url: 'https://www.yingjiesheng.com/'}
+          - id: C4-G1-F07
+            name: 调薪规则（周期/幅度）
             priority: 中
+            aliases:
+              - 调薪规则
+              - 调薪周期
+              - 调薪幅度
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 调薪周期
-            priority: 中
-            channels:
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 调薪幅度
-            priority: 中
-            channels:
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
       - name: 浮动薪酬与补贴
+        id: C4-G2
         fields:
-          - name: 绩效规则
+          - id: C4-G2-F01
+            name: 绩效规则
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 绩效奖金比例/发放周期
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G2-F02
+            name: 绩效奖金比例/发放周期
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup:
+              - liepin
+            rule: JD 写明的绩效占比优先；口碑置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 年终奖规则
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C4-G2-F03
+            name: 年终奖规则（系数/时间/保底封顶）
             priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 发放系数
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 发放时间
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 保底/封顶规则
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 项目奖金
-            priority: 中
+            aliases:
+              - 年终奖规则
+              - 发放系数
+              - 发放时间
+              - 保底/封顶规则
+            avail: M
+            primary:
+              - liepin
+              - maimai
+            backup:
+              - kanzhun
+            rule: JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 专项激励奖金规则
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G2-F04
+            name: 项目奖金
             priority: 中
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup:
+              - liepin
+            rule: 口碑类，置信 ≤2
+            channels:
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C4-G2-F05
+            name: 专项激励奖金规则
+            priority: 中
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
+            channels:
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G2-F06
+            name: 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）
+            priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - jobui
+            rule: JD 福利标签出现的补贴项与频次（快照日期）
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）
-            priority: 高
-            channels:
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 加班工资
+          - id: C4-G2-F07
+            name: 加班工资与计算规则
             priority: 中
+            aliases:
+              - 加班工资
+              - 加班费计算规则
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 加班费计算规则
-            priority: 中
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
       - name: 社保公积金
+        id: C4-G3
         fields:
-          - name: 社保缴纳基数
+          - id: C4-G3-F01
+            name: 社保缴纳基数
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类（全额/最低基数），置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 社保缴纳比例
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G3-F02
+            name: 社保缴纳比例
             priority: 高
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 是否全额缴纳
+            avail: X
+            primary: []
+            backup: []
+            rule: 按属地法定比例执行，无公司特定公开信息
+            channels: []
+          - id: C4-G3-F03
+            name: 是否全额缴纳
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup:
+              - liepin
+            rule: JD「全额五险一金」表述（置信 3）或口碑（≤2）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 公积金缴纳基数
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C4-G3-F04
+            name: 公积金缴纳基数
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 公积金缴纳比例
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G3-F05
+            name: 公积金缴纳比例
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - maimai
+            rule: JD 明示比例（如 12%）；未明示再看口碑
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 是否封顶
+          - id: C4-G3-F06
+            name: 是否封顶
             priority: 高
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 是否有补充公积金
+            avail: X
+            primary: []
+            backup: []
+            rule: 属个人合同/属地政策，无公开来源
+            channels: []
+          - id: C4-G3-F07
+            name: 是否有补充公积金
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签是否出现「补充公积金」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 补充商业保险
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C4-G3-F08
+            name: 补充商业保险与团体险
             priority: 中
+            aliases:
+              - 补充商业保险
+              - 团体险配置
+              - 保障范围
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - campus-site
+            rule: JD/校招页福利是否含补充医疗/商业保险及覆盖范围
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 团体险配置
-            priority: 中
-            channels:
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 保障范围
+              - {id: campus-site, name: 企业校招官网, url: null}
+          - id: C4-G3-F09
+            name: 其他法定福利执行情况
             priority: 中
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup:
+              - qcc
+            rule: 口碑 + 劳动争议/欠薪类风险记录
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 其他法定福利执行情况
-            priority: 中
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
       - name: 长期激励（期权/股权）
+        id: C4-G4
         fields:
-          - name: 期权/股权覆盖范围（全员/核心岗/管理层）
+          - id: C4-G4-F01
+            name: 期权/股权覆盖范围（全员/核心岗/管理层）
             priority: 高
+            avail: W
+            avail_nl: M
+            primary:
+              - cninfo
+            backup:
+              - maimai
+              - liepin
+            rule: 上市取股权激励计划公告的激励对象范围与人数；非上市看 JD「期权」标签与口碑
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 期权授予条件
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C4-G4-F02
+            name: 期权授予条件
             priority: 高
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：激励计划公告的授予/解锁业绩条件
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 授予额度
+          - id: C4-G4-F03
+            name: 授予额度
             priority: 高
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：授予总量与占总股本比例
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 授予周期
+          - id: C4-G4-F04
+            name: 授予周期
             priority: 高
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：历次激励计划年份
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 期权归属周期
+          - id: C4-G4-F05
+            name: 期权归属周期
             priority: 高
+            avail: W
+            avail_nl: M
+            primary:
+              - cninfo
+            backup:
+              - maimai
+            rule: 上市取公告的归属/解锁安排；非上市口碑置信 ≤2
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 行权规则
+          - id: C4-G4-F06
+            name: 行权规则
             priority: 高
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：行权/解锁比例安排
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 行权价格
+          - id: C4-G4-F07
+            name: 行权价格
             priority: 高
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：授予/行权价格（元/股）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 期权退出回购规则
+          - id: C4-G4-F08
+            name: 期权退出回购规则
             priority: 中
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+            backup: []
+            rule: 仅上市主体：回购注销条款
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 分红政策
+          - id: C4-G4-F09
+            name: 分红政策
             priority: 中
+            avail: W
+            avail_nl: X
+            primary:
+              - cninfo
+              - cninfo-api
+            backup: []
+            rule: 仅上市主体：最近年度分红方案（每 10 股派息、年份）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 其他长期激励形式（限制性股票、员工持股计划等）
+              - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+          - id: C4-G4-F10
+            name: 其他长期激励形式（限制性股票、员工持股计划等）
             priority: 中
+            avail: W
+            avail_nl: M
+            primary:
+              - cninfo
+            backup:
+              - maimai
+              - qcc
+            rule: 员工持股平台（工商股东中的有限合伙）/限制性股票/持股计划
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
-              - {id: sse, name: 上海证券交易所, url: 'https://www.sse.com.cn/'}
-              - {id: szse, name: 深圳证券交易所, url: 'https://www.szse.cn/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
   - name: 综合福利与职场政策类
     groups:
       - name: 基础假期福利
+        id: C5-G1
         fields:
-          - name: 法定年假+额外福利年假天数
+          - id: C5-G1-F01
+            name: 法定年假+额外福利年假天数
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 年假规则
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G1-F02
+            name: 年假规则
             priority: 高
+            avail: M
+            primary:
+              - maimai
+              - kanzhun
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 婚假
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G1-F03
+            name: 婚假
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 产假
+          - id: C5-G1-F04
+            name: 产假
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 同上
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 陪产假
+          - id: C5-G1-F05
+            name: 陪产假
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 同上
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 育儿假
+          - id: C5-G1-F06
+            name: 育儿假
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 同上
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 哺乳假
+          - id: C5-G1-F07
+            name: 哺乳假
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 同上
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 特色假期
+          - id: C5-G1-F08
+            name: 特色假期
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - campus-site
+            backup:
+              - kanzhun
+            rule: 公司特有假期（生日假/关爱假等）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 节假日放假安排
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G1-F09
+            name: 节假日放假安排
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 法定假期执行情况
+          - id: C5-G1-F10
+            name: 法定假期执行情况
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 带薪事假/病假规则
+          - id: C5-G1-F11
+            name: 带薪事假/病假规则
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 全勤奖规则
+          - id: C5-G1-F12
+            name: 全勤奖规则
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup:
+              - liepin
+            rule: JD 福利标签或口碑
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
       - name: 日常员工福利
+        id: C5-G2
         fields:
-          - name: 节日福利
+          - id: C5-G2-F01
+            name: 节日福利
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签（快照日期）
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 生日福利
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F02
+            name: 生日福利
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: 同上
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 结婚/生育福利
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F03
+            name: 结婚/生育福利
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 年度体检
+          - id: C5-G2-F04
+            name: 年度体检
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - campus-site
+            rule: JD 福利标签是否含体检
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 体检套餐标准
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
+          - id: C5-G2-F05
+            name: 体检套餐标准
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 家属体检福利
+          - id: C5-G2-F06
+            name: 家属体检福利
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 班车/食堂/宿舍
+          - id: C5-G2-F07
+            name: 班车/食堂/宿舍
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 下午茶
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F08
+            name: 下午茶
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 团建
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F09
+            name: 团建
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 旅游福利
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F10
+            name: 旅游福利
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 礼品福利
+              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G2-F11
+            name: 礼品福利
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 内购福利
+          - id: C5-G2-F12
+            name: 内购福利
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 员工优惠政策
+          - id: C5-G2-F13
+            name: 员工优惠政策
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 其他特色日常福利
+          - id: C5-G2-F14
+            name: 其他特色日常福利
             priority: 中
+            avail: W
+            primary:
+              - campus-site
+              - liepin
+            backup:
+              - kanzhun
+            rule: 以上未覆盖的福利项
             channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
       - name: 职场制度与文化
+        id: C5-G3
         fields:
-          - name: 考勤制度
+          - id: C5-G3-F01
+            name: 考勤制度
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类（打卡方式），置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C5-G3-F02
+            name: 上下班时间
+            priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 写明的工作时间
+            channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 上下班时间
-            priority: 高
-            channels:
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 是否弹性工作制
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G3-F03
+            name: 是否弹性工作制
             priority: 高
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - kanzhun
+            rule: JD 福利标签「弹性工作」出现频次
             channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 远程办公政策
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G3-F04
+            name: 远程/居家办公政策
             priority: 高
+            aliases:
+              - 远程办公政策
+              - 居家办公规则
+            avail: W
+            primary:
+              - liepin
+              - boss-zhipin
+            backup:
+              - maimai
+            rule: JD 是否标注可远程；无则写「未见远程岗位」
             channels:
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C5-G3-F05
+            name: 加班规则与强度（含大小周/996）
+            priority: 高
+            aliases:
+              - 加班规则
+              - 加班文化
+              - 是否大小周/996
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup:
+              - liepin
+            rule: JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）
+            channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 居家办公规则
-            priority: 高
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 加班规则
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 加班文化
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 是否大小周/996
-            priority: 高
-            channels:
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 企业文化
+          - id: C5-G3-F06
+            name: 企业文化
             priority: 中
+            avail: W
+            primary:
+              - company-site:关于我们/文化
+              - campus-site
+            backup: []
+            rule: 官方使命/愿景/价值观原文
             channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 职场氛围
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 管理风格
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: caixin, name: 财新网, url: 'https://www.caixin.com/'}
-              - {id: thepaper, name: 澎湃新闻, url: 'https://www.thepaper.cn/'}
-              - {id: yicai, name: 第一财经, url: 'https://www.yicai.com/'}
-              - {id: sina-finance, name: 新浪财经, url: 'https://finance.sina.com.cn/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 内部沟通机制
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 层级文化
+              - {id: campus-site, name: 企业校招官网, url: null}
+          - id: C5-G3-F07
+            name: 内部沟通机制
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 扁平化程度
-            priority: 中
-            channels:
-              - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: company-site, name: 企业官网, url: null}
+        analysis:
+          - {name: 职场氛围与管理风格, replaces: [职场氛围, 管理风格], basis: 加班规则与强度、组织模式与管理层级、口碑平台抽样（置信 ≤2）}
       - name: 发展与关怀福利
+        id: C5-G4
         fields:
-          - name: 培训体系
+          - id: C5-G4-F01
+            name: 培训体系
             priority: 中
+            avail: W
+            primary:
+              - campus-site
+              - company-site
+            backup:
+              - liepin
+            rule: 官方介绍的培训体系/企业大学
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
               - {id: company-site, name: 企业官网, url: null}
-          - name: 新员工培训
-            priority: 中
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 在职培训
+          - id: C5-G4-F02
+            name: 新员工培训
             priority: 中
+            avail: W
+            primary:
+              - campus-site
+            backup:
+              - kanzhun
+            rule: 校招页的新人培养计划
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 管理培训
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F03
+            name: 在职培训
             priority: 中
+            avail: W
+            primary:
+              - liepin
+              - campus-site
+            backup:
+              - kanzhun
+            rule: JD 福利标签「带薪培训/定期培训」
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: company-site, name: 企业官网, url: null}
-          - name: 学习补贴
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F04
+            name: 管理培训
             priority: 中
+            avail: M
+            primary:
+              - campus-site
+              - kanzhun
+            backup: []
+            rule: 管培生项目/管理者培养计划
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 考证福利
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F05
+            name: 学习补贴
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup:
+              - liepin
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 学历提升补贴
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C5-G4-F06
+            name: 考证福利
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup:
+              - liepin
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 内部晋升机制
+              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+          - id: C5-G4-F07
+            name: 学历提升补贴
+            priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
+            channels:
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
+          - id: C5-G4-F08
+            name: 内部晋升机制
             priority: 高
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup:
+              - campus-site
+            rule: 晋升周期/评审方式，口碑置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 轮岗机制
+              - {id: campus-site, name: 企业校招官网, url: null}
+          - id: C5-G4-F09
+            name: 轮岗机制
             priority: 高
+            avail: M
+            primary:
+              - campus-site
+              - kanzhun
+            backup: []
+            rule: 校招页或口碑
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 职业发展通道
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F10
+            name: 职业发展通道
             priority: 高
+            avail: W
+            primary:
+              - campus-site
+              - liepin
+            backup:
+              - kanzhun
+            rule: 双通道（管理/专业）等官方表述
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-          - name: 员工关怀
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F11
+            name: 员工关怀
             priority: 中
+            avail: W
+            primary:
+              - campus-site
+              - liepin
+            backup:
+              - kanzhun
+            rule: 官方/JD 列出的关怀项
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
+              - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 心理健康支持
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F12
+            name: 心理健康与EAP
             priority: 中
+            aliases:
+              - 心理健康支持
+              - EAP服务
+            avail: M
+            primary:
+              - campus-site
+              - kanzhun
+            backup: []
+            rule: 是否有 EAP/心理咨询，未见则标 ➖
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: EAP服务
+              - {id: campus-site, name: 企业校招官网, url: null}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+          - id: C5-G4-F13
+            name: 亲子/养老相关福利
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 亲子/养老相关福利
+          - id: C5-G4-F14
+            name: 家庭关怀政策
             priority: 中
+            avail: M
+            primary:
+              - kanzhun
+              - maimai
+            backup: []
+            rule: 口碑类，置信 ≤2
             channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-          - name: 家庭关怀政策
-            priority: 中
-            channels:
-              - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
+              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}

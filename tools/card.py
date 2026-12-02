@@ -41,6 +41,62 @@ INTEL = os.path.join(HERE, "intel.py")
 SRC_HEADER = "| 标识 | 情报ID | 信源（信源表 id） | 标题/摘录 | 具体页面 URL（含查询词） | 访问日期 |"
 SRC_SEP = "| --- | --- | --- | --- | --- | --- |"
 INTEL_OK = ("已入库", "已引用")          # 只有复核通过的情报才能当卡片依据
+LOW = "🔸低置信｜"                       # 置信 1~2 的值的醒目前缀（口碑/匿名来源）
+ENTITY_SRC = ("qcc", "cninfo-api", "cnipa", "creditchina", "tianyancha")   # 按法人主体取数的信源
+
+
+def company_meta(short):
+    """友商清单里该简称的记录（没有返回 {}）。"""
+    try:
+        import yaml
+        with open(os.path.join(CONFIG, "友商清单.yaml"), encoding="utf-8") as fh:
+            for c in (yaml.safe_load(fh) or {}).get("companies") or []:
+                if c.get("short") == short:
+                    return c
+    except Exception:
+        pass
+    return {}
+
+
+def field_specs():
+    """{字段ID: 字段表记录}（avail / avail_nl / primary / backup / rule）。"""
+    import yaml
+    with open(os.path.join(CONFIG, "竞对信息采集字段.yaml"), encoding="utf-8") as fh:
+        d = yaml.safe_load(fh) or {}
+    return {f["id"]: f for c in d.get("categories") or [] for g in c.get("groups") or [] for f in g.get("fields") or []}
+
+
+def avail_of(spec, listed):
+    return spec.get("avail") if listed else spec.get("avail_nl", spec.get("avail"))
+
+
+def entity_line(meta):
+    if not meta:
+        return "未在友商清单登记主体口径"
+    parts = [meta.get("entity_note") or ("法人主体=" + (meta.get("full") or ""))]
+    if meta.get("group_listing"):
+        parts.append(meta["group_listing"])
+    if meta.get("scope_tag"):
+        parts.append("来自工商/知产/风险类信源的值标〔%s〕" % meta["scope_tag"])
+    return "；".join(parts)
+
+
+def preset_na(text, listed, today_):
+    """把可得性为 X（公开不可得）的待采字段预置为 ➖ 不适用，写明原因。返回 (新文本, 预置数)。"""
+    specs, n = field_specs(), 0
+    def fix(m):
+        nonlocal n
+        sp = specs.get(m.group(1))
+        if not sp or avail_of(sp, listed) != "X" or "⬜ 待采" not in m.group(2):
+            return m.group(0)
+        why = "公开不可得：" + (sp.get("rule") or "无公开来源")
+        if sp.get("avail") != "X":
+            why = "公开不可得（非上市主体）：" + (sp.get("rule") or "")
+        row = f"| {why} | | | ➖ 不适用 | {today_} |"
+        body = re.sub(r"(\| --- \|[^\n]*\n)\|[^\n]*", lambda _: _.group(1) + row, m.group(2), count=1)
+        n += 1
+        return f"<!-- field:{m.group(1)} -->{body}<!-- /field -->"
+    return FIELD_RE.sub(fix, text), n
 
 
 def prompt_of(name):
@@ -261,7 +317,10 @@ def sync(text, init=False):
     hi = [f for f in tot_all if f["prio"] == "高"]
     hi_done = sum(1 for f in hi if filled(f))
     ver = sum(1 for f in tot_all if f["status"].startswith("✅"))
-    extra = f"（高优先 {hi_done}/{len(hi)} = {hi_done / len(hi) * 100:.1f}%；已验证 {ver}）" if hi else ""
+    na = len(fs) - len(tot_all)
+    low = sum(1 for f in tot_all if f["value"].startswith(LOW))
+    extra = (f"（高优先 {hi_done}/{len(hi)} = {hi_done / len(hi) * 100:.1f}%；已验证 {ver}；低置信 {low}；"
+             f"全量 {len(fs)}，不适用 {na}）") if hi else ""
     text = auto_set(text, "done:ALL", cnt(fs) + extra)
     rows = ["| 维度 | 一句话小结 | 完成度 | 最近核验 |", "| --- | --- | --- | --- |"]
     for m in re.finditer(r"## (.)\s+(.*?)\n\n完成度 <!--auto:done:(C\d+)-->", text):
@@ -319,8 +378,16 @@ def cmd_init(a):
     title, swapped = resolved_name(a.company)
     # 文件名与卡片 ID 仍用简称（稳定、好找）；抬头 company 用调研查到的全称
     cid = f"CARD-{a.company}-{d.replace('-', '')}"
-    for k, v in {"card_id": cid, "company": title, "created": d, "updated": d}.items():
+    meta = company_meta(a.company)
+    if meta.get("full"):
+        title = meta["full"]
+    listed = bool(meta.get("listed"))
+    for k, v in {"card_id": cid, "company": title, "created": d, "updated": d,
+                 "entity": meta.get("full") or title, "listed": "是" if listed else "否",
+                 "scope_tag": meta.get("scope_tag") or "", "entity_line": entity_line(meta)}.items():
         t = t.replace("{{" + k + "}}", v)
+    t, n_na = preset_na(t, listed, d)
+    print(f"预置 ➖ 不适用 {n_na} 个（公开不可得，不计入应采分母）")
     if swapped:
         print(f"抬头使用调研解析的主体：{title}（简称 {a.company}）")
     t = fm_set(t, "created_seal", seal_of(d, cid))
@@ -360,6 +427,16 @@ def cmd_set(a):
         sys.exit("已验证必须有来源引用")
     if conf and not re.fullmatch(r"[1-5]", conf):
         sys.exit("conf 须为 1-5")
+    if st.startswith("➖") and not (v or "").strip():
+        sys.exit("不适用必须写明原因（--value「公开不可得：…」/「对本主体不适用：…」/「已查无此项：…」）")
+    if a.value is not None and not st.startswith("➖"):
+        core = v[len(LOW):] if v.startswith(LOW) else v
+        tag = fm_get(t, "scope_tag")
+        if tag and f"〔{tag}〕" not in core:
+            ids = {c[2] for c in src_rows(t) if len(c) >= 6 and c[0].strip("[]") in re.findall(r"S\d+", src)}
+            if ids & set(ENTITY_SRC):
+                core = core + f"〔{tag}〕"
+        v = (LOW + core) if conf in ("1", "2") else core
     row = f"| {v or '{{值}}'} | {src} | {conf} | {st} | {today()} |"
     body = re.sub(r"(\| --- \|[^\n]*\n)\|[^\n]*", lambda _: _.group(1) + row, body, count=1)
     if f["value"] and a.value is not None and v != f["value"]:
@@ -440,6 +517,29 @@ def cmd_candidates(a):
         print("  该字段暂无已入库情报；先采集，再用 intel.py review --status 已入库 复核")
 
 
+def cmd_gaps(a):
+    """列未闭环的字段（⬜ 待采）：按可得性分组，带主/备信源与口径——建卡首轮全量（T0）的工作清单。"""
+    t = load(a.card)
+    specs = field_specs()
+    listed = fm_get(t, "listed") == "是"
+    fs = fields(t)
+    todo = [f for f in fs if f["status"].startswith("⬜") or not f["status"]]
+    want = set((a.avail or "").upper().replace(",", "")) or set("SWMIX")
+    order = "SWMIX"
+    label = {"S": "API 结构化直取", "W": "公开网页可抽取", "M": "需登录态/口碑抽样", "I": "多源推断", "X": "公开不可得"}
+    print(f"待采 {len(todo)} / 全量 {len(fs)}（{'上市' if listed else '非上市'}口径）")
+    for av in order:
+        rows = [f for f in todo if avail_of(specs.get(f["id"], {}), listed) == av and av in want]
+        if not rows:
+            continue
+        print(f"\n== {av} {label[av]}：{len(rows)} 个 ==")
+        for f in rows:
+            sp = specs.get(f["id"], {})
+            print(f"  {f['id']} {f['name']} [{f['prio']}] ｜ 主 {'、'.join(sp.get('primary') or []) or '—'}"
+                  f" ｜ 备 {'、'.join(sp.get('backup') or []) or '—'} ｜ {sp.get('rule') or ''}")
+    sys.exit(1 if (a.strict and todo) else 0)
+
+
 def cmd_sync(a):
     t = load(a.card)
     save(a.card, sync(t))
@@ -513,10 +613,24 @@ def cmd_check(a):
                 err.append(f"{f['id']} 引用的 [{s}] 未登记")
         if f["status"].startswith("🟨") and not f["value"]:
             err.append(f"{f['id']} 状态为已采但值为空")
-    tmpl = {f["id"] for f in fields(load(TEMPLATE))}
-    miss = tmpl - {f["id"] for f in fs}
-    if miss:
-        warn.append(f"缺 {len(miss)} 个模板字段，可执行 upgrade")
+        if f["status"].startswith("➖") and not f["value"]:
+            err.append(f"{f['id']} 标了不适用但没写原因")
+        if filled(f) and f["conf"] in ("1", "2") and not f["value"].startswith(LOW):
+            err.append(f"{f['id']} 置信 {f['conf']} 的值缺「{LOW}」前缀（用 card.py set 重写）")
+        if filled(f) and not f["conf"]:
+            err.append(f"{f['id']} 已采但缺置信度")
+    tf = {f["id"]: f["name"] for f in fields(load(TEMPLATE))}
+    cf = {f["id"]: f["name"] for f in fs}
+    if tf != cf:
+        err.append(f"卡片字段与模板不一致（模板 {len(tf)} / 卡片 {len(cf)}，差异 "
+                   f"{len(set(tf.items()) ^ set(cf.items()))} 处）：字段表改过后须迁移卡片")
+    if fm_get(t, "scope_tag"):
+        tag = fm_get(t, "scope_tag")
+        reg_src = {c[0].strip("[]"): c[2] for c in src_rows(t) if len(c) >= 6}
+        for f in fs:
+            if filled(f) and f"〔{tag}〕" not in f["value"] and \
+                    any(reg_src.get(s_) in ENTITY_SRC for s_ in re.findall(r"S\d+", f["src"])):
+                err.append(f"{f['id']} 来自法人主体信源但缺〔{tag}〕标注")
     fids = {f["id"] for f in fs}
     for (kind, sid), sm in sums.items():
         if sm["ph"]:
@@ -644,6 +758,9 @@ def main():
     x.set_defaults(fn=cmd_candidates)
     for n, fn in (("sync", cmd_sync), ("check", cmd_check), ("upgrade", cmd_upgrade)):
         x = s.add_parser(n); x.add_argument("card"); x.set_defaults(fn=fn)
+    x = s.add_parser("gaps", help="列待采字段及其主/备信源（T0 工作清单）"); x.add_argument("card")
+    x.add_argument("--avail", help="只看某些可得性，如 SW"); x.add_argument("--strict", action="store_true",
+                   help="仍有待采字段时退出码 1（T0 验收用）"); x.set_defaults(fn=cmd_gaps)
     x = s.add_parser("stale"); x.add_argument("card"); x.add_argument("--brief", action="store_true"); x.set_defaults(fn=cmd_stale)
     x = s.add_parser("seal"); x.add_argument("card"); x.add_argument("keys", nargs="+"); x.add_argument("--text"); x.set_defaults(fn=cmd_seal)
     a = p.parse_args()

@@ -35,7 +35,7 @@ tiers:
       - {category: 商业模式与核心竞争力类, group: 核心壁垒}
       - {category: 商业模式与核心竞争力类, group: 运营与获客模式}
       - {category: 商业模式与核心竞争力类, group: 资源布局}
-    sources: [company-site, campus-site, iresearch, analysys, eastmoney-research, 36kr, cninfo, sse, szse]
+    sources: [company-site, campus-site, iresearch, analysys, eastmoney-research, 36kr, cninfo]
     method: 官网/校招站做页面指纹变化检测，变了才入库；研报/研究机构按月扫描
     note: 上市友商额外取公告原文（营收结构、研发投入）；巨潮上市轨走按需，不自动
 
@@ -67,7 +67,7 @@ tiers:
       - {category: 综合福利与职场政策类, group: 日常员工福利}
       - {category: 综合福利与职场政策类, group: 职场制度与文化}
       - {category: 综合福利与职场政策类, group: 发展与关怀福利}
-    sources: [boss-zhipin, liepin, maimai, jobui, nowcoder, cninfo, sse, szse]
+    sources: [boss-zhipin, liepin, maimai, jobui, nowcoder, cninfo]
     method: JD 抽样 + 点评交叉验证；上市友商股权激励以公告为准（置信 5）
     login_required: [boss-zhipin, maimai]
     confidence_cap: 3
