@@ -27,6 +27,10 @@ BLOCK_TITLE = ("安全验证", "人机验证", "访问验证", "验证码", "Acc
 BLOCK_URL = ("captcha", "verify", "antispider", "/punish", "security-check", "/waf", "slider", "nocaptcha")
 BLOCK_BODY = ("请完成安全验证", "请完成验证", "滑动验证", "访问过于频繁", "操作过于频繁", "异常访问", "请输入图中", "拖动滑块")
 LOGIN_BODY = ("登录后查看", "请先登录", "扫码登录后", "登录后才能查看", "登录查看更多")
+QUOTA_BODY = ("免费浏览额度已用完", "今日查看次数已达上限", "浏览次数已用完", "查看次数已用完")
+LOGIN_TITLE = ("登录 - ", "用户登录", "登录/注册 - ", "Sign in", "Log in")
+LOGIN_URL = ("/login", "/signin", "passport.", "/account/login")
+PAY_URL = ("/pay/", "/vip/buy", "/member/buy")
 COOLDOWN = 20 * 60          # 命中风控后该站点冷却 20 分钟（不是封一整天）；冷却后放行一次探测
 
 
@@ -120,7 +124,15 @@ def main():
     elif len(text) < 400 and any(k in text for k in BLOCK_BODY):
         reason = "短正文含拦截提示"
     blocked = bool(reason)
-    login = (not blocked) and len(text) < 600 and any(k in text for k in LOGIN_BODY)
+    req = a.url.lower()
+    # 站点的免费额度用完 / 被导向付费页：当天不再访问该站点（不是风控，但继续请求没有意义，也不该去碰付费墙）
+    quota = (not blocked) and (any(k in text for k in QUOTA_BODY)
+                               or (any(k in final_url for k in PAY_URL) and not any(k in req for k in PAY_URL)))
+    # 登录墙：被重定向到登录页（看标题/URL，不只看正文）
+    login = (not blocked) and (not quota) and (
+        (len(text) < 600 and any(k in text for k in LOGIN_BODY))
+        or any(title.startswith(k) or k in title[:12] for k in LOGIN_TITLE)
+        or (any(k in final_url for k in LOGIN_URL) and not any(k in req for k in LOGIN_URL)))
     print("[cdp] %s" % info.strip()[:300])
     print("[cdp] 正文 %d 字%s" % (len(text), "（已截断到 %d）" % a.max if len(text) > a.max else ""))
     print(text[:a.max])
@@ -134,6 +146,17 @@ def main():
             usage[day][site]["block_reason"] = reason
             json.dump(usage, open(usage_p, "w"), ensure_ascii=False, indent=1)
         print("\n[cdp] ⚠ 风控/验证（%s）：该站点冷却 %d 分钟，相关字段按「渠道未执行」处理；不要绕过" % (reason, COOLDOWN // 60),
+              file=sys.stderr)
+        sys.exit(3)
+    if quota:
+        tomorrow = time.mktime(time.strptime(day, "%Y-%m-%d")) + 86400
+        with open(os.path.join(STATE, "usage.lock"), "a+") as ul:
+            fcntl.flock(ul, fcntl.LOCK_EX)
+            usage = json.load(open(usage_p))
+            usage[day][site]["blocked_until"] = tomorrow
+            usage[day][site]["block_reason"] = "站点免费浏览额度已用完"
+            json.dump(usage, open(usage_p, "w"), ensure_ascii=False, indent=1)
+        print("\n[cdp] ⚠ 该站点今日免费浏览额度已用完（被导向付费页）：今天不再访问，相关字段写「渠道未执行：站点免费额度用完」",
               file=sys.stderr)
         sys.exit(3)
     if login:
