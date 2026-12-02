@@ -97,36 +97,42 @@ def cmd_report(a):
     shorts = a.company or [c["short"] for c in companies()]
     out, fail = [], False
     out.append("# T0 建卡首轮全量 · 验收报告（%s）\n" % C.today())
-    out.append("| 友商 | 轨 | 已采/应采 | 完成度 | 高优先 | 已验证 | 低置信 | 不适用 | 仍待采 | 验收 |")
-    out.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    out.append("| 友商 | 轨 | 已采/应采 | 完成度 | 高优先 | 已验证 | 低置信 | 查无/未执行 | 不适用(不计分母) | 仍待采 | 验收 |")
+    out.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     detail = []
     for short in shorts:
         path, t, listed, rows = stat(short)
-        due = [r for r in rows if not r[0]["status"].startswith("➖")]
+        due = [r for r in rows if not C.excluded(r[0])]
         done = [r for r in due if C.filled(r[0])]
-        todo = [r for r in due if not C.filled(r[0])]
+        todo = [r for r in due if r[0]["status"].startswith("⬜") or not r[0]["status"]]
+        missed = [r for r in due if r[0]["status"].startswith("➖")]
         hi = [r for r in due if r[0]["prio"] == "高"]
         hi_done = [r for r in hi if C.filled(r[0])]
         low = [r for r in done if r[0]["value"].startswith(C.LOW)]
         ver = [r for r in done if r[0]["status"].startswith("✅")]
-        na = [r for r in rows if r[0]["status"].startswith("➖")]
+        na = [r for r in rows if C.excluded(r[0])]
         ok = not todo
         fail = fail or not ok
-        out.append("| %s | %s | %d/%d | %.1f%% | %d/%d | %d | %d | %d | %d | %s |" % (
+        out.append("| %s | %s | %d/%d | %.1f%% | %d/%d | %d | %d | %d | %d | %d | %s |" % (
             short, "上市" if listed else "非上市", len(done), len(due), len(done) * 100.0 / max(1, len(due)),
-            len(hi_done), len(hi), len(ver), len(low), len(na), len(todo), "✅ 通过" if ok else "❌ 未通过"))
+            len(hi_done), len(hi), len(ver), len(low), len(missed), len(na), len(todo),
+            "✅ 通过" if ok else "❌ 未通过"))
         d = ["\n## %s\n" % short, "**按可得性**（已采/应采）：" + "；".join(
             "%s %s %d/%d" % (av, AVN[av], sum(1 for r in done if r[1] == av), sum(1 for r in due if r[1] == av))
             for av in AV if any(r[1] == av for r in due)), ""]
-        d.append("| 分组 | 已采/应采 | 不适用 | 待采 |")
-        d.append("| --- | --- | --- | --- |")
+        d.append("| 分组 | 已采/应采 | 查无/未执行 | 不适用 | 待采 |")
+        d.append("| --- | --- | --- | --- | --- |")
         for g in sorted({r[2] for r in rows}):
-            d.append("| %s | %d/%d | %d | %d |" % (
+            d.append("| %s | %d/%d | %d | %d | %d |" % (
                 g, sum(1 for r in done if r[2] == g), sum(1 for r in due if r[2] == g),
+                sum(1 for r in missed if r[2] == g),
                 sum(1 for r in na if r[2] == g), sum(1 for r in todo if r[2] == g)))
-        kinds = collections.Counter(r[0]["value"].split("：")[0].split("（")[0] for r in na)
-        d.append("\n**不适用原因**：" + "；".join("%s %d" % kv for kv in kinds.most_common()))
-        skipped = [r for r in na if r[0]["value"].startswith("渠道未执行")]
+        kinds = collections.Counter(r[0]["value"].split("：")[0].split("（")[0] for r in na + missed)
+        d.append("\n**➖ 原因分布**：" + "；".join("%s %d" % kv for kv in kinds.most_common()))
+        nf = [r for r in missed if r[0]["value"].startswith("已查无此项")]
+        if nf:
+            d.append("\n**已查无此项（仍计入应采）**：" + "、".join("%s %s" % (r[0]["id"], r[0]["name"]) for r in nf))
+        skipped = [r for r in missed if r[0]["value"].startswith("渠道未执行")]
         if skipped:
             d.append("\n**渠道未执行（不是「无数据」，条件具备后需补采）**：" + "、".join(
                 "%s %s" % (r[0]["id"], r[0]["name"]) for r in skipped))

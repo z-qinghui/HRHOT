@@ -211,6 +211,14 @@ def fhash(f):
     return h(f"{f['value']}|{f['conf']}|{f['status']}")
 
 
+MISS = ("已查无此项", "渠道未执行")     # ➖ 但仍属应采：查过没查到 / 渠道没跑成，留在分母里，不算已采
+
+
+def excluded(f):
+    """是否从应采分母剔除：➖ 且原因是 公开不可得 / 对本主体不适用（而非「查了没查到」）。"""
+    return f["status"].startswith("➖") and not f["value"].startswith(MISS)
+
+
 def filled(f):
     return not (f["status"].startswith("⬜") or f["status"].startswith("➖") or not f["status"])
 
@@ -310,17 +318,18 @@ def sync(text, init=False):
     text = SUM_RE.sub(fix, text)
     # 完成度 / 最近核验 / 速览
     def cnt(sub):
-        tot = [f for f in sub if not f["status"].startswith("➖")]
+        tot = [f for f in sub if not excluded(f)]
         a = sum(1 for f in tot if filled(f))
         return f"{a}/{len(tot)} = {a / len(tot) * 100:.1f}%" if tot else "0/0"
-    tot_all = [f for f in fs if not f["status"].startswith("➖")]
+    tot_all = [f for f in fs if not excluded(f)]
     hi = [f for f in tot_all if f["prio"] == "高"]
     hi_done = sum(1 for f in hi if filled(f))
     ver = sum(1 for f in tot_all if f["status"].startswith("✅"))
     na = len(fs) - len(tot_all)
     low = sum(1 for f in tot_all if f["value"].startswith(LOW))
+    miss = sum(1 for f in tot_all if f["status"].startswith("➖"))
     extra = (f"（高优先 {hi_done}/{len(hi)} = {hi_done / len(hi) * 100:.1f}%；已验证 {ver}；低置信 {low}；"
-             f"全量 {len(fs)}，不适用 {na}）") if hi else ""
+             f"查无/未执行 {miss}；全量 {len(fs)}，不适用 {na}）") if hi else ""
     text = auto_set(text, "done:ALL", cnt(fs) + extra)
     rows = ["| 维度 | 一句话小结 | 完成度 | 最近核验 |", "| --- | --- | --- | --- |"]
     for m in re.finditer(r"## (.)\s+(.*?)\n\n完成度 <!--auto:done:(C\d+)-->", text):
@@ -428,7 +437,10 @@ def cmd_set(a):
     if conf and not re.fullmatch(r"[1-5]", conf):
         sys.exit("conf 须为 1-5")
     if st.startswith("➖") and not (v or "").strip():
-        sys.exit("不适用必须写明原因（--value「公开不可得：…」/「对本主体不适用：…」/「已查无此项：…」）")
+        sys.exit("不适用必须写明原因，--value 以下列之一开头：公开不可得：… / 对本主体不适用：…（这两类不计入应采）"
+                 "/ 已查无此项：<查了哪些信源> / 渠道未执行：<原因>（这两类仍计入应采、不算已采）")
+    if st.startswith("➖") and not v.startswith(("公开不可得", "对本主体不适用") + MISS):
+        sys.exit("不适用的原因须以 公开不可得 / 对本主体不适用 / 已查无此项 / 渠道未执行 开头")
     if a.value is not None and not st.startswith("➖"):
         core = v[len(LOW):] if v.startswith(LOW) else v
         tag = fm_get(t, "scope_tag")
@@ -764,6 +776,19 @@ def main():
     x = s.add_parser("stale"); x.add_argument("card"); x.add_argument("--brief", action="store_true"); x.set_defaults(fn=cmd_stale)
     x = s.add_parser("seal"); x.add_argument("card"); x.add_argument("keys", nargs="+"); x.add_argument("--text"); x.set_defaults(fn=cmd_seal)
     a = p.parse_args()
+    card = getattr(a, "card", None)
+    if card and os.path.exists(card):          # 同一张卡串行写：多个采集进程并发 set/src 会互相覆盖
+        import fcntl
+        with open(card + ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                a.fn(a)
+            finally:
+                try:
+                    os.remove(card + ".lock")
+                except OSError:
+                    pass
+        return
     a.fn(a)
 
 

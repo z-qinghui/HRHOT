@@ -10,3 +10,5 @@ process/cninfo/
 # Python 缓存
 __pycache__/
 *.pyc
+*.lock
+output/情报库/_lock
