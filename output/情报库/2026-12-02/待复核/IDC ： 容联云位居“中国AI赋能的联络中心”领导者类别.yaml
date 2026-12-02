@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 4w94rn-20261202121031
+title: 'IDC : 容联云位居“中国AI赋能的联络中心”领导者类别'
+summary: 'IDC发布《IDC MarketScape: 中国 AI 赋能的联络中心2025年厂商评估》，容联云位居领导者类别；报告提及其自研面向金融垂直行业的赤兔大模型及容犀AICC产品。'
+url: https://www.yuntongxun.com/hangyeshendu/70
+published: '2026-01-29'
+collected: '2026-12-02 12:10:31'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 行业排名
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

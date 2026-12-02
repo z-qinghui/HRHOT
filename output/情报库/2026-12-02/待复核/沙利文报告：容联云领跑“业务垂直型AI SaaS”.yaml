@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: unm5jt-20261202121033
+title: 沙利文报告：容联云领跑“业务垂直型AI SaaS”
+summary: 沙利文发布《2025年中国AI驱动下的SaaS服务创新研究报告》，容联云被列为“商业增长领域-业务垂直型AI SaaS”代表企业。
+url: https://www.yuntongxun.com/hangyeshendu/76
+published: '2026-01-30'
+collected: '2026-12-02 12:10:33'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 行业排名
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: aj5dpj-20261202121041
+title: 企业级Agent深水区突围：ROI重构、组织革命与全球化势能差
+summary: WAIC 2026容联云论坛圆桌：解决方案中心总经理闫玉华称容联云正探索按业务效果收费；出海采取跟随车企出海与在海外联络中心叠加Agent能力的“双轮驱动”，已延伸至墨西哥、巴西等市场。
+url: https://www.yuntongxun.com/gongsidongtaiirh/218
+published: '2026-07-31'
+collected: '2026-12-02 12:10:41'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 收费模式
+- 海外布局与国际化战略
+topics:
+- 商业模式与核心竞争力类
+tags:
+- 商业盈利模式
+- 资源布局
+status: 待复核
+review_note: ''
+reviewer: ''

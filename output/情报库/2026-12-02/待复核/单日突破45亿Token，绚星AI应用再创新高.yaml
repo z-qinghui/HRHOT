@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: bqxngc-20261202120248
+title: 单日突破45亿Token，绚星AI应用再创新高
+summary: 2025-10-21 绚星AI系列产品单日Token使用量突破45亿；2025年AI产品计费由单模块购买转为全模块开放+AI豆计费；AI对练专家已有近593家企业使用。
+url: https://www.radnova.com/news/bplkl57b/
+published: '2025-11-03'
+collected: '2026-12-02 12:02:48'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 收费模式
+- 产品用户规模
+topics:
+- 商业模式与核心竞争力类
+- 企业基础信息类
+tags:
+- 商业盈利模式
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

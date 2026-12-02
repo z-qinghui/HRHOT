@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 95fen0-20261202121038
+title: 容联云荣获2026中国信通院人工智能先锋实践
+summary: 容联云与某城商行联合申报的《多智能体协同驱动的银行全量质检与实时坐席辅助系统》案例，获2026年（第四届）AIIA人工智能先锋实践金融赛道荣誉（2026人工智能产业大会，济南）。
+url: https://www.yuntongxun.com/hangyeshendu/235
+published: '2026-10-22'
+collected: '2026-12-02 12:10:38'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

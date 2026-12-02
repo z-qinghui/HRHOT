@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 9n8ree-20261202120242
+title: 招商局集团签约绚星，共建智慧培训体系
+summary: 招商局集团与绚星签约，共同推进集团人力资源智慧系统培训模块建设，覆盖总部及25家二级单位、30万+员工，探索AI陪练、AI制课、AI考试及与人资智能体融合。
+url: https://www.radnova.com/news/qianyue-zhaoshangju/
+published: '2026-09-21'
+collected: '2026-12-02 12:02:42'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 重大合作与战略合作
+- 政企合作
+topics:
+- 企业基础信息类
+- 商业模式与核心竞争力类
+tags:
+- 企业主体信息
+- 运营与获客模式
+status: 待复核
+review_note: ''
+reviewer: ''

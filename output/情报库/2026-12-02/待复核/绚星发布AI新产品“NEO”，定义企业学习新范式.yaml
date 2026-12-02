@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: bogqq8-20261202120240
+title: 绚星发布AI新产品“NEO”，定义企业学习新范式
+summary: 2026-03-31 发布面向企业员工的专家级一对一AI老师NEO，覆盖诊断-教学-辅导-训练-反思-复盘闭环，底层为课程设计、实时评估、演练教练、学习分析四个Agent协同系统。
+url: https://www.radnova.com/news/xinpinfabu-neo/
+published: '2026-04-01'
+collected: '2026-12-02 12:02:40'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

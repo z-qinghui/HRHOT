@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 56db4o-20261202114053
+title: “铸基计划”2026年中会议闭幕， 多个安硕信息承建项目入围奖项
+summary: 2026-09-17中国信通院铸基计划年中会议发布高质量数字化转型落地实践（2026上半年度），安硕信息实施的昆仑银行操作风险内控管理能力提升项目、富邦华一银行RWA项目、厦门海翔小贷全流程数字化转型实践入围。
+url: https://www.amarsoft.com/news/news_20260321000000000012.html
+published: '2026-10-02'
+collected: '2026-12-02 11:40:53'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: nxhtxb-20261202114103
+title: 安硕信息与上海金融与发展实验室共建“产业数字金融研究中心” ，共绘产融结合新蓝图
+summary: 2025年4月，上海金融与发展实验室与安硕信息签署战略合作协议，共建「上海金融与发展实验室产业数字金融研究中心」，聚焦数字技术与产业金融融合。
+url: https://www.amarsoft.com/news/news_20250411000000000080.html
+published: '2025-07-02'
+collected: '2026-12-02 11:41:03'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 重大合作与战略合作
+- 行业资源储备情况
+topics:
+- 企业基础信息类
+- 商业模式与核心竞争力类
+tags:
+- 企业主体信息
+- 运营与获客模式
+status: 待复核
+review_note: ''
+reviewer: ''

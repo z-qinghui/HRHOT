@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: as3o4p-20261202120255
+title: YXT.com Regains Compliance with Nasdaq Minimum Bid Price Requirement
+summary: 集团上市主体2026-07-30收到纳斯达克通知，已恢复1美元最低买入价合规；此前2026-01-28公告收到不合规通知，2026-07-14将ADS比例由1:3调整为1:30。
+url: https://ir.yxt.com/news-releases/news-release-details/yxtcom-regains-compliance-nasdaq-minimum-bid-price-requirement
+published: '2026-07-31'
+collected: '2026-12-02 12:02:55'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 上市状态
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

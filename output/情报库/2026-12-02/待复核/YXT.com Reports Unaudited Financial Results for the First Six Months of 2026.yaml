@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: pk1kf9-20261202120252
+title: YXT.com Reports Unaudited Financial Results for the First Six Months of 2026
+summary: 集团上市主体2026上半年未经审计业绩：收入1.621亿元人民币同比增6.0%，毛利率70.1%，净亏损1440万元；订阅客户2391家，NRR 102.6%；AI相关产品MRR 440万元；期末现金及短期投资3140万元。
+url: https://ir.yxt.com/news-releases/news-release-details/yxtcom-reports-unaudited-financial-results-first-six-months-2026
+published: '2026-08-13'
+collected: '2026-12-02 12:02:52'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 近期战略规划
+- 营收模式与核心收入来源
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 经营与资本情况
+status: 待复核
+review_note: ''
+reviewer: ''

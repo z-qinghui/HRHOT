@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: ga0mm4-20261202114058
+title: WAIC 2026 | 安硕信息携手华为云， 共建行业AI梦工厂 · 智慧金融专区
+summary: 2026-07-18 WAIC期间，华为云联合安硕信息等伙伴宣布共建行业AI梦工厂·智慧金融专区；安硕信息推出「安硕千寻Agent Box一体化」解决方案，以鲲鹏+昇腾算力为底座面向中小金融机构。
+url: https://www.amarsoft.com/news/news_20260321000000000005.html
+published: '2026-07-17'
+collected: '2026-12-02 11:40:58'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 重大合作与战略合作
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

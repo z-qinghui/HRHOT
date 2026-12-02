@@ -1,0 +1,20 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 8tbcih-20261202120254
+title: YXT.COM GROUP HOLDING Ltd Announces Pricing of $1.5 Million Registered Direct Offering
+summary: 集团上市主体与机构投资者签署证券购买协议，以每ADS 3.0美元注册直接发行50万份ADS（或预融资权证），募资总额约150万美元，Univest Securities为独家配售代理，预计2026-08-17前后交割；新闻稿未披露资金用途。
+url: https://ir.yxt.com/news-releases/news-release-details/yxtcom-group-holding-ltd-announces-pricing-15-million-registered
+published: '2026-08-14'
+collected: '2026-12-02 12:02:54'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 融资用途
+- 最新融资时间&金额
+topics:
+- 企业基础信息类
+tags:
+- 经营与资本情况
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: xfw5yj-20261202114055
+title: 安硕信息入选2026年度IDC全球金融科技TOP100
+summary: 2026年度IDC FinTech Rankings Top 100揭晓，共12家中国厂商入选，安硕信息位列其中；文中称千寻大模型为国内首个完成备案的企业信用信息服务领域大模型，正研发智慧信贷系统与全面风险数智化管理平台。
+url: https://www.amarsoft.com/news/news_20260321000000000009.html
+published: '2026-09-20'
+collected: '2026-12-02 11:40:55'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 行业奖项
+- 行业排名
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

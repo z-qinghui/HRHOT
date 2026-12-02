@@ -1,0 +1,22 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: z0izvt-20261202120251
+title: YXT.com Announces Changes in Board of Directors and Management
+summary: 2026-02-09 集团上市主体公告：Yazhou Wu因个人原因辞任董事、首席运营官及首席技术官，Teng Zu辞任董事；董事会任命2023年5月加入的研发副总裁Haihua Huang为新任CTO。
+url: https://ir.yxt.com/news-releases/news-release-details/yxtcom-announces-changes-board-directors-and-management-0
+published: '2026-02-09'
+collected: '2026-12-02 12:02:51'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 近期组织调整与架构变革
+- 高管团队名单
+topics:
+- 组织与人才结构类
+- 企业基础信息类
+tags:
+- 组织架构概况
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

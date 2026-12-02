@@ -1,0 +1,20 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: wncnao-20261202120241
+title: 从AI练兵到精细化管理：绚星100+项升级，助力企业人才培养持续进化
+summary: 绚星智能人才发展平台新一轮升级，上线111项功能更新（新增32、优化79），覆盖17个业务模块；称已累计服务超4000家中大客户、覆盖超3000万名企业员工。
+url: https://www.radnova.com/news/shengji-100/
+published: '2026-09-15'
+collected: '2026-12-02 12:02:41'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 产品迭代节奏
+- 产品用户规模
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

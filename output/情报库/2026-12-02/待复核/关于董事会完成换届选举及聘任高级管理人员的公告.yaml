@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: zcgv0l-20261202114104
+title: 关于董事会完成换届选举及聘任高级管理人员的公告
+summary: 2026-03-16公司完成第六届董事会换届：高勇任董事长兼总经理，姜蓬、刘汛任副总经理，刘汛任财务负责人，梁明俊任董事会秘书，王一平任职工代表董事；张怀因任期届满不再担任非独立董事，仍在公司任其他职务。
+url: http://static.cninfo.com.cn/finalpage/2026-03-16/1225012231.PDF
+published: '2026-03-16'
+collected: '2026-12-02 11:41:04'
+source: 巨潮资讯网
+companies:
+- 安硕技术
+fields:
+- 近期组织调整与架构变革
+topics:
+- 组织与人才结构类
+tags:
+- 组织架构概况
+status: 待复核
+review_note: ''
+reviewer: ''

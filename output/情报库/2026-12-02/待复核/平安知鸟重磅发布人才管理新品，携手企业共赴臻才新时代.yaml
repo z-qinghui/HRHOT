@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: wqstnn-20261202120123
+title: 平安知鸟重磅发布人才管理新品，携手企业共赴臻才新时代
+summary: 9月16日平安知鸟在深圳举行2026人力资源生态年会暨战略升级新品发布会，提出「臻才」理念，发布人才域/知识域/公共引擎底座三层架构的人才管理AI产品矩阵（AI招才、AI臻才、AI陪练4.0、AI绩效等七大新品）及「知鸟学堂」内容生态。
+url: https://www.zhi-niao.com/marketing/TC110003/LM4BGWeY
+published: '2026-09-20'
+collected: '2026-12-02 12:01:23'
+source: 企业官网
+companies:
+- 知鸟
+fields:
+- 近期战略规划
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

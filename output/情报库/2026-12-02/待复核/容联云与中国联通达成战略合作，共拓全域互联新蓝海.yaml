@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: ehdeaa-20261202120946
+title: 容联云与中国联通达成战略合作，共拓全域互联新蓝海
+summary: 2026-06-17 中国联通物联网生态大会（南京）上，中国联通与容联云旗下国际化运营主体云通讯（香港）达成战略合作，围绕全球IoT连接统一化、eSIM与远程配置、全球CMP平台共建及人联网/车联网/工业互联等场景落地展开协同。
+url: https://www.yuntongxun.com/gongsidongtaiirh/206
+published: '2026-06-26'
+collected: '2026-12-02 12:09:46'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 重大合作与战略合作
+- 重点拓展领域
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

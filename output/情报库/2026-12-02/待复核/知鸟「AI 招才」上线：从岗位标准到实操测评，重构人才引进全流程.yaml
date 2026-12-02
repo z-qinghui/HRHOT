@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 6dr3i9-20261202120132
+title: 知鸟「AI 招才」上线：从岗位标准到实操测评，重构人才引进全流程
+summary: 平安知鸟官网产品功能栏目发布「AI招才」上线消息，定位为从岗位标准到实操测评的人才引进全流程产品。
+url: https://www.zhi-niao.com/marketing/TP110003/yPRllzLE
+published: '2026-10-20'
+collected: '2026-12-02 12:01:32'
+source: 企业官网
+companies:
+- 知鸟
+fields:
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: at47qh-20261202114054
+title: 安硕信息与华为联合打造银行信贷全链智能化升级方案
+summary: 华为全联接大会2026期间（2026-09-17），安硕信息作为华为金融融海伙伴计划成员与华为联合打造「银行信贷全链智能化升级方案」，基于信贷本体、多智能体协同与openJiuwen智能体平台，采用双轨并行、渐进升级实施思路。
+url: https://www.amarsoft.com/news/news_20260321000000000011.html
+published: '2026-09-27'
+collected: '2026-12-02 11:40:54'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 重大合作与战略合作
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

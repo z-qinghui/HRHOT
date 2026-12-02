@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: njam4x-20261202121024
+title: WAIC 2026｜容联云发布企业Agent全栈战略，加速AI走向业务生产力
+summary: 2026-07-20 世界人工智能大会容联云Agent论坛上，产研中心副总经理唐兴才宣布全栈产品Agent化（Voice Agent、质检、辅助、协呼、CRM、智能客服、私域运营Agent），并发布Voice Agent与私域运营Agent两款新品。
+url: https://www.yuntongxun.com/gongsidongtaiirh/213
+published: '2026-07-20'
+collected: '2026-12-02 12:10:24'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 近期战略规划
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

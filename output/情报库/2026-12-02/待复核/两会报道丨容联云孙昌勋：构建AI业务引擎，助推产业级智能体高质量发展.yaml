@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: prh1k7-20261202121025
+title: 两会报道丨容联云孙昌勋：构建AI业务引擎，助推产业级智能体高质量发展
+summary: 创始人兼CEO孙昌勋在每日经济新闻2026全国两会报道中表示将加强三项工作：推动产业级智能体基础设施建设、完善行业数据治理与流通机制、在金融与零售服务业建立AI示范工程（智能体样板间）。
+url: https://www.yuntongxun.com/gongsidongtaiirh/80
+published: '2026-04-07'
+collected: '2026-12-02 12:10:25'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 近期战略规划
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

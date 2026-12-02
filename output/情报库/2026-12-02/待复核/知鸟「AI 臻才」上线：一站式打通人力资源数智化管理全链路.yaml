@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: i3y2yd-20261202120134
+title: 知鸟「AI 臻才」上线：一站式打通人力资源数智化管理全链路
+summary: 平安知鸟官网产品功能栏目发布「AI臻才」上线消息，定位为「建标准、测差距、定资源、补短板」的端到端人才管理解决方案。
+url: https://www.zhi-niao.com/marketing/TP110003/8FRsujx7
+published: '2026-08-03'
+collected: '2026-12-02 12:01:34'
+source: 企业官网
+companies:
+- 知鸟
+fields:
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

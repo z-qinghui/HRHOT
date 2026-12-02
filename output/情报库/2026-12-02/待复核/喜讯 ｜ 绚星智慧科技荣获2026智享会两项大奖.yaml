@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: srflau-20261202120245
+title: 喜讯 | 绚星智慧科技荣获2026智享会两项大奖
+summary: 绚星智慧科技（原云学堂）荣获「2026智享会学习与发展供应商」两项大奖。
+url: https://www.radnova.com/news/jiangzhang-shanghai-2026/
+published: '2026-09-08'
+collected: '2026-12-02 12:02:45'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

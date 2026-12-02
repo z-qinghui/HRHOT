@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: hqb3ov-20261202114102
+title: 安硕携手腾讯云推出“金融智能体创造营”，加速AI应用
+summary: 2025-07-18腾讯云金融数智峰会上，安硕信息与腾讯金融云等联合发布「金融智能体创造营」合作计划；文中称双方自2025年3月签署战略合作协议。
+url: https://www.amarsoft.com/news/news_20250411000000000081.html
+published: '2025-08-13'
+collected: '2026-12-02 11:41:02'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 重大合作与战略合作
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

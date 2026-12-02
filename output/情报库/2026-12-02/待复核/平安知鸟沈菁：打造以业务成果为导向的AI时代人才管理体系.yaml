@@ -1,0 +1,23 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: rafj3m-20261202120124
+title: 平安知鸟沈菁：打造以业务成果为导向的AI时代人才管理体系
+summary: 平安知鸟CTO沈菁在IETDS暨第18届CEFE大会提出DRI人才标准与SKAPER模型；平安知鸟获第18届博奥奖「AI驱动人才发展解决方案优秀服务商」；自述截至2026年9月累计服务企业2000余家、覆盖用户超8600万人。
+url: https://www.zhi-niao.com/marketing/TC110003/yTgHPjCd
+published: '2026-11-26'
+collected: '2026-12-02 12:01:24'
+source: 企业官网
+companies:
+- 知鸟
+fields:
+- 行业奖项
+- 产品用户规模
+- 近期战略规划
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 业务与产品体系
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

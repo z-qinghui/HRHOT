@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: k5vpxz-20261202120235
+title: 云学堂更名为绚星智慧科技 携四大AI产品矩阵进军企业智能生产力赛道
+summary: 2025-03-27 战略焕新发布会，董事长兼CEO卢睿泽宣布云学堂更名为绚星智慧科技（Radnova），定位企业智能生产力建设服务商，发布智能人才管理、智能体服务、企业智能私域知识库、智能工作助手四大AI产品及服务。
+url: https://www.radnova.com/news/w46mwvrb/
+published: '2025-03-27'
+collected: '2026-12-02 12:02:35'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 近期战略规划
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 0ctah2-20261202121036
+title: 容联云重磅发布新一代AI Agent智慧联络平台
+summary: 2026年中国客户服务节上，容联云发布新一代AI Agent智慧联络平台：以全渠道CC+CRM为底座，采用“单Agent+多Skill”架构，集成进线洞察、智能填单、会话监测等技能模块。
+url: https://www.yuntongxun.com/productarm/161
+published: '2026-05-18'
+collected: '2026-12-02 12:10:36'
+source: 企业官网
+companies:
+- 容联
+fields:
+- 产品迭代节奏
+topics:
+- 企业基础信息类
+tags:
+- 业务与产品体系
+status: 待复核
+review_note: ''
+reviewer: ''

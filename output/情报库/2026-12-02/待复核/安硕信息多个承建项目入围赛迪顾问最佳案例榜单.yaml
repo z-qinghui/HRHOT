@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: v7qbiz-20261202114100
+title: 安硕信息多个承建项目入围赛迪顾问最佳案例榜单
+summary: 2025-12-29赛迪顾问发布《2025中国金融行业数字化转型发展研究报告》，安硕信息承建的重庆银行「重银晓警」风险智能预警系统、贵州银行「贵小智」AI信贷助手入选2025中国金融行业数字化转型最佳创新应用项目。
+url: https://www.amarsoft.com/news/news_20260321000000000002.html
+published: '2025-12-31'
+collected: '2026-12-02 11:41:00'
+source: 企业官网
+companies:
+- 安硕技术
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

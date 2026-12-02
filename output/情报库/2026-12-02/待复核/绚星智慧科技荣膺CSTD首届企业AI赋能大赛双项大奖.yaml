@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: i4i3xr-20261202120246
+title: 绚星智慧科技荣膺CSTD首届企业AI赋能大赛双项大奖
+summary: 绚星智慧科技在CSTD首届企业AI赋能大赛中获双项大奖（官网荣誉页列为卓越AI产品奖、优质AI产品奖）。
+url: https://www.radnova.com/news/nmwkqgob/
+published: '2025-11-21'
+collected: '2026-12-02 12:02:46'
+source: 企业官网
+companies:
+- 云学堂
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

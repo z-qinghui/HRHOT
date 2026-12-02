@@ -1,0 +1,21 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: all7pt-20261202120128
+title: CBEA中国标杆企业商学联盟正式启动，平安知鸟携手行业共筑商学价值新生态
+summary: 10月30-31日CBEA中国标杆企业商学联盟在深圳启动，由平安知鸟联合华师兄弟、创维商学、师出名门共同发起承办，方太学校、鲁花国学院等参与；平安知鸟CEO范若愚致辞，称将向联盟开放数智人才管理能力与内容生态。
+url: https://www.zhi-niao.com/marketing/TC110003/YcPzWyOJ
+published: '2026-11-05'
+collected: '2026-12-02 12:01:28'
+source: 企业官网
+companies:
+- 知鸟
+fields:
+- 重大合作与战略合作
+- 上下游与生态合作方
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+- 经营与资本情况
+status: 待复核
+review_note: ''
+reviewer: ''
