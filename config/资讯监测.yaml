@@ -29,26 +29,26 @@ companies:
   容联:
     keywords: [容联云, 容联易通]
     must_contain: [容联]
-    fields_default: [近期战略规划, 重大战略合作]
+    fields_default: [近期战略规划, 重大合作与战略合作]
   知鸟:
     keywords: [知鸟 平安, 平安知鸟, 智鸟 灵活用工]
     must_contain: [知鸟, 智鸟, 平安国际智慧城市]
-    fields_default: [近期战略规划, 重大战略合作]
+    fields_default: [近期战略规划, 重大合作与战略合作]
   云学堂:
     keywords: [云学堂]
     must_contain: [云学堂]
-    fields_default: [近期战略规划, 重大战略合作]
+    fields_default: [近期战略规划, 重大合作与战略合作]
   安硕技术:
     keywords: [安硕信息]
     must_contain: [安硕]
-    fields_default: [近期战略规划, 重大战略合作]
+    fields_default: [近期战略规划, 重大合作与战略合作]
 
 # 标题关键词 → 字段归属（命中第一条规则即采用；都不中则用 fields_default）。
 # 规则按「标题里出现什么」判断字段，是为了让情报库的「提及字段」有意义；宁可落到默认也不乱归。
 field_rules:
   - {if: [融资, 估值, 投资方, 轮, 募资, 私有化, 上市, IPO, 退市, 收购, 并购, 出售],  fields: [最新融资时间&金额]}
   - {if: [发布, 推出, 上线, 新品, 升级, 产品, Agent, 大模型],                        fields: [主力产品/服务清单]}
-  - {if: [合作, 签约, 战略, 联合, 携手],                                             fields: [重大战略合作]}
+  - {if: [合作, 签约, 战略, 联合, 携手],                                             fields: [重大合作与战略合作]}
   - {if: [奖, 榜, 入选, 荣获, 认证],                                                 fields: [行业奖项]}
   - {if: [处罚, 诉讼, 违规, 风险, 亏损],                                             fields: [经营风险]}
 
