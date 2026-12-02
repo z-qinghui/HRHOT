@@ -8,6 +8,7 @@
 #   listed     full 这个法人主体是否 A 股上市（决定走巨潮上市轨、以及「仅上市可得」字段是否应采）
 #   stock      上市代码（listed=true 时）
 #   group_listing  集团/关联上市主体说明（法人主体未上市但集团上市时写；T0 核实后更新）
+#   group_scope 集团上市主体在美/港披露时为 true：「仅上市可得」字段允许填集团披露值，值须以「集团口径（<主体>）」开头
 #   scope_tag  主体口径标注：非空时，来自工商/知产/风险类信源的值自动加〔<scope_tag>〕
 #   entity_note 卡头「主体口径」说明
 schema_version: 2
@@ -16,7 +17,8 @@ companies:
     full: 北京容联易通信息技术有限公司
     brand: 容联云（Cloopen）
     listed: false
-    group_listing: 集团上市主体为容联云（Cloopen Group，美股代码 RAAS），现状待建卡首轮核实；本卡工商数据取境内运营实体
+    group_scope: true
+    group_listing: 集团主体 Cloopen Group Holding Limited（容联云）2021-02-08 纽交所上市（RAAS），2023-10-25 被摘牌转场外（RAASY），2026-10-28 私有化完成、已非公众公司（SEC 披露，2026-12-02 核实）；FY2025 及以前的 20-F 可作集团口径来源
     scope_tag: ''
     entity_note: 法人主体=北京容联易通信息技术有限公司（境内运营实体，未在 A 股上市）；品牌=容联云
   - short: 知鸟
@@ -28,10 +30,11 @@ companies:
     entity_note: 知鸟是业务线/品牌，无独立可采的工商主体口径；工商、知产、风险、员工规模等数据取母公司「平安国际智慧城市科技股份有限公司」，相应字段标〔母公司口径〕，不代表知鸟业务线本身
   - short: 云学堂
     full: 绚星智慧科技有限公司
-    aliases: [云学堂信息科技（江苏）有限公司, 江苏云学堂网络科技有限公司]
+    aliases: [云学堂信息科技（江苏）有限公司, 江苏云学堂网络科技有限公司]   # 招聘平台（BOSS/猎聘）的招聘主体仍是「云学堂信息科技（江苏）有限公司」
     brand: 云学堂 / 绚星（Radnova）
     listed: false
-    group_listing: 集团上市主体为云学堂（YXT.COM，纳斯达克，代码 YXT），现状待建卡首轮核实
+    group_scope: true
+    group_listing: 集团上市主体 YXT.COM GROUP HOLDING LIMITED，ADS 于 2024-08-16 在纳斯达克上市（YXT），在市（2026-12-02 核实）；SEC CIK 1872090
     scope_tag: ''
     entity_note: 法人主体=绚星智慧科技有限公司（2026-12-02 用户确认，替换原「云学堂信息科技（江苏）有限公司」）；品牌=云学堂/绚星
   - short: 安硕技术

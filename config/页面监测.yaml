@@ -14,20 +14,50 @@ default_pages:
 
 # 个别友商覆盖：site 覆盖官网域名；pages 覆盖监测页面清单（整体替换默认清单）。
 companies:
+  # 栏目路径来自 2026-12-02 T0 首轮全量采集时实际访问到的官网导航（不是猜的）。
+  # 字段名必须是 竞对信息采集字段.yaml 里的现字段名。
   云学堂:
     # 用户确认的官网（企查查工商登记主体未登记官网；该网址取自同品牌集团主体的联系方式）
     site: https://www.radnova.com
     pages:
-      - {name: 首页, path: /, fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 首页,       path: /,                      fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 关于我们,   path: /about/,                fields: [核心主营业务, 企业文化, 服务覆盖区域]}
+      - {name: 新闻动态,   path: /about/news/,           fields: [行业奖项, 重大合作与战略合作, 产品迭代节奏, 近期战略规划]}
+      - {name: 发展历程,   path: /about/history/,        fields: [融资轮次, 近期战略规划]}
+      - {name: 资质认证,   path: /about/certification/,  fields: [企业资质与准入许可]}
+      - {name: 荣誉奖项,   path: /about/awards/,         fields: [行业奖项, 行业排名]}
+      - {name: 联系我们,   path: /about/contact/,        fields: [总部地址, 销售渠道]}
+      - {name: 客户案例,   path: /cases/,                fields: [目标客群（ToB/ToC/政企）, 重大合作与战略合作]}
+      - {name: 洞察,       path: /insights/,             fields: [获客策略]}
+    # 另有集团投资者关系站 ir.yxt.com（/news-events/financial-news 财报与融资、/corporate-governance/management 高管），
+    # 与官网不同域，site_watch 一家只支持一个 site，暂由事件流/人工覆盖。官网无定价、招聘、校招、合作伙伴栏目。
   容联:
     pages:
-      - {name: 首页, path: /, fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 首页,       path: /,                 fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 公司简介,   path: /About,            fields: [核心主营业务, 企业文化]}
+      - {name: 荣誉,       path: /Honors,           fields: [行业奖项, 行业排名]}
+      - {name: 资质,       path: /Qualifications,   fields: [企业资质与准入许可]}
+      - {name: 联系我们,   path: /Contact,          fields: [服务覆盖区域, 海外布局与国际化战略]}
+      - {name: 新闻,       path: /News,             fields: [近期战略规划, 重大合作与战略合作, 产品迭代节奏]}
+      - {name: 银行方案,   path: /solution/bank,    fields: [目标客群（ToB/ToC/政企）]}
+      - {name: 保险方案,   path: /solution/insurance, fields: [目标客群（ToB/ToC/政企）]}
+      - {name: 出海方案,   path: /solution/overseas,  fields: [海外布局与国际化战略]}
+      - {name: 短信定价,   path: /sms/note-inform,  fields: [收费模式, 产品/服务定价体系]}
+      - {name: AI Agent,   path: /ai-agent,         fields: [主力产品/服务清单, 技术路线与研发方向]}
+    # /News 列表是 POST 分页，指纹只覆盖第一页；无招聘、定价总览、合作伙伴栏目；/cooperation 为 404。
   知鸟:
     pages:
-      - {name: 首页, path: /, fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 首页,       path: /,                 fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 开放平台,   path: /platform.html,    fields: [上下游与生态合作方]}
+      - {name: 国际版,     path: /en/index.html,    fields: [海外布局与国际化战略, 产品用户规模]}
+    # 以下栏目真实存在，但整页 JS 渲染，HTTP 指纹拿不到正文（2026-12-02 实测 0 字），site_watch 监测不了，
+    # 需要时用 tools/cdp.py 人工/按 T2 档读取，不放进每周 cron 以免每周报 js_rendered：
+    #   /project/Contact/index.html 公司简介（?tab=mdl02 荣誉、?tab=mdl03 地址）｜/marketing/TC110001 客户案例
+    #   /marketing/TC110003 媒体报导｜/marketing/TC110004 最新活动｜/marketing/TP110003 产品功能
+    #   /project/companyTrain/index.html 企培平台｜/project/Market/index.html 渠道合作
   安硕技术:
     pages:
       - {name: 首页, path: /, fields: [核心主营业务, 主力产品/服务清单]}
+    # 栏目路径待安硕技术补采任务交付后登记。
 
-# 首轮每家只监测首页，栏目路径待按真实站点结构补充（不靠猜）。
 # 整页 JS 渲染（可见正文 < 200 字）时脚本标 js_rendered，应改走浏览器版采集器，而不是静默当作没变。
