@@ -28,8 +28,8 @@ stats:
   analysis: 7
   raw_fields: 213
   source_rows: 90
-  sources: 29
-  channel_links: 411
+  sources: 30
+  channel_links: 417
   availability_listed:
     S: 24
     W: 73
@@ -224,11 +224,13 @@ categories:
               - cninfo-api
             backup:
               - hkex
+              - sec-edgar
             rule: 法人主体与集团上市主体分别写（交易所+代码）；境外上市/退市须写明
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
               - {id: hkex, name: 港交所披露易, url: 'https://www.hkexnews.hk/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C1-G1-F10
             name: 实控人
             priority: 高
@@ -637,11 +639,13 @@ categories:
             primary:
               - cninfo
               - eastmoney-research
-            backup: []
+            backup:
+              - sec-edgar
             rule: 仅上市主体：最近一期年报分产品/分行业收入与占比（年份、币种、单位）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
               - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C1-G4-F06
             name: 上下游与生态合作方
             priority: 中
@@ -1295,11 +1299,13 @@ categories:
             primary:
               - cninfo
               - eastmoney-research
-            backup: []
+            backup:
+              - sec-edgar
             rule: 仅上市主体：最近年报研发费用金额与占营收比（年份/币种）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
               - {id: eastmoney-research, name: 东方财富研报中心, url: 'https://data.eastmoney.com/report/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C3-G4-F02
             name: 产研团队规划
             priority: 中
@@ -1338,10 +1344,12 @@ categories:
             avail_nl: X
             primary:
               - cninfo
-            backup: []
+            backup:
+              - sec-edgar
             rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C3-G4-F05
             name: 海外布局与国际化战略
             priority: 中
@@ -1716,10 +1724,12 @@ categories:
             avail_nl: X
             primary:
               - cninfo
-            backup: []
+            backup:
+              - sec-edgar
             rule: 仅上市主体：授予总量与占总股本比例
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C4-G4-F04
             name: 授予周期
             priority: 高
@@ -1762,10 +1772,12 @@ categories:
             avail_nl: X
             primary:
               - cninfo
-            backup: []
+            backup:
+              - sec-edgar
             rule: 仅上市主体：授予/行权价格（元/股）
             channels:
               - {id: cninfo, name: 巨潮资讯网, url: 'https://www.cninfo.com.cn/'}
+              - {id: sec-edgar, name: SEC EDGAR, url: 'https://www.sec.gov/edgar/search/'}
           - id: C4-G4-F08
             name: 期权退出回购规则
             priority: 中

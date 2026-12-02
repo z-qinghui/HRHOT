@@ -63,7 +63,7 @@ fields:
   企业性质: {avail: S, primary: [qcc], rule: 工商登记企业类型}
   融资轮次: {avail: S, primary: ['cninfo-api:p_financinghistory', qcc], backup: [36kr], rule: 最近一轮轮次；已上市写「已上市」；无披露写「无公开披露」}
   估值/市值: {avail: W, primary: [eastmoney-research], backup: [36kr, jiemian], rule: 上市写市值（标交易日与币种）；非上市写最近一轮投后估值及出处日期，无则「无公开披露」}
-  上市状态: {avail: S, primary: [qcc, cninfo-api], backup: [hkex], rule: 法人主体与集团上市主体分别写（交易所+代码）；境外上市/退市须写明}
+  上市状态: {avail: S, primary: [qcc, cninfo-api], backup: [hkex, sec-edgar], rule: 法人主体与集团上市主体分别写（交易所+代码）；境外上市/退市须写明}
   实控人: {avail: S, primary: ['qcc:get_actual_controller'], backup: [cninfo-api], rule: 姓名/机构 + 持股或表决权比例}
   核心创始人: {avail: S, primary: [qcc], backup: [company-site], rule: 创始人姓名与现任职务}
   高管团队名单: {avail: S, primary: [qcc, cninfo-api], backup: [company-site], rule: 仅在职；姓名·职务}
@@ -93,7 +93,7 @@ fields:
   最新融资时间&金额: {avail: S, primary: ['cninfo-api:p_financinghistory', 'qcc:get_financing_records'], backup: [36kr], rule: 日期+轮次+金额+币种；无披露写「无公开披露」}
   融资用途: {avail: W, primary: [36kr, jiemian], backup: [cninfo], rule: 融资新闻/公告披露的资金用途；上市公司取募投项目}
   营收模式与核心收入来源: {avail: W, primary: [cninfo, 'company-site:产品/定价'], backup: [eastmoney-research], rule: 订阅/项目制/按量计费等 + 第一大收入来源}
-  营收结构（分业务占比）: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], rule: 仅上市主体：最近一期年报分产品/分行业收入与占比（年份、币种、单位）}
+  营收结构（分业务占比）: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], backup: [sec-edgar], rule: 仅上市主体：最近一期年报分产品/分行业收入与占比（年份、币种、单位）}
   上下游与生态合作方: {avail: W, primary: ['company-site:合作伙伴', 'cninfo-api:p_invests'], backup: [jiemian], rule: 上游（云/模型/运营商）、下游渠道、生态伙伴分列；对外投资另写家数}
   经营风险: {avail: S, primary: ['qcc:get_company_risk_scan', cninfo-api], backup: [jiemian], rule: 诉讼/被执行/失信/经营异常的数量与金额（取 total）+ 时点；媒体披露的经营性风险（回款/现金流）经情报库引用后并列写}
   负面舆情: {avail: S, primary: ['qcc:get_news_sentiment'], backup: [jiemian, maimai], rule: 仅负面：近 12 个月事件+日期+来源；中性新闻不入此字段，无则写「近 12 个月未见」}
@@ -146,10 +146,10 @@ fields:
   政企合作: {avail: W, primary: [ccgp, 'cninfo-api:p_com_tendering'], backup: [jiemian], rule: 政府/国企/金融机构采购方家数、省份分布、示例项目}
   行业资源储备情况: {avail: I, primary: [company-site, jiemian], backup: [std-samr], rule: 推断；行业协会、标杆客户、牌照/资质带来的资源}
   # ── C3-G4 资源布局 ──
-  研发投入与费用占比: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], rule: 仅上市主体：最近年报研发费用金额与占营收比（年份/币种）}
+  研发投入与费用占比: {avail: W, avail_nl: X, primary: [cninfo, eastmoney-research], backup: [sec-edgar], rule: 仅上市主体：最近年报研发费用金额与占营收比（年份/币种）}
   产研团队规划: {avail: I, primary: [liepin, boss-zhipin], backup: [jiemian], rule: 产研在招岗位数与方向（快照日期）}
   技术人才储备: {avail: I, primary: [liepin, cninfo-api], backup: [company-site], rule: 研发在招岗位技术栈分布 + 发明人数量}
-  供应链与核心供应商: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得}
+  供应链与核心供应商: {avail: W, avail_nl: X, primary: [cninfo], backup: [sec-edgar], rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得}
   海外布局与国际化战略: {avail: W, primary: [company-site, 'cninfo-api:p_branchs'], backup: [jiemian], rule: 海外主体/办公室/语言版本/海外客户；无则写「未见海外布局」}
   # ── C4-G1 固定薪酬 ──
   整体薪酬分位（行业P25/P50/P75）: {avail: I, primary: [jobui], backup: [liepin], rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2}
@@ -180,11 +180,11 @@ fields:
   # ── C4-G4 长期激励（期权/股权） ──
   期权/股权覆盖范围（全员/核心岗/管理层）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, liepin], rule: 上市取股权激励计划公告的激励对象范围与人数；非上市看 JD「期权」标签与口碑}
   期权授予条件: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：激励计划公告的授予/解锁业绩条件}
-  授予额度: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：授予总量与占总股本比例}
+  授予额度: {avail: W, avail_nl: X, primary: [cninfo], backup: [sec-edgar], rule: 仅上市主体：授予总量与占总股本比例}
   授予周期: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：历次激励计划年份}
   期权归属周期: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai], rule: 上市取公告的归属/解锁安排；非上市口碑置信 ≤2}
   行权规则: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：行权/解锁比例安排}
-  行权价格: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：授予/行权价格（元/股）}
+  行权价格: {avail: W, avail_nl: X, primary: [cninfo], backup: [sec-edgar], rule: 仅上市主体：授予/行权价格（元/股）}
   期权退出回购规则: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：回购注销条款}
   分红政策: {avail: W, avail_nl: X, primary: [cninfo, cninfo-api], rule: 仅上市主体：最近年度分红方案（每 10 股派息、年份）}
   其他长期激励形式（限制性股票、员工持股计划等）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, qcc], rule: 员工持股平台（工商股东中的有限合伙）/限制性股票/持股计划}

@@ -52,14 +52,14 @@ stats:
   groups: 20
   fields: 165
   source_rows: 90
-  sources: 31
-  channel_links: 411
+  sources: 32
+  channel_links: 417
   check_method:
     browser: 25
     http: 4
-    api: 2
+    api: 3
   access_login:
-    免登录: 24
+    免登录: 25
     需登录: 7
 dictionary:
   type: [官方披露, 工商与企业数据库, 知识产权与专利, 财经与行业媒体, 创投平台, 研究机构与数据, 券商研报, 招聘平台, 职场社区与点评, 企业自有站点, 自媒体, 应用商店, 舆情监测, 技术社区, 薪酬与人才咨询, 线下与人工, 招投标与政府采购, 信用与司法公示, 标准与行业组织]
@@ -845,6 +845,30 @@ sources:
     legacy_labels: []
     coverage:
       - {category: 企业基础信息类, group: 经营与资本情况, fields: [合规情况]}
+    created_at: '2026-12-02'
+    updated_at: '2026-12-02'
+    deleted: false
+    deleted_at: null
+  - id: sec-edgar
+    name: SEC EDGAR
+    type: 官方披露
+    role: field
+    url: https://www.sec.gov/edgar/search/
+    search_url: null
+    search_note: 按 CIK 取申报（python3 tools/sec.py filings <CIK>）；SEC 要求自动化访问声明真实身份，身份取自 config/.env 的 SEC_USER_AGENT（用户本人授权），只走 tools/sec.py
+    last_checked: '2026-12-02'
+    check_result: 可用
+    check_method: api
+    credibility: 5
+    access: {login: 免登录, cost: 免费, openness: 公开}
+    applicability: {listed: 适用, non_listed: 不适用, non_listed_flag: false, non_listed_note: 仅覆盖美股上市主体（含境内法人主体未上市、但集团在美上市的友商，如云学堂 YXT、容联云 RAAS）}
+    reason: 美股上市主体的年报（20-F）、季度与临时公告（6-K）、增发文件：营收结构、客户数、员工数、研发投入、股权激励的法定披露。
+    legacy_labels: []
+    coverage:
+      - {category: 企业基础信息类, group: 企业主体信息, fields: [上市状态]}
+      - {category: 企业基础信息类, group: 经营与资本情况, fields: [营收结构（分业务占比）]}
+      - {category: 商业模式与核心竞争力类, group: 资源布局, fields: [研发投入与费用占比, 供应链与核心供应商]}
+      - {category: 薪酬激励体系类, group: 长期激励（期权/股权）, fields: [授予额度, 行权价格]}
     created_at: '2026-12-02'
     updated_at: '2026-12-02'
     deleted: false
