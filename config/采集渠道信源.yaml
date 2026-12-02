@@ -120,7 +120,7 @@ sources:
       transport: [http]
       base_url: https://webapi.cninfo.com.cn/api/{requestPath}
       credential_env: [CNINFO_ACCESS_KEY, CNINFO_ACCESS_SECRET, CNINFO_ACCESS_TOKEN]
-      doc: config/巨潮接口清单.md
+      doc: docs/巨潮接口清单.md
       note: 按需调用，不接 cron（token 有效期 2 小时且无法程序化续期，过期需人工重新生成）。全站 2081 个接口按上市/非上市双轨：已上市/挂牌用 scode 键（p_stock*、p_com_*、p_info*，年报级），未上市走 BIGDATA 组的公司名或 cid；两轨以统一社会信用代码对齐。用法见 README「API 层 4. 巨潮」与 AGENT 3.4
     applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: true, non_listed_note: 上市/挂牌公司字段最全（年报口径）；未上市仅 BIGDATA 组，且工商股东/高管/招聘/融资/APP 需 cid，cid 来源待实测}
     reason: 唯一能按公司名给非上市友商补「招聘岗位、独立 APP、完整融资轮次、失信/被执行/开庭分条、专利软著商标明细」的官方渠道；友商上市后可直接取公告 PDF 与营收分产品。
@@ -199,7 +199,7 @@ sources:
       cli: qcc-agent-cli
       base_url: https://agent.qcc.com/mcp/{服务}/stream
       credential_env: QCC_API_KEY
-      doc: README.md「可用性复核 → 3. API 层」
+      doc: docs/企查查API.md
       note: 结构化接口按调用计费；采集走 CLI（tools/qcc.py），MCP 仅在 AI 会话里探索用
     applicability: {listed: 适用, non_listed: 适用, non_listed_flag: true, non_listed_note: 非上市企业工商与股权信息同样完整}
     reason: 工商注册、股东实控、对外投资、资质与风险一站式，非上市企业同样覆盖。

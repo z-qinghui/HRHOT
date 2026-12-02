@@ -143,7 +143,7 @@ def main():
         search_url = src.get("search_url")
         if src.get("check_method") == "api" and not args.force_http:
             rows.append((src["id"], src["name"], search_url, src.get("check_result"),
-                         "API 接入（见 README「可用性复核 → 3. API 层」）"))
+                         "API 接入（见 docs/企查查API.md）"))
             continue
         if src.get("check_method") == "browser" and not args.force_http:
             rows.append((src["id"], src["name"], search_url, src.get("check_result"),
