@@ -49,7 +49,7 @@ def step_of(spec, av):
         return "B6"
     if prim and prim[0] in ("liepin", "boss-zhipin", "campus-site", "nowcoder", "yingjiesheng"):
         return "B7"
-    if prim and prim[0] in ("maimai", "kanzhun", "jobui"):
+    if prim and prim[0] in ("maimai", "jobui"):
         return "B8"
     if prim and prim[0] in ("jiemian", "36kr", "sogou-weixin"):
         return "B5"

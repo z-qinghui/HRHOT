@@ -152,31 +152,31 @@ fields:
   供应链与核心供应商: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：年报前五大供应商采购占比；非上市公开不可得}
   海外布局与国际化战略: {avail: W, primary: [company-site, 'cninfo-api:p_branchs'], backup: [jiemian], rule: 海外主体/办公室/语言版本/海外客户；无则写「未见海外布局」}
   # ── C4-G1 固定薪酬 ──
-  整体薪酬分位（行业P25/P50/P75）: {avail: I, primary: [jobui, kanzhun], backup: [liepin], rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2}
+  整体薪酬分位（行业P25/P50/P75）: {avail: I, primary: [jobui], backup: [liepin], rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2}
   分岗位/分城市/分职级薪资区间: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 薪资区间按岗位族×城市汇总（税前月薪 K × 月数，快照日期，样本数）}
-  职级体系: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: 职级序列命名（P/T/M）；口碑类置信 ≤2}
-  职级对应薪资带宽: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2，标样本数}
+  职级体系: {avail: M, primary: [maimai, jobui], backup: [liepin], rule: 职级序列命名（P/T/M）；口碑类置信 ≤2}
+  职级对应薪资带宽: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2，标样本数}
   应届生/社招起薪标准: {avail: W, primary: [liepin, nowcoder], backup: [boss-zhipin], rule: 应届岗/1-3 年岗 JD 薪资下限区间}
   校招薪资包: {avail: W, primary: [nowcoder, campus-site], backup: [yingjiesheng], rule: offer 帖/校招页披露的薪资包，标届别}
-  调薪规则（周期/幅度）: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  调薪规则（周期/幅度）: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
   # ── C4-G2 浮动薪酬与补贴 ──
-  绩效规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
-  绩效奖金比例/发放周期: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: JD 写明的绩效占比优先；口碑置信 ≤2}
-  年终奖规则（系数/时间/保底封顶）: {avail: M, primary: [liepin, maimai], backup: [kanzhun], rule: JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）}
-  项目奖金: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: 口碑类，置信 ≤2}
-  专项激励奖金规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  绩效规则: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
+  绩效奖金比例/发放周期: {avail: M, primary: [maimai, jobui], backup: [liepin], rule: JD 写明的绩效占比优先；口碑置信 ≤2}
+  年终奖规则（系数/时间/保底封顶）: {avail: M, primary: [liepin, maimai], backup: [jobui], rule: JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）}
+  项目奖金: {avail: M, primary: [maimai, jobui], backup: [liepin], rule: 口碑类，置信 ≤2}
+  专项激励奖金规则: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
   各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签出现的补贴项与频次（快照日期）}
-  加班工资与计算规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  加班工资与计算规则: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
   # ── C4-G3 社保公积金 ──
-  社保缴纳基数: {avail: M, primary: [maimai, kanzhun], rule: 口碑类（全额/最低基数），置信 ≤2}
+  社保缴纳基数: {avail: M, primary: [maimai, jobui], rule: 口碑类（全额/最低基数），置信 ≤2}
   社保缴纳比例: {avail: X, primary: [], rule: 按属地法定比例执行，无公司特定公开信息}
-  是否全额缴纳: {avail: M, primary: [maimai, kanzhun], backup: [liepin], rule: JD「全额五险一金」表述（置信 3）或口碑（≤2）}
-  公积金缴纳基数: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
+  是否全额缴纳: {avail: M, primary: [maimai, jobui], backup: [liepin], rule: JD「全额五险一金」表述（置信 3）或口碑（≤2）}
+  公积金缴纳基数: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
   公积金缴纳比例: {avail: W, primary: [liepin, boss-zhipin], backup: [maimai], rule: JD 明示比例（如 12%）；未明示再看口碑}
   是否封顶: {avail: X, primary: [], rule: 属个人合同/属地政策，无公开来源}
-  是否有补充公积金: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签是否出现「补充公积金」}
+  是否有补充公积金: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签是否出现「补充公积金」}
   补充商业保险与团体险: {avail: W, primary: [liepin, boss-zhipin], backup: [campus-site], rule: JD/校招页福利是否含补充医疗/商业保险及覆盖范围}
-  其他法定福利执行情况: {avail: M, primary: [maimai, kanzhun], backup: [qcc], rule: 口碑 + 劳动争议/欠薪类风险记录}
+  其他法定福利执行情况: {avail: M, primary: [maimai, jobui], backup: [qcc], rule: 口碑 + 劳动争议/欠薪类风险记录}
   # ── C4-G4 长期激励（期权/股权） ──
   期权/股权覆盖范围（全员/核心岗/管理层）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, liepin], rule: 上市取股权激励计划公告的激励对象范围与人数；非上市看 JD「期权」标签与口碑}
   期权授予条件: {avail: W, avail_nl: X, primary: [cninfo], rule: 仅上市主体：激励计划公告的授予/解锁业绩条件}
@@ -189,53 +189,53 @@ fields:
   分红政策: {avail: W, avail_nl: X, primary: [cninfo, cninfo-api], rule: 仅上市主体：最近年度分红方案（每 10 股派息、年份）}
   其他长期激励形式（限制性股票、员工持股计划等）: {avail: W, avail_nl: M, primary: [cninfo], backup: [maimai, qcc], rule: 员工持股平台（工商股东中的有限合伙）/限制性股票/持股计划}
   # ── C5-G1 基础假期福利 ──
-  法定年假+额外福利年假天数: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」}
-  年假规则: {avail: M, primary: [maimai, kanzhun], rule: 口碑类，置信 ≤2}
-  婚假: {avail: M, primary: [kanzhun, maimai], rule: 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）}
-  产假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
-  陪产假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
-  育儿假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
-  哺乳假: {avail: M, primary: [kanzhun, maimai], rule: 同上}
-  特色假期: {avail: W, primary: [liepin, campus-site], backup: [kanzhun], rule: 公司特有假期（生日假/关爱假等）}
-  节假日放假安排: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  法定假期执行情况: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  带薪事假/病假规则: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  全勤奖规则: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: JD 福利标签或口碑}
+  法定年假+额外福利年假天数: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」}
+  年假规则: {avail: M, primary: [maimai, jobui], rule: 口碑类，置信 ≤2}
+  婚假: {avail: M, primary: [jobui, maimai], rule: 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）}
+  产假: {avail: M, primary: [jobui, maimai], rule: 同上}
+  陪产假: {avail: M, primary: [jobui, maimai], rule: 同上}
+  育儿假: {avail: M, primary: [jobui, maimai], rule: 同上}
+  哺乳假: {avail: M, primary: [jobui, maimai], rule: 同上}
+  特色假期: {avail: W, primary: [liepin, campus-site], backup: [jobui], rule: 公司特有假期（生日假/关爱假等）}
+  节假日放假安排: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  法定假期执行情况: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  带薪事假/病假规则: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  全勤奖规则: {avail: M, primary: [jobui, maimai], backup: [liepin], rule: JD 福利标签或口碑}
   # ── C5-G2 日常员工福利 ──
-  节日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签（快照日期）}
-  生日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: 同上}
-  结婚/生育福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  节日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签（快照日期）}
+  生日福利: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: 同上}
+  结婚/生育福利: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
   年度体检: {avail: W, primary: [liepin, boss-zhipin], backup: [campus-site], rule: JD 福利标签是否含体检}
-  体检套餐标准: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  家属体检福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  班车/食堂/宿舍: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
-  下午茶: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
-  团建: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
-  旅游福利: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签}
-  礼品福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  内购福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  员工优惠政策: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  其他特色日常福利: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 以上未覆盖的福利项}
+  体检套餐标准: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  家属体检福利: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  班车/食堂/宿舍: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签}
+  下午茶: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签}
+  团建: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签}
+  旅游福利: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签}
+  礼品福利: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  内购福利: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  员工优惠政策: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  其他特色日常福利: {avail: W, primary: [campus-site, liepin], backup: [jobui], rule: 以上未覆盖的福利项}
   # ── C5-G3 职场制度与文化 ──
-  考勤制度: {avail: M, primary: [kanzhun, maimai], rule: 口碑类（打卡方式），置信 ≤2}
-  上下班时间: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 写明的工作时间}
-  是否弹性工作制: {avail: W, primary: [liepin, boss-zhipin], backup: [kanzhun], rule: JD 福利标签「弹性工作」出现频次}
+  考勤制度: {avail: M, primary: [jobui, maimai], rule: 口碑类（打卡方式），置信 ≤2}
+  上下班时间: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 写明的工作时间}
+  是否弹性工作制: {avail: W, primary: [liepin, boss-zhipin], backup: [jobui], rule: JD 福利标签「弹性工作」出现频次}
   远程/居家办公政策: {avail: W, primary: [liepin, boss-zhipin], backup: [maimai], rule: JD 是否标注可远程；无则写「未见远程岗位」}
-  加班规则与强度（含大小周/996）: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）}
+  加班规则与强度（含大小周/996）: {avail: M, primary: [jobui, maimai], backup: [liepin], rule: JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）}
   企业文化: {avail: W, primary: ['company-site:关于我们/文化', campus-site], rule: 官方使命/愿景/价值观原文}
-  内部沟通机制: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  内部沟通机制: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
   # ── C5-G4 发展与关怀福利 ──
   培训体系: {avail: W, primary: [campus-site, company-site], backup: [liepin], rule: 官方介绍的培训体系/企业大学}
-  新员工培训: {avail: W, primary: [campus-site], backup: [kanzhun], rule: 校招页的新人培养计划}
-  在职培训: {avail: W, primary: [liepin, campus-site], backup: [kanzhun], rule: JD 福利标签「带薪培训/定期培训」}
-  管理培训: {avail: M, primary: [campus-site, kanzhun], rule: 管培生项目/管理者培养计划}
-  学习补贴: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
-  考证福利: {avail: M, primary: [kanzhun, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
-  学历提升补贴: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  内部晋升机制: {avail: M, primary: [kanzhun, maimai], backup: [campus-site], rule: 晋升周期/评审方式，口碑置信 ≤2}
-  轮岗机制: {avail: M, primary: [campus-site, kanzhun], rule: 校招页或口碑}
-  职业发展通道: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 双通道（管理/专业）等官方表述}
-  员工关怀: {avail: W, primary: [campus-site, liepin], backup: [kanzhun], rule: 官方/JD 列出的关怀项}
-  心理健康与EAP: {avail: M, primary: [campus-site, kanzhun], rule: 是否有 EAP/心理咨询，未见则标 ➖}
-  亲子/养老相关福利: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
-  家庭关怀政策: {avail: M, primary: [kanzhun, maimai], rule: 口碑类，置信 ≤2}
+  新员工培训: {avail: W, primary: [campus-site], backup: [jobui], rule: 校招页的新人培养计划}
+  在职培训: {avail: W, primary: [liepin, campus-site], backup: [jobui], rule: JD 福利标签「带薪培训/定期培训」}
+  管理培训: {avail: M, primary: [campus-site, jobui], rule: 管培生项目/管理者培养计划}
+  学习补贴: {avail: M, primary: [jobui, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
+  考证福利: {avail: M, primary: [jobui, maimai], backup: [liepin], rule: 口碑类，置信 ≤2}
+  学历提升补贴: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  内部晋升机制: {avail: M, primary: [jobui, maimai], backup: [campus-site], rule: 晋升周期/评审方式，口碑置信 ≤2}
+  轮岗机制: {avail: M, primary: [campus-site, jobui], rule: 校招页或口碑}
+  职业发展通道: {avail: W, primary: [campus-site, liepin], backup: [jobui], rule: 双通道（管理/专业）等官方表述}
+  员工关怀: {avail: W, primary: [campus-site, liepin], backup: [jobui], rule: 官方/JD 列出的关怀项}
+  心理健康与EAP: {avail: M, primary: [campus-site, jobui], rule: 是否有 EAP/心理咨询，未见则标 ➖}
+  亲子/养老相关福利: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}
+  家庭关怀政策: {avail: M, primary: [jobui, maimai], rule: 口碑类，置信 ≤2}

@@ -15,8 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATE = os.path.join(ROOT, "process", "cdp")
 BASE = os.environ.get("CDP_PROXY", "http://localhost:3456")
-MIN_GAP = {"zhipin.com": 8, "maimai.cn": 8, "kanzhun.com": 6, "sogou.com": 6, "liepin.com": 4}
-DAY_CAP = {"zhipin.com": 60, "maimai.cn": 40, "kanzhun.com": 60, "sogou.com": 40}
+MIN_GAP = {"zhipin.com": 8, "maimai.cn": 8, "sogou.com": 6, "liepin.com": 4}
+DAY_CAP = {"zhipin.com": 60, "maimai.cn": 40, "sogou.com": 40}
 BLOCK = ("安全验证", "请完成验证", "滑动验证", "验证码", "访问过于频繁", "操作过于频繁", "异常访问", "人机验证",
          "请输入图中", "Access Denied", "403 Forbidden")
 LOGIN = ("登录后查看", "请先登录", "扫码登录", "登录/注册后", "登录查看更多")

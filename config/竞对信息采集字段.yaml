@@ -28,8 +28,8 @@ stats:
   analysis: 7
   raw_fields: 213
   source_rows: 90
-  sources: 30
-  channel_links: 412
+  sources: 29
+  channel_links: 411
   availability_listed:
     S: 24
     W: 73
@@ -1370,13 +1370,11 @@ categories:
             avail: I
             primary:
               - jobui
-              - kanzhun
             backup:
               - liepin
             rule: 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2
             channels:
               - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C4-G1-F02
             name: 分岗位/分城市/分职级薪资区间
@@ -1398,13 +1396,13 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup:
               - liepin
             rule: 职级序列命名（P/T/M）；口碑类置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C4-G1-F04
             name: 职级对应薪资带宽
@@ -1412,12 +1410,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2，标样本数
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G1-F05
             name: 应届生/社招起薪标准
             priority: 高
@@ -1456,12 +1454,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
       - name: 浮动薪酬与补贴
         id: C4-G2
         fields:
@@ -1471,25 +1469,25 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G2-F02
             name: 绩效奖金比例/发放周期
             priority: 高
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup:
               - liepin
             rule: JD 写明的绩效占比优先；口碑置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C4-G2-F03
             name: 年终奖规则（系数/时间/保底封顶）
@@ -1504,25 +1502,25 @@ categories:
               - liepin
               - maimai
             backup:
-              - kanzhun
+              - jobui
             rule: JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G2-F04
             name: 项目奖金
             priority: 中
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup:
               - liepin
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C4-G2-F05
             name: 专项激励奖金规则
@@ -1530,12 +1528,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G2-F06
             name: 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等）
             priority: 高
@@ -1559,12 +1557,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
       - name: 社保公积金
         id: C4-G3
         fields:
@@ -1574,12 +1572,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类（全额/最低基数），置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G3-F02
             name: 社保缴纳比例
             priority: 高
@@ -1594,13 +1592,13 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup:
               - liepin
             rule: JD「全额五险一金」表述（置信 3）或口碑（≤2）
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C4-G3-F04
             name: 公积金缴纳基数
@@ -1608,12 +1606,12 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G3-F05
             name: 公积金缴纳比例
             priority: 高
@@ -1644,12 +1642,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签是否出现「补充公积金」
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C4-G3-F08
             name: 补充商业保险与团体险
             priority: 中
@@ -1674,13 +1672,13 @@ categories:
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup:
               - qcc
             rule: 口碑 + 劳动争议/欠薪类风险记录
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
       - name: 长期激励（期权/股权）
         id: C4-G4
@@ -1820,83 +1818,83 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G1-F02
             name: 年假规则
             priority: 高
             avail: M
             primary:
               - maimai
-              - kanzhun
+              - jobui
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G1-F03
             name: 婚假
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F04
             name: 产假
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 同上
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F05
             name: 陪产假
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 同上
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F06
             name: 育儿假
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 同上
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F07
             name: 哺乳假
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 同上
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F08
             name: 特色假期
@@ -1906,60 +1904,60 @@ categories:
               - liepin
               - campus-site
             backup:
-              - kanzhun
+              - jobui
             rule: 公司特有假期（生日假/关爱假等）
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G1-F09
             name: 节假日放假安排
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F10
             name: 法定假期执行情况
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F11
             name: 带薪事假/病假规则
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G1-F12
             name: 全勤奖规则
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup:
               - liepin
             rule: JD 福利标签或口碑
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
       - name: 日常员工福利
@@ -1973,12 +1971,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签（快照日期）
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F02
             name: 生日福利
             priority: 高
@@ -1987,23 +1985,23 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: 同上
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F03
             name: 结婚/生育福利
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F04
             name: 年度体检
@@ -2024,24 +2022,24 @@ categories:
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F06
             name: 家属体检福利
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F07
             name: 班车/食堂/宿舍
@@ -2051,12 +2049,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F08
             name: 下午茶
             priority: 高
@@ -2065,12 +2063,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F09
             name: 团建
             priority: 高
@@ -2079,12 +2077,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F10
             name: 旅游福利
             priority: 高
@@ -2093,47 +2091,47 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G2-F11
             name: 礼品福利
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F12
             name: 内购福利
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F13
             name: 员工优惠政策
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G2-F14
             name: 其他特色日常福利
@@ -2143,12 +2141,12 @@ categories:
               - campus-site
               - liepin
             backup:
-              - kanzhun
+              - jobui
             rule: 以上未覆盖的福利项
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
       - name: 职场制度与文化
         id: C5-G3
         fields:
@@ -2157,12 +2155,12 @@ categories:
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类（打卡方式），置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G3-F02
             name: 上下班时间
@@ -2172,12 +2170,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 写明的工作时间
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G3-F03
             name: 是否弹性工作制
             priority: 高
@@ -2186,12 +2184,12 @@ categories:
               - liepin
               - boss-zhipin
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签「弹性工作」出现频次
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: boss-zhipin, name: BOSS直聘, url: 'https://www.zhipin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G3-F04
             name: 远程/居家办公政策
             priority: 高
@@ -2218,13 +2216,13 @@ categories:
               - 是否大小周/996
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup:
               - liepin
             rule: JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C5-G3-F06
@@ -2244,12 +2242,12 @@ categories:
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
         analysis:
           - {name: 职场氛围与管理风格, replaces: [职场氛围, 管理风格], basis: 加班规则与强度、组织模式与管理层级、口碑平台抽样（置信 ≤2）}
@@ -2277,11 +2275,11 @@ categories:
             primary:
               - campus-site
             backup:
-              - kanzhun
+              - jobui
             rule: 校招页的新人培养计划
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F03
             name: 在职培训
             priority: 中
@@ -2290,36 +2288,36 @@ categories:
               - liepin
               - campus-site
             backup:
-              - kanzhun
+              - jobui
             rule: JD 福利标签「带薪培训/定期培训」
             channels:
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F04
             name: 管理培训
             priority: 中
             avail: M
             primary:
               - campus-site
-              - kanzhun
+              - jobui
             backup: []
             rule: 管培生项目/管理者培养计划
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F05
             name: 学习补贴
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup:
               - liepin
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C5-G4-F06
@@ -2327,13 +2325,13 @@ categories:
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup:
               - liepin
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C5-G4-F07
@@ -2341,25 +2339,25 @@ categories:
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G4-F08
             name: 内部晋升机制
             priority: 高
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup:
               - campus-site
             rule: 晋升周期/评审方式，口碑置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
               - {id: campus-site, name: 企业校招官网, url: null}
           - id: C5-G4-F09
@@ -2368,12 +2366,12 @@ categories:
             avail: M
             primary:
               - campus-site
-              - kanzhun
+              - jobui
             backup: []
             rule: 校招页或口碑
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F10
             name: 职业发展通道
             priority: 高
@@ -2382,12 +2380,12 @@ categories:
               - campus-site
               - liepin
             backup:
-              - kanzhun
+              - jobui
             rule: 双通道（管理/专业）等官方表述
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F11
             name: 员工关怀
             priority: 中
@@ -2396,12 +2394,12 @@ categories:
               - campus-site
               - liepin
             backup:
-              - kanzhun
+              - jobui
             rule: 官方/JD 列出的关怀项
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F12
             name: 心理健康与EAP
             priority: 中
@@ -2411,33 +2409,33 @@ categories:
             avail: M
             primary:
               - campus-site
-              - kanzhun
+              - jobui
             backup: []
             rule: 是否有 EAP/心理咨询，未见则标 ➖
             channels:
               - {id: campus-site, name: 企业校招官网, url: null}
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
           - id: C5-G4-F13
             name: 亲子/养老相关福利
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}
           - id: C5-G4-F14
             name: 家庭关怀政策
             priority: 中
             avail: M
             primary:
-              - kanzhun
+              - jobui
               - maimai
             backup: []
             rule: 口碑类，置信 ≤2
             channels:
-              - {id: kanzhun, name: 看准网, url: 'https://www.kanzhun.com/'}
+              - {id: jobui, name: 职友集, url: 'https://www.jobui.com/'}
               - {id: maimai, name: 脉脉, url: 'https://maimai.cn/'}

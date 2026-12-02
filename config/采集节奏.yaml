@@ -29,7 +29,7 @@ baseline:
     - {id: B5, avail: W, do: '事件回溯 24 个月（不用 latest 水位线）：界面/36氪/搜狗微信/官网新闻 → 情报库 待复核 → 复核 → src --intel 落卡', login: false}
     - {id: B6, avail: W, do: '招投标与标准：中国政府采购网、全国标准信息公共服务平台', login: false}
     - {id: B7, avail: W+M, do: '招聘首轮快照：猎聘（免登录）+ BOSS直聘（登录态）→ process/jobs/<简称>/<日期>.json；按岗位族×城市汇总薪资/福利标签/部门', login: BOSS}
-    - {id: B8, avail: M, do: '口碑抽样：看准网、职友集、脉脉（登录态）；置信 1~2，值以「🔸低置信」开头，写明「据 N 条」', login: 脉脉}
+    - {id: B8, avail: M, do: '口碑抽样：职友集（免登录）、脉脉（登录态）；置信 1~2，值以「🔸低置信」开头，写明「据 N 条」', login: 脉脉}
     - {id: B9, avail: I, do: '推断类字段：依据 ≥2 个已采字段，值里写明依据字段 ID，置信 ≤3', login: false}
     - {id: B10, avail: '-', do: '收口：card.py gaps（应为 0 待采）→ sync → check → stale → 写总结与分析结论 → seal', login: false}
   acceptance:                # 验收：python3 tools/baseline.py report <简称>
