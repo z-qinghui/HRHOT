@@ -342,7 +342,7 @@ categories:
             backup:
               - jiemian
               - sogou-weixin
-            rule: 事件型，以情报库条目为主源；近 24 个月，写奖项名+颁发方+年份
+            rule: 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写奖项名+颁发方+年份
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
@@ -360,7 +360,7 @@ categories:
             backup:
               - cninfo-api:p_com_tendering
               - ccgp
-            rule: 事件型，以情报库条目为主源；近 24 个月，写合作方+内容+日期
+            rule: 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写合作方+内容+日期
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
@@ -419,7 +419,7 @@ categories:
             backup:
               - qimai
               - jiemian
-            rule: 近 12 个月发布/升级事件清单（日期+内容）
+            rule: 近 6 个月（按采集窗口）发布/升级事件清单（日期+内容）
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
@@ -523,7 +523,7 @@ categories:
             backup:
               - 36kr
               - cninfo
-            rule: 事件型；近 12 个月管理层公开表态/公告的战略方向
+            rule: 事件型；近 6 个月（按采集窗口）管理层公开表态/公告的战略方向
             channels:
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
               - {id: company-site, name: 企业官网, url: null}

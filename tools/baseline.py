@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""T0 建卡首轮全量（基线）的编排与验收。定义见 config/采集节奏.yaml 的 baseline。
+"""T0 采集的编排与验收。步骤与时间窗口定义见 config/采集节奏.yaml。
 
-  plan   <简称>   出这张卡的分步工作清单：每一步（B1~B10）涉及哪些待采字段、去哪个信源、按什么口径
+  plan   <简称> [--window full|1m|6m]
+                  出这张卡的分步工作清单：每一步（B1~B10）涉及哪些字段、去哪个信源、按什么口径、往回看多久。
+                  full 全量（默认）：待采 + 渠道未执行的字段；1m / 6m 增量：另加核验日期早于窗口起点的已采字段
   report <简称…>  验收报告：按分组/可得性统计 已采/应采、列出仍待采的字段、渠道未执行的字段、低置信字段
                   （不带简称 = 友商清单全部）；--write 同时写 process/baseline/<日期>-验收报告.md
   退出码：report 时任一张卡仍有 ⬜ 待采 → 1（T0 未验收通过）
@@ -10,12 +12,13 @@
 本脚本不联网、不采集：S 级走 qcc.py / cninfo.py，W/M 级由 Agent 按 plan 用浏览器逐信源取证后
 `card.py src` + `card.py set` 落卡。它只回答「还差什么、去哪采、验收过没过」。
 """
-import argparse, collections, io, os, sys
+import argparse, collections, datetime, io, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import yaml
 import card as C
+import window as W
 
 AV = ["S", "W", "M", "I", "X"]
 AVN = {"S": "API直取", "W": "公开网页", "M": "登录/口碑", "I": "推断", "X": "不可得"}
@@ -59,25 +62,48 @@ def step_of(spec, av):
 def cmd_plan(a):
     path, t, listed = load_card(a.company)
     specs = C.field_specs()
-    with io.open(os.path.join(C.CONFIG, "采集节奏.yaml"), encoding="utf-8") as fh:
-        steps = (yaml.safe_load(fh) or {}).get("baseline", {}).get("steps") or []
+    cfg = W.load()
+    steps = cfg.get("steps") or []
+    wkey, win = W.get(a.window, cfg)
+    today = datetime.date.today()
     meta = C.company_meta(a.company)
-    todo = [f for f in C.fields(t) if f["status"].startswith("⬜") or not f["status"]]
+    # 增量窗口：核验日期早于窗口起点的已采字段也要复核
+    days = max([int(v or 0) for v in (win.get("kinds") or {}).values()] or [0])
+    cutoff = str(today - datetime.timedelta(days=days)) if W.is_incremental(wkey, win) and days else None
+    todo = []
+    for f in C.fields(t):
+        if f["status"].startswith("⬜") or not f["status"]:
+            todo.append((f, "待采"))
+        elif f["status"].startswith("➖") and f["value"].startswith("渠道未执行"):
+            todo.append((f, "补采"))
+        elif cutoff and C.filled(f) and (f["date"] or "") < cutoff:
+            todo.append((f, "复核"))
     by = collections.OrderedDict((s["id"], []) for s in steps)
-    for f in todo:
+    for f, why in todo:
         sp = specs.get(f["id"], {})
-        by.setdefault(step_of(sp, C.avail_of(sp, listed)), []).append((f, sp))
+        by.setdefault(step_of(sp, C.avail_of(sp, listed)), []).append((f, sp, why))
+    cnt = collections.Counter(w for _, w in todo)
     print("# T0 工作清单 · %s（%s｜%s）" % (a.company, meta.get("full") or "", "上市轨" if listed else "非上市轨"))
     print("主体口径：%s" % C.entity_line(meta))
-    print("待采 %d 个字段；卡片 %s\n" % (len(todo), os.path.relpath(path, C.ROOT)))
+    print("窗口：%s（--window %s）｜ 字段范围：%s" % (win.get("name"), wkey, win.get("fields")))
+    print("涉及 %d 个字段（待采 %d、补采 %d、复核 %d）；卡片 %s" % (
+        len(todo), cnt["待采"], cnt["补采"], cnt["复核"], os.path.relpath(path, C.ROOT)))
+    print("定期报告：%s\n" % cfg.get("disclosure_rule"))
     for s in steps:
         rows = by.get(s["id"]) or []
-        print("## %s ｜ %s ｜ 登录/凭证：%s ｜ 涉及待采字段 %d 个" % (s["id"], s["do"], s.get("login") or "否", len(rows)))
-        for f, sp in rows:
-            print("  - %s %s [%s] ｜ 主 %s ｜ 备 %s ｜ %s" % (
-                f["id"], f["name"], f["prio"], "、".join(sp.get("primary") or []) or "—",
-                "、".join(sp.get("backup") or []) or "—", sp.get("rule") or ""))
+        kind = s.get("window") or "snapshot"
+        print("## %s ｜ %s ｜ 登录/凭证：%s ｜ 涉及字段 %d 个" % (s["id"], s["do"], s.get("login") or "否", len(rows)))
+        print("  时间范围（%s）：%s" % (W.KIND_NAMES.get(kind, kind), W.span(win, kind, today)))
+        if s["id"] == "B5":
+            print("  里程碑事件（%s 等）：%s" % ("、".join((cfg.get("milestone_keywords") or [])[:6]),
+                                         W.span(win, "milestone", today)))
+        for f, sp, why in rows:
+            print("  - [%s] %s %s [%s] ｜ 主 %s ｜ 备 %s ｜ %s%s" % (
+                why, f["id"], f["name"], f["prio"], "、".join(sp.get("primary") or []) or "—",
+                "、".join(sp.get("backup") or []) or "—", sp.get("rule") or "",
+                "｜上次核验 %s" % f["date"] if why == "复核" else ""))
         print()
+    print("带发布日期的内容只取上述时间范围内的；窗口外的旧内容不入库、不落卡。")
     print("落卡：card.py src <卡> --id <信源id> --url <具体页面URL> --excerpt <摘录> → card.py set <卡> <字段ID> --value … --src S# --conf N --status 已验证")
     print("查无：card.py set <卡> <字段ID> --status 不适用 --value '已查无此项：<查了哪些信源、日期>'")
 
@@ -96,7 +122,7 @@ def stat(short):
 def cmd_report(a):
     shorts = a.company or [c["short"] for c in companies()]
     out, fail = [], False
-    out.append("# T0 建卡首轮全量 · 验收报告（%s）\n" % C.today())
+    out.append("# T0 验收报告（%s）\n" % C.today())
     out.append("| 友商 | 轨 | 已采/应采 | 完成度 | 高优先 | 已验证 | 低置信 | 查无/未执行 | 不适用(不计分母) | 仍待采 | 验收 |")
     out.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     detail = []
@@ -154,7 +180,9 @@ def cmd_report(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
-    x = s.add_parser("plan"); x.add_argument("company"); x.set_defaults(fn=cmd_plan)
+    x = s.add_parser("plan"); x.add_argument("company")
+    x.add_argument("--window", choices=W.names(), help="采集时间窗口，缺省 full（全量）")
+    x.set_defaults(fn=cmd_plan)
     x = s.add_parser("report"); x.add_argument("company", nargs="*"); x.add_argument("--write", action="store_true")
     x.set_defaults(fn=cmd_report)
     a = p.parse_args()

@@ -4,7 +4,7 @@
 命令：
   add     写入一条情报（自动生成 id/采集时间/主题/标签，校验并按 URL 去重）
   review  人工复核：改状态/复核意见/复核人
-  latest  查某信源（可限企业）已入库的最新发布日期，作增量采集水位线
+  latest  查某信源（可限企业）已入库的最新发布日期（查看用；采集范围由 --window 时间窗口决定）
   list    按条件列出（可按 --field 查某卡片字段的候选情报；--json 供 card.py 消费）
   show    看一条情报全文（--json 供 card.py 的 --intel 引用）
   check   全库校验（exit 1 = 有错误），并按采集日期统计条数
@@ -19,7 +19,7 @@
 **状态变化不移动文件**：review / card.py src --intel 只改文件内的 status，文件留在原状态目录；
 要按当前状态重新分组时显式运行 `repair`（幂等）。check 对「目录状态 ≠ 当前状态」只做统计，不报错。
 已驳回条目保留在库里（URL 去重要用），但 list 默认不返回，需 --status 已驳回 或 --all 才列出。
-列表/水位线/校验都扫目录，不依赖索引文件；也认旧版平铺/仅日期目录的文件，repair 可归位。
+列表/最新日期/校验都扫目录，不依赖索引文件；也认旧版平铺/仅日期目录的文件，repair 可归位。
 """
 import argparse, datetime, json, os, random, re, string, sys
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode

@@ -7,7 +7,7 @@
 
 | 形态 | 用途 | 凭证 | 上下文成本 |
 |---|---|---|---|
-| **CLI（主路径）** | 批量采集、cron、落盘 JSON、抽字段写卡 | 本机 `~/.qcc/config.json` | 零（结果只在脚本里） |
+| **CLI（主路径）** | 批量采集、落盘 JSON、抽字段写卡 | 本机 `~/.qcc/config.json` | 零（结果只在脚本里） |
 | **MCP（探索层）** | 对话里临时查一家企业、探接口与参数 | 同一条 Bearer | 高（工具 schema 常驻每轮） |
 
 `qcc-agent-cli` 本身就是对 MCP 服务 `https://agent.qcc.com/mcp` 的封装（按服务走 `/{server}/stream`），
@@ -48,12 +48,7 @@ python3 tools/qcc.py collect --company 北京容联易通信息技术有限公�
 `tool` 必须人工指定——关键词自动匹配会选中语义相邻但错误的接口（「简称」→`verify_company_accuracy`、
 「合规情况」→`get_tax_violation`），`qcc.py map` 只作候选提示。
 
-**定时任务**（信源表里 qcc 已是 `check_method: api`，浏览器层会自动跳过它）
-
-```bash
-# 每周一 09:10 采集全部友商；日志在 process/qcc/_logs/
-10 9 * * 1 cd /home/xiaoming.zhou/myproject/HRHOT && ./tools/run_qcc_collect.sh >> process/qcc/_logs/cron.log 2>&1
-```
+**不设定时任务**：企查查采集由人工发起（T0 的 B1 步），逐家执行 `python3 tools/qcc.py collect --company <法人全称> --write-card output/情报卡/<简称>.md`。
 
 **MCP（按需加载，勿常驻）**
 

@@ -1,5 +1,5 @@
 # 友商公司清单（主数据）。情报库「提及企业」只能取 short 值。
-# 新增友商：追加一条 → python3 tools/baseline.py plan <简称>（建卡首轮全量，见 config/采集节奏.yaml 的 T0）。
+# 新增友商：追加一条 → python3 tools/baseline.py plan <简称> --window full（全量，见 config/采集节奏.yaml）。
 # 字段：
 #   short      简称（卡片文件名、情报库 companies 用它）
 #   full       采集用的工商主体全称（企查查/巨潮按它查）

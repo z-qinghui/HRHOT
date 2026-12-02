@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""T2 页面指纹检测：官网/校招站内容变了才入库，没变不入库。
+"""页面指纹检测：官网/校招站内容变了才入库，没变不入库。
 
 做什么
     1. 从 process/entities.yaml 取每家友商官网（企查查「是否是官网=是」的网址），
@@ -191,7 +191,7 @@ def check_page(state, key, url, now, dry):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="T2 页面指纹检测")
+    ap = argparse.ArgumentParser(description="页面指纹检测")
     ap.add_argument("--company", help="只检查某家（简称或全称）")
     ap.add_argument("--dry-run", action="store_true", help="只检查，不落盘")
     ap.add_argument("--show", metavar="简称", help="查看某家当前监测状态")

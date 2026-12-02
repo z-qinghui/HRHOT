@@ -17,7 +17,7 @@
 | 1 | `README.md` 一~五节 | 交付物、可得性、T0/增量、情报库流转、人机分工 |
 | 2 | `config/友商清单.yaml` | 每家的法人主体、是否上市、主体口径标注（`scope_tag`） |
 | 3 | `config/字段口径.yaml` | 字段的唯一人工入口：合并、分析项、可得性、主/备信源、取数口径 |
-| 4 | `config/采集节奏.yaml` | T0 全量步骤（B1~B10）与验收、T1~T4、事件流、cron |
+| 4 | `config/采集节奏.yaml` | T0 步骤（B1~B10）与验收、采集时间窗口（full / 1m / 6m）；项目不设定时任务 |
 | 5 | `docs/T0执行手册.md` | **采集落卡的操作规范**（取数方式、落卡命令、四类「没有值」、不许做的事） |
 | 6 | 按任务：`docs/信源维护.md`、`docs/企查查API.md`、`docs/巨潮API.md`、`docs/巨潮接口清单.md` | 改信源表、调 API 时再读 |
 
@@ -32,14 +32,15 @@
 | 生成字段表（叠加字段口径）并反写信源表 coverage/role/stats | `python3 tools/csv_to_yaml.py` | 5 类 / 20 组 / 165 采集字段 + 7 分析项；口径有问题会列出并拒绝生成 |
 | 校验信源表 ↔ 字段表 | `python3 tools/validate_sources.py --check` | `0 error / 0 warning` |
 | 生成卡片模板 | `python3 tools/gen_intel_card.py` | `ok 165` |
-| 校验采集节奏 | `python3 tools/validate_cadence.py` | 0 error；4 档覆盖 20 分组 / 165 字段 |
+| 校验采集节奏 | `python3 tools/validate_cadence.py` | 0 error；3 个窗口、10 步覆盖 165 字段、无定时任务配置 |
 
-### 3.2 T0 建卡首轮全量
+### 3.2 T0 采集（全量 / 增量）
 
 | 目的 | 命令 | 说明 |
 |---|---|---|
 | 建卡 | `python3 tools/card.py init <简称>` | 抬头/主体口径取自友商清单；`X` 级字段预置 ➖ |
-| 分步工作清单 | `python3 tools/baseline.py plan <简称>` | 每步涉及的待采字段、主/备信源、口径 |
+| 分步工作清单 | `python3 tools/baseline.py plan <简称> [--window full\|1m\|6m]` | 每步涉及的字段（待采 / 补采 / 复核）、主/备信源、口径、**时间范围**；缺省 `full` |
+| 窗口起止日期 | `python3 tools/window.py` | 三个窗口各类内容今天对应的日期范围 |
 | 待采清单 | `python3 tools/card.py gaps <卡> [--avail SW] [--strict]` | `--strict`：仍有待采则退出码 1 |
 | 验收报告 | `python3 tools/baseline.py report [<简称>…] [--write]` | 任一卡仍有 ⬜ 待采 → 退出码 1；`--write` 落 `process/baseline/` |
 
@@ -60,7 +61,7 @@
 | 目的 | 命令 | 说明 |
 |---|---|---|
 | 读一个页面（含登录态站点） | `python3 tools/cdp.py get '<url>' [--scroll N] [--links] [--js …] [--max N]` | 经 CDP Proxy 操作**用户正在用的 Chrome**；只读；按站点排队限速；用完自动关 tab |
-| 每周事件流 / 页面指纹 | `tools/run_weekly.sh [qcc|site|news]` | cron：每周一 09:10；失败看 `process/weekly/LAST_FAILED` |
+| 资讯采集 / 页面指纹 | `python3 tools/news_watch.py --window full\|1m\|6m [--company …] [--dry-run]`、`python3 tools/site_watch.py [--company …]` | 人工发起；资讯只收窗口内发布的，进情报库「待复核」；渲染失败单列，不当作「没新增」 |
 | 信源可用性复核 | `python3 tools/check_sources.py [--write]`、`./tools/run_browser_check.sh [--ids …]` | 报告落 `process/` |
 
 `cdp.py` 退出码：3 = 风控/验证页或当日上限（站点冷却 20 分钟，**停止该站点**、不绕过）；4 = 正文为空（不当作「没有数据」）；5 = 登录墙（只影响本页）。
@@ -74,7 +75,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 | 写一条情报 | `python3 tools/intel.py add --title … --summary … --url … --published … --source <信源 name> --company <简称> --field <字段名,…>` | 状态=待复核，落 `output/情报库/<采集日期>/待复核/<标题>.yaml`；URL 去重 |
 | 复核 | `python3 tools/intel.py review <id> --status 已入库｜已驳回 --reviewer <人> [--reason 噪音｜同名误报｜字段误判｜日期不可信｜重复｜测试] [--field …]` | 驳回必须带 `--reason`；**文件不移动** |
 | 列表 | `python3 tools/intel.py list [--status 待复核] [--company …] [--field …] [--all] [--json]` | 默认不含已驳回 |
-| 水位线 / 查看 / 校验 | `intel.py latest --source …`、`show <id>`、`check` | `check` 0 error |
+| 最新日期 / 查看 / 校验 | `intel.py latest --source …`、`show <id>`、`check` | `check` 0 error |
 | 显式归位 | `python3 tools/intel.py repair` | 按当前状态重新分目录；只在用户要求或字段表合并后跑 |
 
 ### 3.6 情报卡
@@ -110,7 +111,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 8. **主体口径**：按 `config/友商清单.yaml` 的法人主体取数；`scope_tag` 非空（知鸟＝母公司口径）时，属于法人主体而非业务线的数据必须带〔标注〕。上市状态要把法人主体与集团上市主体分开写。
 9. **情报库**：只经 `intel.py add` 写入，新条目一律「待复核」；Agent 不替人把自己采的情报批成「已入库」（除非用户明确授权本轮代审）；卡片引用情报只用 `src --intel`，不手抄标题/URL；状态变化不移动文件。
 10. **浏览器是用户本人的登录态**：只走 `tools/cdp.py`。允许**按需**点开帖子/职位详情（`--posts` 取脉脉帖子详情 URL、`--click-text` 点内容条目；先读列表再挑相关的点，每主题 2~3 条，不无脑点）；除此之外只读，不点任何会产生动作的按钮（发送/评论/点赞/关注/沟通/投递）；遇验证码/风控立即停该站点，不绕过；不碰用户已有的 tab。
-11. **计费与令牌**：企查查、巨潮按调用计费，能 `--reuse` 就复用；巨潮 token 过期只引导人工更新；不购买包时长；巨潮不进 cron。
+11. **计费与令牌**：企查查、巨潮按调用计费，能 `--reuse` 就复用；巨潮 token 过期只引导人工更新；不购买包时长。
 12. **密钥**只放 `config/.env`（600、已 gitignore）；不打印、不进命令行、不提交。
 13. **输出分区**：`output/` 只放交付物；原始响应、快照、日志、报告进 `process/`；文档进 `docs/`；`config/` 只放机读配置。
 14. **巨潮原始 JSON 保留英文键**；中文名只进 `中文数据.json`；落卡用 `cninfo.py card`；计数取 `total`，不数本页条数。
@@ -118,26 +119,37 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 
 ## 5. 标准工作流
 
-### 5.1 新友商入库 / 首轮全量（T0）
+### 5.1 新友商入库 / 全量（`--window full`）
 
 ```
 0. 友商清单登记：short / full（法人主体）/ brand / listed / scope_tag / entity_note
 1. card.py init <简称>                      → X 级字段预置 ➖
 2. B1 qcc.py collect --write-card           → 工商/股东/资质/风险（S）
 3. B2 cninfo.py check → collect --write-card → 上市轨或非上市轨+cid 组（S；405 先引导人工更新 token）
-4. baseline.py plan <简称>                  → 按 docs/T0执行手册.md 做 B3~B9（官网深层栏目 / 法定披露 / 事件回溯入库 / 招投标与标准 / 招聘快照 / 口碑抽样 / 推断）
+4. baseline.py plan <简称> --window full    → 按 docs/T0执行手册.md 做 B3~B9（官网深层栏目 / 法定披露 / 资讯与里程碑事件入库 / 招投标与标准 / 招聘快照 / 口碑抽样 / 推断），时间范围以清单为准
 5. B10 收口：card.py gaps --strict（0 待采）→ sync → check → stale → 写顶部一页结论 → seal K:TOP → seal T:TOP
 6. baseline.py report <简称> --write        → 验收通过才算建卡完成
 ```
 
 多家并行时：一家一个执行者、只改自己的卡；浏览器由 `cdp.py` 全局排队。
 
-### 5.2 增量（T1~T4）与事件流
+### 5.2 增量（`--window 1m` / `6m`）
 
-- **cron**（每周一）：`run_weekly.sh` = 企查查 T1 + 官网页面指纹 + 资讯采集；自动发现的内容一律进情报库「待复核」。
-- **人工复核**后，事件类字段落卡：`card.py candidates` → `src --intel` → `set`。
-- T2/T3/T4 到期时：`card.py gaps` 看「已查无此项 / 渠道未执行」与过期字段，按 `docs/T0执行手册.md` 的同一套规范重采对应分组。
-- 资讯采集的质量关（宁漏勿错）：标题含企业词、有可信发布日期、命中 `config/资讯监测.yaml` 排除规则即丢弃、同 URL 去重。新出现的噪音/同名误报先补排除规则再驳回。
+项目**不设任何定时任务**，增量也是人发起的一轮 T0，步骤与规范同 5.1，只是范围收窄：
+
+```
+1. baseline.py plan <简称> --window 1m      → 清单含三类字段：待采 / 补采（上轮渠道未执行）/ 复核（核验日期早于窗口起点）
+2. B1 qcc.py collect --write-card；上市主体或需要时 B2 巨潮
+3. news_watch.py --window 1m --company <简称> → 窗口内的资讯进情报库「待复核」
+4. site_watch.py --company <简称>            → 官网栏目指纹有变化才需要重读
+5. 按清单做 B3~B9：带发布日期的内容只取清单里写明的时间范围；复核字段有变化才 set，无变化不动
+6. 人工复核情报后事件类字段落卡：card.py candidates → src --intel → set
+7. B10 收口：gaps --strict → sync → check → stale（有待刷新才重写一页结论并 seal）→ baseline.py report
+```
+
+- 没人发起就不采；不要自己建 cron、systemd timer 或循环脚本。
+- 资讯入库的质量关（宁漏勿错）：标题含企业词、有可信发布日期、**发布日期在本轮窗口内**、命中 `config/资讯监测.yaml` 排除规则即丢弃、同 URL 去重。新出现的噪音/同名误报先补排除规则再驳回。
+- 窗口外的旧内容不入库、不落卡；全量窗口下里程碑事件（融资/上市/并购/更名等）例外，放宽到 24 个月。
 
 ### 5.3 改字段 / 改信源
 
@@ -164,7 +176,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 ## 7. 排错索引
 
 - 系统 `python3` 是 3.7.3（PyYAML 装在这里）；不要用 3.8+ 语法（海象、`dict | dict`、`str.removeprefix`）。
-- `qcc` CLI 在 `~/.npm-global/bin`，`qcc.py` 与 cron 脚本会自行补 PATH。
+- `qcc` CLI 在 `~/.npm-global/bin`，`qcc.py` 会自行补 PATH。
 - 企查查网页有登录墙 → 走 API，不抓网页。巨潮 `405` = token 过期；`415` = 未购包时长。
 - 「卡片字段与模板不一致」→ 字段表改过但卡没迁移（§5.3）。
 - 「提及字段不在字段表」→ 情报库里是合并前的旧字段名，跑 `intel.py repair`。

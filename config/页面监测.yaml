@@ -1,4 +1,4 @@
-# 页面监测配置（T2 页面指纹检测的输入）
+# 页面监测配置（页面指纹检测 tools/site_watch.py 的输入；T0 的 B3 步人工发起）
 #
 # 谁读：tools/site_watch.py。官网域名默认取 process/entities.yaml 的 official_site（企查查
 # 「是否是官网=是」的网址）；个别友商官网取不到或需要覆盖时，在 companies 里写 site。
@@ -51,7 +51,7 @@ companies:
       - {name: 开放平台,   path: /platform.html,    fields: [上下游与生态合作方]}
       - {name: 国际版,     path: /en/index.html,    fields: [海外布局与国际化战略, 产品用户规模]}
     # 以下栏目真实存在，但整页 JS 渲染，HTTP 指纹拿不到正文（2026-12-02 实测 0 字），site_watch 监测不了，
-    # 需要时用 tools/cdp.py 人工/按 T2 档读取，不放进每周 cron 以免每周报 js_rendered：
+    # 需要时用 tools/cdp.py 人工读取，不放进页面指纹检测以免每次报 js_rendered：
     #   /project/Contact/index.html 公司简介（?tab=mdl02 荣誉、?tab=mdl03 地址）｜/marketing/TC110001 客户案例
     #   /marketing/TC110003 媒体报导｜/marketing/TC110004 最新活动｜/marketing/TP110003 产品功能
     #   /project/companyTrain/index.html 企培平台｜/project/Market/index.html 渠道合作
@@ -69,6 +69,6 @@ companies:
       - {name: 投资者公告, path: /relationship/relationship_announcement.html, fields: [近期战略规划, 分红政策]}
       - {name: 招聘,       path: /talent_recruitment.html,           fields: [年度招聘计划, 校招/社招招聘侧重]}
     # 路径取自官网导航脚本 js/amarsoft_head.js（2026-12-02）。/case.html（案例）、/case_custom_list.html（客户列表）正文靠 JS 渲染
-    # （HTTP 只得 180 字），不进每周监测，需要时用 tools/cdp.py 读。
+    # （HTTP 只得 180 字），不进页面指纹检测，需要时用 tools/cdp.py 读。
 
 # 整页 JS 渲染（可见正文 < 200 字）时脚本标 js_rendered，应改走浏览器版采集器，而不是静默当作没变。

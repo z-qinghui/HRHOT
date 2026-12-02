@@ -3,7 +3,7 @@
 
 两种引擎：
 - playwright（默认）：用 Node Playwright 自带的 Chromium，管道连接，**不会触发 Chrome 的
-  「要允许远程调试吗」授权弹窗**，适合无人值守；登录态保存在持久 profile 里。
+  「要允许远程调试吗」授权弹窗**；登录态保存在持久 profile 里。
 - cdp：通过 web-access 的 cdp-proxy 连本机 Chrome（9222），适合临时借用日常浏览器。
   注意 Chrome 144+ 每次连接可能弹一次授权，无法用参数关闭。
 

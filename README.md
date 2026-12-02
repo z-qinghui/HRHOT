@@ -40,18 +40,26 @@
 
 ## 三、什么时候采
 
-**先全量、后增量。** 一张新卡必须先跑完 T0，之后 T1~T4 才有意义。
+**只有 T0 一种模式：人发起、Agent 执行，不设任何定时任务。** 每一轮选一个采集时间窗口：
 
-| 档 | 内容 | 多久一次 | 怎么触发 |
-|---|---|---|---|
-| **T0 建卡首轮全量** | 全部 20 个分组、全部应采字段；事件回溯 24 个月 | 新友商入库 / 字段表结构变更 / 每年一次 | 👤 手动发起，Agent 执行（[docs/T0执行手册.md](docs/T0执行手册.md)） |
-| T1 周更 | 企业主体、经营与资本 | 每周一 | 🤖 cron |
-| T2 月更 | 业务产品、市场定位、商业模式与壁垒 | 每月 1 日 | 🤖 采集 + 👤 复核后落卡 |
-| T3 季更 / 事件 | 组织与人才 | 每季度或有信号时 | 👤 手动 |
-| T4 年更 | 薪酬激励、综合福利 | 每年或友商调整时 | 👤 手动 |
+| 窗口 | 命令参数 | 采哪些字段 | 带发布日期的内容往回看多久 | 什么时候用 |
+|---|---|---|---|---|
+| **全量** | `--window full`（默认） | 待采字段 + 上一轮「渠道未执行」的字段 | 资讯 6 个月；里程碑事件 24 个月；临时公告、招投标、口碑 12 个月；定期报告取最近一个完整财年年报及其后的半年报/季报 | 新友商入库、字段表结构变更、距上次全量超过 12 个月 |
+| **增量 · 近一月** | `--window 1m` | 同上 + 核验日期早于 30 天前的已采字段（复核有无变化） | 全部 30 天 | 例行跟进（建议每月一次）、友商出现公开动向后 |
+| **增量 · 近半年** | `--window 6m` | 同上 + 核验日期早于 180 天前的已采字段 | 全部 180 天 | 超过一个月没跟进时补课、上一轮有信源被挡需要补采 |
 
-T0 的验收只有一条：**每个应采字段要么有值，要么写明为什么没有**，不留无说明的「待采」
-（`python3 tools/baseline.py report`）。另有一条**事件流**：每周自动采媒体资讯与官网变化，统一进情报库「待复核」。
+- 时间窗口只约束**带发布日期的内容**（资讯、公告、中标、口碑帖）。工商登记、官网栏目、在招岗位这类现状数据每轮都取当前快照。
+- 全量的资讯只看 6 个月，是因为产品发布、合作、奖项半年后基本失效；融资、上市/退市、并购、更名、控制权变更这类**里程碑事件**放宽到 24 个月，避免漏掉仍然有效的大事。关键词见 `config/采集节奏.yaml` 的 `milestone_keywords`。
+- 窗口重叠无害：同一 URL 的情报只入库一次。窗口外的旧内容不入库、不落卡。
+- 起止日期随时可查：`python3 tools/window.py`。
+
+```bash
+python3 tools/baseline.py plan <简称> --window 1m        # 本轮工作清单：每步涉及的字段与时间范围
+python3 tools/news_watch.py --window 1m [--company <简称>]  # 资讯采集（进情报库「待复核」）
+python3 tools/baseline.py report <简称>                  # 验收
+```
+
+验收只有一条：**每个应采字段要么有值，要么写明为什么没有**，不留无说明的「待采」。
 
 ## 四、情报库怎么流转
 
@@ -103,19 +111,19 @@ HRHOT/
 | `config/字段口径.yaml` | **字段的唯一人工入口**：合并规则、分析项、可得性、主/备信源、取数口径 | 人 |
 | `config/竞对信息采集字段.yaml` | 字段表（165 字段，带 ID/别名/可得性/主备信源/口径） | 生成物（`csv_to_yaml.py`） |
 | `config/采集渠道信源.yaml` | 信源属性（URL、检索入口、可信度、登录门槛、复核结论）；`coverage`/`role`/`stats` 为生成物 | 人（生成块除外） |
-| `config/采集节奏.yaml` | T0 全量 + T1~T4 增量 + 事件流 + cron | 人 |
+| `config/采集节奏.yaml` | T0 步骤（B1~B10）、验收标准、采集时间窗口（全量 / 近一月 / 近半年）；无定时任务 | 人 |
 | `config/页面监测.yaml`、`config/资讯监测.yaml` | 官网监测页面、资讯采集关键词与排除规则 | 人 |
 | `config/企查查工具映射.yaml`、`config/巨潮接口映射.yaml`、`config/巨潮采集列.yaml` | 字段 → API 工具/接口/取值路径 | 人 / 半自动 |
 | `config/.env` | API 凭证（600，不进版本库） | 人 |
 
 | 脚本 | 作用 |
 |---|---|
-| `tools/baseline.py` | T0：`plan <简称>` 出分步工作清单，`report` 出验收报告 |
+| `tools/baseline.py`、`tools/window.py` | T0：`plan <简称> --window full\|1m\|6m` 出分步工作清单，`report` 出验收报告；`window.py` 打印各窗口的起止日期 |
 | `tools/card.py` | 情报卡：`init / src / set / gaps / candidates / sync / stale / seal / check` |
 | `tools/intel.py` | 情报库：`add / review / list / latest / show / check / repair` |
 | `tools/qcc.py`、`tools/cninfo.py` | 企查查、巨潮 API 采集与落卡 |
 | `tools/cdp.py` | 浏览器取数（用户已登录的 Chrome，只读、按站点限速排队） |
-| `tools/site_watch.py`、`tools/news_watch.py`、`tools/run_weekly.sh` | 官网页面指纹、资讯增量、每周 cron 入口 |
+| `tools/site_watch.py`、`tools/news_watch.py` | 官网页面指纹比对、按时间窗口采资讯（均由人工发起） |
 | `tools/csv_to_yaml.py`、`tools/gen_intel_card.py` | 生成字段表（叠加字段口径）与卡片模板 |
 | `tools/validate_sources.py`、`tools/validate_cadence.py` | 配置一致性校验 |
 | `tools/check_sources.py`、`tools/browser_check.py` | 信源可用性复核（HTTP / 浏览器） |
@@ -131,7 +139,7 @@ HRHOT/
 | `add --title … --summary … --url … --published … --source … --company … --field …` | 写入一条情报（状态=待复核，落 `<采集日期>/待复核/`）；按 URL 去重；旧字段名自动解析成现字段名 |
 | `review <id> --status 已入库｜已驳回 --reviewer … [--reason …] [--note …] [--field …] [--summary …]` | 人工复核；驳回必须给 `--reason`；**不移动文件** |
 | `list [--status … --company … --source … --field …] [--all] [--json]` | 列表；默认不含已驳回 |
-| `latest --source … [--company …]` | 某信源已有的最新发布日期（增量水位线） |
+| `latest --source … [--company …]` | 某信源已入库的最新发布日期（查看用；采集范围由时间窗口决定） |
 | `show <id> [--json]` | 看一条全文 |
 | `check` | 全库校验，按采集日期与当前状态统计；有错误退出码 1 |
 | `repair` | 显式归位：按 `collected` + **当前** `status` 重新分目录、按 `title` 重算文件名、旧字段名改写成现字段名（幂等） |

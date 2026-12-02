@@ -121,7 +121,7 @@ sources:
       base_url: https://webapi.cninfo.com.cn/api/{requestPath}
       credential_env: [CNINFO_ACCESS_KEY, CNINFO_ACCESS_SECRET, CNINFO_ACCESS_TOKEN]
       doc: docs/巨潮接口清单.md
-      note: 按需调用，不接 cron（token 有效期 2 小时且无法程序化续期，过期需人工重新生成）。全站 2081 个接口按上市/非上市双轨：已上市/挂牌用 scode 键（p_stock*、p_com_*、p_info*，年报级），未上市走 BIGDATA 组的公司名或 cid；两轨以统一社会信用代码对齐。用法见 README「API 层 4. 巨潮」与 AGENT 3.4
+      note: 按需调用（token 有效期 2 小时且无法程序化续期，过期需人工重新生成）。全站 2081 个接口按上市/非上市双轨：已上市/挂牌用 scode 键（p_stock*、p_com_*、p_info*，年报级），未上市走 BIGDATA 组的公司名或 cid；两轨以统一社会信用代码对齐。用法见 README「API 层 4. 巨潮」与 AGENT 3.4
     applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: true, non_listed_note: 上市/挂牌公司字段最全（年报口径）；未上市仅 BIGDATA 组，且工商股东/高管/招聘/融资/APP 需 cid，cid 来源待实测}
     reason: 唯一能按公司名给非上市友商补「招聘岗位、独立 APP、完整融资轮次、失信/被执行/开庭分条、专利软著商标明细」的官方渠道；友商上市后可直接取公告 PDF 与营收分产品。
     legacy_labels: [招股书/年报]

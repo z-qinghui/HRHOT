@@ -57,8 +57,7 @@ exclude:
   title_contains: [明德云学堂, 主力资金, 盘前信息差, 龙虎榜, 融资融券余额, 北向资金, 涨停, 跌停, 收盘报, 股吧]
   title_regex: ['^\S+\s*\([A-Za-z]{1,6}\)$']   # 纯「公司名 (代码)」的行情页标题
 
-# 增量规则
+# 采集限额。往回看多久不在这里配：由 --window 决定（config/采集节奏.yaml 的 windows）
 incremental:
-  lookback_days: 30            # 只收最近 N 天发布的文章，避免首次跑把历史文章全灌进库
-  max_per_company_per_run: 12  # 每家每次最多入库条数，防止一次涌入太多
+  max_per_company_per_run: 12  # 每家每次最多入库条数（取最新的），防止一次涌入太多
   rate_limit_sec: 3.0          # 两次页面请求之间的间隔

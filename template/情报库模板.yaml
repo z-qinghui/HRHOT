@@ -16,7 +16,7 @@ fields:                       # 字段定义（真源，intel.py 的校验按此
     title:     {type: 文本,     required: true,  note: "采集页面的原文标题，不改写"}
     summary:   {type: 文本,     required: true,  note: "150字内精读摘要；摘要生成模块可重写，改后 summary_by 记录生成者"}
     url:       {type: 链接,     required: true,  note: "原文 URL，http(s)；同一 URL 只入库一次（规范化后比较）"}
-    published: {type: 日期,     required: true,  note: "原始发布日期。有时分秒写 'YYYY-MM-DD hh:mm:ss'，否则只写 'YYYY-MM-DD'；增量采集的水位线"}
+    published: {type: 日期,     required: true,  note: "原始发布日期。有时分秒写 'YYYY-MM-DD hh:mm:ss'，否则只写 'YYYY-MM-DD'；采集时间窗口按它判断新旧"}
     collected: {type: 日期时间, required: true,  note: "采集时间 'YYYY-MM-DD hh:mm:ss'，脚本自动取当前时间"}
     source:    {type: 文本,     required: true,  note: "信源 name，必须是 采集渠道信源.yaml 中的 name"}
     summary_by: {type: 文本,    required: false, note: "摘要生成者：采集脚本写的占位摘要为 空；人工或模型重写后记录，如 人工 / Agent"}

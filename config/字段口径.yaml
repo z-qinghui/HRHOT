@@ -71,13 +71,13 @@ fields:
   全国/海外分子公司/研发中心分布: {avail: S, primary: ['cninfo-api:p_branchs', qcc], backup: [company-site], rule: 写总数 + 城市分布；只计真分支，不含关联公司}
   企业资质与准入许可: {avail: S, primary: ['qcc:get_qualifications', 'qcc:get_administrative_license'], backup: [company-site], rule: 资质证书/行政许可名称+有效期；总数取接口 total}
   知识产权与专利: {avail: S, primary: [cninfo-api, 'qcc:get_patent_info'], backup: [cnipa], rule: 专利/软著/商标分别写总数（取 total，不数本页条数）+ 代表性专利 3~5 条}
-  行业奖项: {avail: W, primary: ['company-site:荣誉/新闻'], backup: [jiemian, sogou-weixin], rule: 事件型，以情报库条目为主源；近 24 个月，写奖项名+颁发方+年份}
-  重大合作与战略合作: {avail: W, primary: ['company-site:新闻/客户案例', jiemian], backup: ['cninfo-api:p_com_tendering', ccgp], rule: 事件型，以情报库条目为主源；近 24 个月，写合作方+内容+日期}
+  行业奖项: {avail: W, primary: ['company-site:荣誉/新闻'], backup: [jiemian, sogou-weixin], rule: 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写奖项名+颁发方+年份}
+  重大合作与战略合作: {avail: W, primary: ['company-site:新闻/客户案例', jiemian], backup: ['cninfo-api:p_com_tendering', ccgp], rule: 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写合作方+内容+日期}
   # ── C1-G2 业务与产品体系 ──
   核心主营业务: {avail: W, primary: ['company-site:关于我们'], backup: [qcc, cninfo-api], rule: 一句话主营 + 2~3 条业务线；上市公司以年报「主要业务」为准}
   业务赛道分类: {avail: W, primary: [company-site], backup: [iresearch, eastmoney-research], rule: 行业赛道（如 智能客服/企业培训 SaaS/金融 IT）}
   主力产品/服务清单: {avail: W, primary: ['company-site:产品/解决方案'], backup: ['cninfo-api:p_APP'], rule: 产品名+定位，逐条列；以官网导航为准}
-  产品迭代节奏: {avail: W, primary: ['company-site:新闻/更新日志', sogou-weixin], backup: [qimai, jiemian], rule: 近 12 个月发布/升级事件清单（日期+内容）}
+  产品迭代节奏: {avail: W, primary: ['company-site:新闻/更新日志', sogou-weixin], backup: [qimai, jiemian], rule: 近 6 个月（按采集窗口）发布/升级事件清单（日期+内容）}
   技术路线与研发方向: {avail: I, primary: ['company-site:产品/技术', cninfo-api], backup: [liepin], rule: 由官网技术自述 + 专利主题 + JD 技术栈综合，写明依据}
   目标客群（ToB/ToC/政企）: {avail: W, primary: ['company-site:客户案例'], backup: [ccgp], rule: 客群类型 + 重点行业 + 代表客户}
   服务覆盖区域: {avail: W, primary: [company-site, 'cninfo-api:p_branchs'], rule: 国内区域/海外国家；以分支机构与官网服务网络为准}
@@ -85,7 +85,7 @@ fields:
   市场占有率: {avail: I, primary: [iresearch, eastmoney-research], backup: [company-site], rule: 仅第三方研报估算或官方引用，必须写口径（细分市场、年份、机构）}
   # ── C1-G3 市场与行业定位 ──
   行业排名: {avail: W, primary: [iresearch, 'company-site:荣誉/新闻'], backup: [analysys, jiemian], rule: 榜单名+机构+年份+名次；榜单口径不一不合并}
-  近期战略规划: {avail: W, primary: [jiemian, 'company-site:新闻'], backup: [36kr, cninfo], rule: 事件型；近 12 个月管理层公开表态/公告的战略方向}
+  近期战略规划: {avail: W, primary: [jiemian, 'company-site:新闻'], backup: [36kr, cninfo], rule: 事件型；近 6 个月（按采集窗口）管理层公开表态/公告的战略方向}
   重点拓展领域: {avail: W, primary: ['company-site:解决方案/新闻', jiemian], backup: [liepin], rule: 新进入的行业/产品线/区域，注明信号来源}
   核心竞争对手与对标企业: {avail: I, primary: [eastmoney-research, iresearch], backup: [jiemian, cninfo], rule: 研报/年报/媒体明确点名的竞对；上市公司取年报「行业竞争格局」}
   # ── C1-G4 经营与资本情况 ──

@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校验 config/采集节奏.yaml 与字段表、信源表的一致性。
+"""校验 config/采集节奏.yaml（只有 T0 一种模式 + 时间窗口）。
 
 检查项（任一失败 → 退出码 1）
-  1. 4 档分组合计必须覆盖字段表的全部分组，不重复、不遗漏、不多余；
-  2. 每档引用的信源 id 必须存在于 采集渠道信源.yaml 且未删除；
-  3. trigger 必须是 auto / semi / manual；
-  4. 凡标 auto 的档，不得包含 login_required 的信源，也不得含 cninfo-api（token 2 小时过期）；
-  5. 输出每档字段数 / 高优先字段数，供 AGENT.md §5.0-B 的数字核对。
+  1. 不得出现定时任务配置（cron / tiers / event_stream / triggers）；mode.scheduled_jobs 必须是 none；
+  2. 必须有 full / 1m / 6m 三个窗口，每个窗口给全 6 类内容的天数（非负整数）；default_window 必须存在；
+  3. 增量窗口的天数不得超过全量窗口的资讯天数以外的合理范围：1m 全部 ≤ 6m，且全量的每一类 ≥ 6m 对应类；
+  4. 每个步骤的 window 必须是已定义的内容类别；步骤 id 不重复；
+  5. 字段表里每个字段按主信源都能归到某个步骤（步骤覆盖全部字段）。
 
 用法
     python3 tools/validate_cadence.py
 """
 from __future__ import print_function
 
+import collections
 import io
 import os
 import sys
 
-try:
-    import yaml
-except ImportError:
-    sys.exit("缺少 PyYAML：pip3 install pyyaml")
+import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(os.path.dirname(HERE), "config")
+sys.path.insert(0, HERE)
+
+KINDS = ["snapshot", "news", "milestone", "disclosure", "bid", "review"]
+BANNED = ["cron", "tiers", "event_stream", "triggers", "baseline"]
 
 
 def load(name):
@@ -33,67 +35,65 @@ def load(name):
 
 
 def main():
-    cadence = load("采集节奏.yaml")
-    fields = load("竞对信息采集字段.yaml")
-    sources = load("采集渠道信源.yaml")
-
+    cad = load("采集节奏.yaml")
     errors = []
-    live_ids = {s["id"] for s in sources["sources"] if not s.get("deleted")}
 
-    # 字段表：{(类, 组): (字段数, 高优先数)}
-    truth = {}
-    for cat in fields["categories"]:
-        for grp in cat["groups"]:
-            high = sum(1 for f in grp["fields"] if f.get("priority") == "高")
-            truth[(cat["name"], grp["name"])] = (len(grp["fields"]), high)
+    for k in BANNED:
+        if k in cad:
+            errors.append("出现已废弃的键 %r（项目只保留 T0，不设定时任务/分档）" % k)
+    if (cad.get("mode") or {}).get("scheduled_jobs") != "none":
+        errors.append("mode.scheduled_jobs 必须为 none")
 
-    seen = {}
-    valid_triggers = set((cadence.get("triggers") or {}).keys())
-    print("档位   字段数  高优先  节奏")
-    total = total_high = 0
-    for tier in cadence["tiers"]:
-        tid = tier["id"]
-        if tier.get("trigger") not in valid_triggers:
-            errors.append("%s：trigger=%r 不在 %s" % (tid, tier.get("trigger"), sorted(valid_triggers)))
-        n = h = 0
-        for g in tier["groups"]:
-            key = (g["category"], g["group"])
-            if key not in truth:
-                errors.append("%s：分组 %s/%s 不在字段表中" % (tid, key[0], key[1]))
-                continue
-            if key in seen:
-                errors.append("%s：分组 %s/%s 已在 %s 中出现（重复分档）" % (tid, key[0], key[1], seen[key]))
-            seen[key] = tid
-            n += truth[key][0]
-            h += truth[key][1]
-        total += n
-        total_high += h
+    wins = cad.get("windows") or {}
+    for need in ("full", "1m", "6m"):
+        if need not in wins:
+            errors.append("缺少窗口 %r" % need)
+    if cad.get("default_window") not in wins:
+        errors.append("default_window=%r 不在 windows 中" % cad.get("default_window"))
+    for key, w in wins.items():
+        kinds = w.get("kinds") or {}
+        for k in KINDS:
+            v = kinds.get(k)
+            if not isinstance(v, int) or v < 0:
+                errors.append("窗口 %s：kinds.%s 必须是非负整数天数，现为 %r" % (key, k, v))
+        for k in kinds:
+            if k not in KINDS:
+                errors.append("窗口 %s：未知内容类别 %r" % (key, k))
+    if not errors:
+        for k in KINDS:
+            a, b, c = wins["1m"]["kinds"][k], wins["6m"]["kinds"][k], wins["full"]["kinds"][k]
+            if not a <= b <= c:
+                errors.append("%s：应满足 1m ≤ 6m ≤ full，现为 %d / %d / %d" % (k, a, b, c))
+    if not cad.get("milestone_keywords"):
+        errors.append("milestone_keywords 为空（全量窗口靠它识别里程碑事件）")
 
-        for sid in tier.get("sources") or []:
-            if sid not in live_ids:
-                errors.append("%s：信源 %r 不存在或已删除" % (tid, sid))
-        for sid in tier.get("login_required") or []:
-            if sid not in live_ids:
-                errors.append("%s：login_required 里的信源 %r 不存在" % (tid, sid))
+    steps = cad.get("steps") or []
+    ids = [s.get("id") for s in steps]
+    for i, n in collections.Counter(ids).items():
+        if n > 1:
+            errors.append("步骤 id %s 重复" % i)
+    for s in steps:
+        if s.get("window") not in KINDS:
+            errors.append("步骤 %s：window=%r 不是已定义的内容类别" % (s.get("id"), s.get("window")))
 
-        if tier.get("trigger") == "auto":
-            bad = set(tier.get("login_required") or []) & set(tier.get("sources") or [])
-            if bad:
-                errors.append("%s：auto 档不得含登录态信源 %s" % (tid, sorted(bad)))
-            if "cninfo-api" in (tier.get("sources") or []):
-                errors.append("%s：auto 档不得含 cninfo-api（token 2 小时过期）" % tid)
-        print("%-5s %6d %7d  %s（%s）" % (tid, n, h, tier.get("cadence"), tier.get("trigger")))
+    # 步骤覆盖：字段按主信源归步骤（与 baseline.py plan 同一函数）
+    import baseline as B
+    import card as C
+    per = collections.Counter()
+    specs = C.field_specs()
+    for fid, sp in specs.items():
+        st = B.step_of(sp, sp.get("avail") or "W")
+        per[st] += 1
+        if st not in ids:
+            errors.append("字段 %s 归到步骤 %s，但采集节奏里没有这一步" % (fid, st))
 
-    missing = [k for k in truth if k not in seen]
-    for k in missing:
-        errors.append("字段表分组 %s/%s 没有归入任何一档" % k)
-
-    truth_total = sum(v[0] for v in truth.values())
-    truth_high = sum(v[1] for v in truth.values())
-    print("合计 %6d %7d  （字段表：%d / %d，共 %d 个分组）" % (
-        total, total_high, truth_total, truth_high, len(truth)))
-    if total != truth_total:
-        errors.append("4 档字段总数 %d ≠ 字段表 %d" % (total, truth_total))
+    print("窗口      " + "  ".join("%-10s" % k for k in KINDS))
+    for key, w in wins.items():
+        print("%-8s  " % key + "  ".join("%-10s" % (w.get("kinds") or {}).get(k) for k in KINDS))
+    print("\n步骤  窗口类别     字段数")
+    for s in steps:
+        print("%-4s  %-11s  %d" % (s.get("id"), s.get("window"), per.get(s.get("id"), 0)))
+    print("合计 %d 个字段" % sum(per.values()))
 
     print()
     if errors:
@@ -101,7 +101,7 @@ def main():
             print("[error] " + e)
         print("error %d" % len(errors))
         return 1
-    print("通过：0 error（4 档完整覆盖 %d 个分组 / %d 字段）" % (len(truth), truth_total))
+    print("通过：0 error（仅 T0；3 个窗口；%d 步覆盖 %d 个字段；无定时任务）" % (len(steps), sum(per.values())))
     return 0
 
 

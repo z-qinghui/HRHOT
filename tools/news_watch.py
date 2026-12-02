@@ -8,16 +8,19 @@
 
 入库前的四道关（宁可漏报，不把无关文章塞进待复核队列）
     1. 标题必须含 must_contain 里的某个词；
-    2. 必须能抽到发布日期，且在 lookback_days 内——抽不到日期的**不入库**（无法判断是否新增）；
+    2. 必须能抽到发布日期，且在本轮时间窗口内——抽不到日期的**不入库**（无法判断新旧）；
     3. 同一 URL 只入一次（intel.py 自带去重）；
     4. 每家每次最多 max_per_company_per_run 条。
 
-增量
-    用 intel.py latest 查该信源该企业已入库的最新发布日期作水位线：只收比它新的；
-    水位线为空（首次）时受 lookback_days 约束，避免把历史文章全灌进库。
+时间窗口（--window，定义在 config/采集节奏.yaml 的 windows；只由人工发起，不接定时任务）
+    full  全量：资讯近 6 个月；标题命中里程碑关键词（融资/上市/并购/更名…）的放宽到近 24 个月
+    1m    增量 · 近一月
+    6m    增量 · 近半年
+    不用「已入库最新日期」作水位线：窗口内没入过库的都收，已入库的靠 URL 去重，窗口重叠无害。
 
 用法
-    python3 tools/news_watch.py                    # 全部友商、全部启用信源
+    python3 tools/news_watch.py --window full      # 全部友商、全部启用信源（缺省窗口 = full）
+    python3 tools/news_watch.py --window 1m --company 容联
     python3 tools/news_watch.py --company 容联
     python3 tools/news_watch.py --source 36kr
     python3 tools/news_watch.py --dry-run          # 只看会入库什么，不写库
@@ -184,17 +187,6 @@ def pick_fields(title, rules, default):
     return default
 
 
-def watermark(source_name, company):
-    """已入库的最新发布日期（intel.py latest）。没有返回 None。"""
-    out = subprocess.run([sys.executable, os.path.join(HERE, "intel.py"), "latest",
-                          "--source", source_name, "--company", company],
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True).stdout
-    m = _YMD.search(out or "")
-    if m:
-        return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    return None
-
-
 def run_browser(targets):
     with tempfile.TemporaryDirectory() as tmp:
         tpath, opath = os.path.join(tmp, "t.json"), os.path.join(tmp, "o.json")
@@ -212,15 +204,24 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--company", help="只采某家（简称）")
     ap.add_argument("--source", help="只采某信源（id）")
+    ap.add_argument("--window", help="采集时间窗口 full / 1m / 6m（缺省 full）")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    sys.path.insert(0, HERE)
+    import window as W
+    cad = W.load()
+    wkey, win = W.get(args.window, cad)
 
     cfg = load_cfg()
     inc = cfg.get("incremental") or {}
-    lookback = int(inc.get("lookback_days", 30))
     cap = int(inc.get("max_per_company_per_run", 12))
     os.environ["NEWS_RATE_MS"] = str(int(float(inc.get("rate_limit_sec", 3.0)) * 1000))
     today = datetime.date.today()
+    floor = W.floor(win, "news", today)
+    floor_ms = W.floor(win, "milestone", today) or floor
+    ms_words = cad.get("milestone_keywords") or []
+    print("窗口 %s（%s）：资讯 %s；里程碑事件 %s" % (
+        wkey, win.get("name"), W.span(win, "news", today), W.span(win, "milestone", today)))
 
     sources = [s for s in cfg.get("sources", []) if not args.source or s["id"] == args.source]
     companies = {k: v for k, v in (cfg.get("companies") or {}).items() if not args.company or k == args.company}
@@ -259,8 +260,6 @@ def main():
         for r in results:
             if r["company"] != short or r["status"] != "ok":
                 continue
-            wm = watermark(r["source_name"], short)
-            floor = today - datetime.timedelta(days=lookback)
             # 共享上下文检测：多个条目的 ctx 完全相同，说明容器是整个列表，ctx 里的日期不属于任何单条
             from collections import Counter
             ctx_count = Counter((it.get("ctx") or "") for it in r["items"])
@@ -279,16 +278,19 @@ def main():
                 if pub is None:
                     stats[("无日期", short)] = stats.get(("无日期", short), 0) + 1
                     continue            # 抽不到日期 → 无法判断是否新增 → 不入库
-                if pub < floor or (wm and pub <= wm):
-                    stats[("过旧/已入库", short)] = stats.get(("过旧/已入库", short), 0) + 1
+                lo = floor_ms if any(w in title for w in ms_words) else floor
+                if lo and pub < lo:
+                    stats[("窗口外", short)] = stats.get(("窗口外", short), 0) + 1
                     continue
                 if it["href"] in seen_urls:
                     continue
                 seen_urls.add(it["href"])
                 picked.append((pub, r["source_name"], title, it["href"], r["keyword"]))
         picked.sort(reverse=True)
+        cut = max(0, len(picked) - cap)
         picked = picked[:cap]
-        print("\n== %s：候选 %d 条（最多 %d）" % (short, len(picked), cap))
+        print("\n== %s：候选 %d 条（上限 %d%s）" % (
+            short, len(picked), cap, "；另有 %d 条较早的超出上限未取，可再跑一次或调 max_per_company_per_run" % cut if cut else ""))
         for pub, sname, title, href, kw in picked:
             fields = pick_fields(title, cfg.get("field_rules") or [], default_fields)
             if args.dry_run:
