@@ -1313,7 +1313,10 @@ def cmd_collect(argv):
         kind = "listed" if scode else "unlisted"
         apis = list(LISTED_APIS) if scode else list(UNLISTED_APIS)
         cid = cid_name = None
-        if not scode and not reuse:
+        if item.get("skip_cid") and not scode:
+            # 友商清单标了 skip_cid：卡片对象只是该法人主体下的一个产品，主体级的 cid 组不采
+            print("   – 友商清单 skip_cid=true，不跑 %d 个 cid 依赖接口" % len(CID_APIS))
+        elif not scode and not reuse:
             try:
                 cid, cid_name = resolve_cid(full, token, aliases)
             except RuntimeError as exc:
@@ -1323,7 +1326,7 @@ def cmd_collect(argv):
                 apis += CID_APIS
             else:
                 print("   ! 融资库未命中 cid，跳过 %d 个 cid 依赖接口" % len(CID_APIS))
-        elif reuse and not scode:
+        elif reuse and not scode and not item.get("skip_cid"):
             # 离线：cid 从已缓存的融资历史里反查（该接口每条记录都带 cid）
             cached_fin = os.path.join(out_root, full, "bigdata__p_financinghistory.json")
             if os.path.exists(cached_fin):
