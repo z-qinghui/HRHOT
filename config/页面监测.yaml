@@ -57,7 +57,18 @@ companies:
     #   /project/companyTrain/index.html 企培平台｜/project/Market/index.html 渠道合作
   安硕技术:
     pages:
-      - {name: 首页, path: /, fields: [核心主营业务, 主力产品/服务清单]}
-    # 栏目路径待安硕技术补采任务交付后登记。
+      - {name: 首页,       path: /,                                  fields: [核心主营业务, 主力产品/服务清单]}
+      - {name: 解决方案,   path: /solution.html,                     fields: [主力产品/服务清单, 目标客群（ToB/ToC/政企）]}
+      - {name: 产品,       path: /product.html,                      fields: [主力产品/服务清单, 产品迭代节奏]}
+      - {name: 技术优势,   path: /technology.html,                   fields: [技术路线与研发方向]}
+      - {name: 新闻,       path: /news/news.html,                    fields: [近期战略规划, 重大合作与战略合作, 行业奖项]}
+      - {name: 公司简介,   path: /about_profile.html,                fields: [核心主营业务, 服务覆盖区域]}
+      - {name: 企业文化,   path: /about_culture.html,                fields: [企业文化]}
+      - {name: 荣誉,       path: /about_honors.html,                 fields: [行业奖项, 行业排名]}
+      - {name: 知识产权,   path: /about_property.html,               fields: [知识产权与专利]}
+      - {name: 投资者公告, path: /relationship/relationship_announcement.html, fields: [近期战略规划, 分红政策]}
+      - {name: 招聘,       path: /talent_recruitment.html,           fields: [年度招聘计划, 校招/社招招聘侧重]}
+    # 路径取自官网导航脚本 js/amarsoft_head.js（2026-12-02）。/case.html（案例）、/case_custom_list.html（客户列表）正文靠 JS 渲染
+    # （HTTP 只得 180 字），不进每周监测，需要时用 tools/cdp.py 读。
 
 # 整页 JS 渲染（可见正文 < 200 字）时脚本标 js_rendered，应改走浏览器版采集器，而不是静默当作没变。
