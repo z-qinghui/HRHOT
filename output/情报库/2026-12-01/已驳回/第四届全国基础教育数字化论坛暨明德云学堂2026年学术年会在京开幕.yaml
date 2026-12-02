@@ -17,5 +17,6 @@ tags:
 - 市场与行业定位
 - 经营与资本情况
 status: 已驳回
+reject_reason: 同名误报
 review_note: 同名误报：「明德云学堂」是另一家教育机构，非友商云学堂（已加入采集器排除规则）
 reviewer: Agent(自检)

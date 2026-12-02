@@ -15,5 +15,6 @@ topics:
 tags:
 - 经营与资本情况
 status: 已驳回
+reject_reason: 日期不可信
 review_note: 采集器日期抽取缺陷：第一财经结果页父容器含整个列表，条目共享了列表首个日期(11-03)，发布日期不可信；已修复后重采
 reviewer: Agent(自检)

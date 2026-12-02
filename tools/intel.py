@@ -12,9 +12,14 @@
   migrate 把旧的单文件库拆成一条一个文件
 定义见 template/情报库模板.yaml；友商见 config/友商清单.yaml。
 
-数据落盘：**一条情报一个文件**，按**采集日期**分目录：output/情报库/<YYYY-MM-DD>/<标题>.yaml
-（日期取该条情报的 collected，即首次入库那天；非法字符替换与超长截断见 sanitize()，重名追加 [id前6位]）。
-列表/水位线/校验都扫目录，不依赖索引文件；目录与 collected 不一致时 check 给 warn，repair 可归位。
+数据落盘：**一条情报一个文件**，按 **采集日期 → 状态** 两级分目录：
+  output/情报库/<YYYY-MM-DD>/<status>/<标题>.yaml
+（日期取 collected；status 子目录取**落盘时**的状态，新条目一律进 待复核/。非法字符替换与超长截断见 sanitize()，
+重名追加 [id前6位]）。
+**状态变化不移动文件**：review / card.py src --intel 只改文件内的 status，文件留在原状态目录；
+要按当前状态重新分组时显式运行 `repair`（幂等）。check 对「目录状态 ≠ 当前状态」只做统计，不报错。
+已驳回条目保留在库里（URL 去重要用），但 list 默认不返回，需 --status 已驳回 或 --all 才列出。
+列表/水位线/校验都扫目录，不依赖索引文件；也认旧版平铺/仅日期目录的文件，repair 可归位。
 """
 import argparse, datetime, json, os, random, re, string, sys
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
@@ -26,6 +31,8 @@ CONFIG = os.path.join(ROOT, "config")
 OUTPUT = os.path.join(ROOT, "output")
 IDIR = os.path.join(OUTPUT, "情报库")          # 一条情报一个 yaml，按采集日期分目录
 STATUS = ["待复核", "已入库", "已引用", "已驳回"]
+# 驳回原因：噪音/同名误报 → 应回补 资讯监测.yaml 的 exclude，从源头减少待复核量
+REJECT = ["噪音", "同名误报", "字段误判", "日期不可信", "重复", "测试"]
 DT = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -65,22 +72,33 @@ def sanitize(title):
     return s_
 
 
+def _yamls(d):
+    return [os.path.join(d, n) for n in sorted(os.listdir(d))
+            if n.endswith(".yaml") and not n.startswith("_") and os.path.isfile(os.path.join(d, n))]
+
+
 def entry_files():
-    """目录下所有条目文件：output/情报库/<采集日期>/<标题>.yaml，也认旧版平铺在根下的文件。
-    跳过以 _ 开头的说明/归档文件与目录（只下探一层日期目录）。"""
+    """所有条目文件：output/情报库/<采集日期>/<状态>/<标题>.yaml；
+    兼容旧版 <采集日期>/<标题>.yaml 与根目录平铺。跳过以 _ 开头的说明/归档文件与目录。"""
     if not os.path.isdir(IDIR):
         return []
-    out = []
+    out = _yamls(IDIR)
     for name in sorted(os.listdir(IDIR)):
         p = os.path.join(IDIR, name)
-        if name.startswith("_"):
+        if name.startswith("_") or not os.path.isdir(p):
             continue
-        if os.path.isdir(p):
-            out += [os.path.join(p, n) for n in sorted(os.listdir(p))
-                    if n.endswith(".yaml") and not n.startswith("_")]
-        elif name.endswith(".yaml"):
-            out.append(p)
+        out += _yamls(p)
+        for st in STATUS:
+            sp = os.path.join(p, st)
+            if os.path.isdir(sp):
+                out += _yamls(sp)
     return out
+
+
+def dir_status(path):
+    """文件所在的状态目录名（不在状态目录下返回 None）。"""
+    d = os.path.basename(os.path.dirname(path))
+    return d if d in STATUS else None
 
 
 def date_dir(e):
@@ -122,30 +140,42 @@ def read_db():
     return entries
 
 
-def plan_files(entries):
-    """给每条情报分配路径 output/情报库/<采集日期>/<文件名>。按 id 排序分配，保证同样数据每次
+def target_status(e, regroup):
+    """该条目应落的状态目录：regroup（repair）时取当前 status；否则沿用文件已在的状态目录，
+    新条目/旧版无状态目录的文件取当前 status。即「状态变化不移动文件」。"""
+    if not regroup and e.get("_path"):
+        st = dir_status(e["_path"])
+        if st:
+            return st
+    return e.get("status") if e.get("status") in STATUS else STATUS[0]
+
+
+def plan_files(entries, regroup=False):
+    """给每条情报分配路径 output/情报库/<采集日期>/<状态>/<文件名>。按 id 排序分配，保证同样数据每次
     运行得到同样结果（若按文件名排序分配，同名条目的后缀会随排序互换，导致每次运行都改名）。"""
     used, plan = set(), {}
     for e in sorted(entries, key=lambda x: x["id"]):
+        sub = os.path.join(date_dir(e), target_status(e, regroup))
         base = sanitize(e.get("title")) or e["id"]
         name = base + ".yaml"
-        if (date_dir(e), name) in used:
+        if (sub, name) in used:
             name = "%s [%s].yaml" % (base, e["id"][:6])
         k = 2
-        while (date_dir(e), name) in used:
+        while (sub, name) in used:
             name = "%s [%s-%d].yaml" % (base, e["id"][:6], k)
             k += 1
-        used.add((date_dir(e), name))
-        plan[e["id"]] = os.path.join(IDIR, date_dir(e), name)
+        used.add((sub, name))
+        plan[e["id"]] = os.path.join(IDIR, sub, name)
     return [(plan[e["id"]], e) for e in entries]
 
 
-def write_db(entries):
-    """把全部条目落盘：每条一个文件并按采集日期分目录，清掉已不在库里的条目文件与空日期目录。"""
+def write_db(entries, regroup=False):
+    """把全部条目落盘：每条一个文件，按 采集日期/状态 分目录（regroup=False 时已有文件不换状态目录），
+    清掉已不在库里的条目文件与空目录。"""
     if not os.path.isdir(IDIR):
         os.makedirs(IDIR)
     head = "# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）\n"
-    planned = plan_files(entries)
+    planned = plan_files(entries, regroup)
     keep = set()
     for path, e in planned:
         d = os.path.dirname(path)
@@ -158,9 +188,15 @@ def write_db(entries):
     for path in entry_files():
         if path not in keep:
             os.remove(path)
-    for name in sorted(os.listdir(IDIR)):          # 归位后清掉空日期目录（不动根目录与 _ 前缀目录）
+    for name in sorted(os.listdir(IDIR)):          # 清掉空的状态目录与日期目录（不动 _ 前缀目录）
         p = os.path.join(IDIR, name)
-        if os.path.isdir(p) and not name.startswith("_") and not os.listdir(p):
+        if not os.path.isdir(p) or name.startswith("_"):
+            continue
+        for st in STATUS:
+            sp = os.path.join(p, st)
+            if os.path.isdir(sp) and not os.listdir(sp):
+                os.rmdir(sp)
+        if not os.listdir(p):
             os.rmdir(p)
 
 
@@ -199,6 +235,8 @@ def validate(e, comp, src, fmap):
         errs.append("状态须为 " + "/".join(STATUS))
     if e.get("status") in STATUS[1:] and not e.get("reviewer"):
         errs.append("状态为 %s 时复核人必填" % e["status"])
+    if e.get("status") == "已驳回" and e.get("reject_reason") not in REJECT:
+        errs.append("已驳回须填 reject_reason（%s）" % "/".join(REJECT))
     return errs
 
 
@@ -267,6 +305,8 @@ def cmd_review(a):
     x = find(entries, a.id)
     if a.status:
         x["status"] = a.status
+    if getattr(a, "reason", None):
+        x["reject_reason"] = a.reason
     if a.note is not None:
         x["review_note"] = a.note
     if a.reviewer:
@@ -298,6 +338,8 @@ def pick(a):
     want = [s.strip() for s in str(getattr(a, "status", "") or "").split(",") if s.strip()]
     if want:
         r = [x for x in r if x["status"] in want]
+    elif getattr(a, "exclude_rejected", False):
+        r = [x for x in r if x["status"] != "已驳回"]   # 已驳回不再流转给人工
     fw = getattr(a, "field", None)
     if fw:
         r = [x for x in r if fw in (x.get("fields") or [])]
@@ -331,6 +373,7 @@ def cmd_show(a):
 
 
 def cmd_list(a):
+    a.exclude_rejected = not a.all
     rows = sorted(pick(a), key=lambda x: str(x["published"]), reverse=True)
     if getattr(a, "json", False):
         for x in rows:
@@ -341,9 +384,10 @@ def cmd_list(a):
 
 
 def cmd_repair(a):
+    """显式归位：按 collected 定日期目录、按**当前** status 定状态子目录、按 title 重算文件名。"""
     entries = read_db()
     before = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in entries}
-    write_db(entries)
+    write_db(entries, regroup=True)
     after = {e["id"]: os.path.relpath(e["_path"], IDIR) for e in read_db()}
     changed = [(i, before[i], after.get(i)) for i in before if before[i] != after.get(i)]
     for i, b, af in changed:
@@ -354,6 +398,7 @@ def cmd_repair(a):
 def cmd_check(a):
     comp, src, fmap = refs()
     entries, bad, seen, urls = read_db(), 0, set(), set()
+    moved = []
     paths = {}
     for x in entries:
         paths.setdefault(x["_path"], []).append(x)
@@ -379,18 +424,24 @@ def cmd_check(a):
         name = os.path.basename(x["_path"])
         if not (name == expect + ".yaml" or name.startswith(expect + " [")):
             print("[warn] 文件名与 title 不一致（可运行 repair 重命名）：%s" % rel)
-        parent = os.path.dirname(rel)
-        if parent != date_dir(x):
-            print("[warn] 未按采集日期归档（应放 %s/，可运行 repair 归位）：%s"
-                  % (date_dir(x), rel))
+        parts = rel.split(os.sep)
+        if len(parts) != 3 or parts[0] != date_dir(x) or parts[1] not in STATUS:
+            print("[warn] 未按 采集日期/状态 归档（应放 %s/%s/，可运行 repair 归位）：%s"
+                  % (date_dir(x), x.get("status"), rel))
+        elif parts[1] != x.get("status"):
+            moved.append(x)
+    if moved:
+        print("[info] %d 条状态已变、文件仍在原状态目录（设计如此；需重新分组时运行 repair）" % len(moved))
     for p in orphan_files():
         bad += 1
         print("[error] 该文件不在扫描范围内，条目会被漏读：%s"
               % os.path.relpath(p, IDIR))
-    by_date = {}
+    by_date, by_st = {}, {}
     for x in entries:
         by_date[date_dir(x)] = by_date.get(date_dir(x), 0) + 1
+        by_st[x.get("status")] = by_st.get(x.get("status"), 0) + 1
     print("按采集日期：" + "，".join("%s %d 条" % (d, by_date[d]) for d in sorted(by_date)))
+    print("按当前状态：" + "，".join("%s %d 条" % (k, by_st[k]) for k in STATUS if k in by_st))
     print("共 %d 条，%d 个错误（数据目录 %s）" % (len(entries), bad, os.path.relpath(IDIR, ROOT)))
     sys.exit(1 if bad else 0)
 
@@ -409,6 +460,7 @@ def main():
     x.add_argument("--status", choices=STATUS)
     x.add_argument("--note")
     x.add_argument("--reviewer")
+    x.add_argument("--reason", choices=REJECT, help="驳回原因（status=已驳回 时必填）")
     x.add_argument("--summary", help="重写摘要（≤150 字），同时写 summary_by")
     x.add_argument("--summary-by", dest="summary_by", help="摘要生成者，缺省记「人工」")
     x.add_argument("--field", help="改提及字段（逗号分隔），主题/标签随之重新推导")
@@ -420,6 +472,7 @@ def main():
         if n == "list":
             x.add_argument("--field", help="按卡片字段名过滤（取 fields 含该字段的条目）")
             x.add_argument("--json", action="store_true", help="每行一条 JSON，供脚本消费")
+            x.add_argument("--all", action="store_true", help="含已驳回（默认不列出已驳回）")
         x.set_defaults(fn=fn)
     x = s.add_parser("show", help="查看一条情报全文（--json 供 card.py --intel 引用）")
     x.add_argument("id")
@@ -429,7 +482,7 @@ def main():
     x = s.add_parser("migrate", help="把旧的单文件情报库拆成一条一个文件")
     x.add_argument("--from", dest="src", required=True)
     x.set_defaults(fn=cmd_migrate)
-    s.add_parser("repair", help="按 collected 归位到采集日期目录 + 按 title 重算文件名").set_defaults(fn=cmd_repair)
+    s.add_parser("repair", help="按 collected 归位日期目录 + 按当前 status 归位状态子目录 + 按 title 重算文件名").set_defaults(fn=cmd_repair)
     a = p.parse_args()
     a.fn(a)
 

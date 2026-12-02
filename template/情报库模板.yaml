@@ -1,9 +1,11 @@
 # 友商情报库 · 条目模板与字段定义
-# 情报库数据：**一条有效信息一个文件，并按采集日期分目录**，落在 output/情报库/<YYYY-MM-DD>/<标题>.yaml。
-# 日期目录取该条情报的 collected（首次入库那天），同一批采集落在同一个目录，多次采集各占一天、互不混淆。
+# 情报库数据：**一条有效信息一个文件，按 采集日期 → 状态 两级分目录**，落在 output/情报库/<YYYY-MM-DD>/<status>/<标题>.yaml。
+# 日期目录取该条情报的 collected（首次入库那天）；状态目录取**落盘时**的状态（新条目一律在 待复核/）。
+# 状态变化不移动文件（保留原始状态目录）；要按当前状态重新分组时显式跑 intel.py repair。
+# 流转：待复核/ 是人工唯一入口；已驳回 不再流转给人工（list 默认不列出），但保留文件供 URL 去重。
 # 文件名 = 该条情报的 title（`/ \ : * ? " < > |` 等跨平台非法字符替换为全角等价字符、超 200 字节截断、重名追加 [id前6位]）。
 # 一律用 python3 intel.py add 写入（自动生成编号、去重、校验、按 collected 选日期目录并按 title 落文件名），不手改文件。
-# 子命令：add / review / latest / list / show / check / migrate（旧单文件库拆分）/ repair（按 collected 归位目录 + 按 title 重算文件名）。
+# 子命令：add / review / latest / list（默认不含已驳回，--all 全列）/ show / check / migrate / repair（按 collected+当前 status 归位 + 按 title 重算文件名）。
 # 与情报卡的关系：情报卡字段的「来源引用」= [S#]，S# 登记表里的「情报ID」回链到本库条目；
 #   引用入口 `card.py src <卡> --intel <id>`，只接受 status 为 已入库/已引用 的条目，引用后自动置 已引用。
 schema_version: 1
@@ -25,6 +27,7 @@ fields:                       # 字段定义（真源，intel.py 的校验按此
     tags:      {type: 文本列表, required: false, note: "标签 = 字段所属 groups.name；留空由脚本按 fields 自动推导"}
   情报维护:
     status:    {type: 单选,     required: true,  enum: [待复核, 已入库, 已引用, 已驳回], default: 待复核, note: "已引用 = 已被某张情报卡作为来源引用（card.py src --intel 自动置位）；只有 已入库/已引用 能被卡片引用"}
+    reject_reason: {type: 单选, required: false, enum: [噪音, 同名误报, 字段误判, 日期不可信, 重复, 测试], note: "status=已驳回 时必填；噪音/同名误报 须同步补 config/资讯监测.yaml 的 exclude"}
     review_note: {type: 文本,   required: false, note: "复核意见，人工填写"}
     reviewer:  {type: 人员,     required: false, note: "复核人，人工确认；status 变为 已入库/已引用/已驳回 时必填"}
 

@@ -17,5 +17,6 @@ tags:
 - 市场与行业定位
 - 经营与资本情况
 status: 已驳回
+reject_reason: 噪音
 review_note: 非资讯：东方财富行情页，不是新闻（已加入采集器排除规则）
 reviewer: Agent(自检)
