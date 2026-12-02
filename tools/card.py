@@ -42,6 +42,10 @@ SRC_HEADER = "| 标识 | 情报ID | 信源（信源表 id） | 标题/摘录 | �
 SRC_SEP = "| --- | --- | --- | --- | --- | --- |"
 INTEL_OK = ("已入库", "已引用")          # 只有复核通过的情报才能当卡片依据
 LOW = "🔸低置信｜"                       # 置信 1~2 的值的醒目前缀（口碑/匿名来源）
+AVAIL_LABEL = {"S": "API 结构化直取", "W": "公开网页可抽取", "M": "需登录态/口碑抽样", "I": "多源推断", "X": "公开不可得"}
+HEAD_RE = re.compile(r"^#### `([\w-]+)` .*$", re.M)
+LEGEND_RE = re.compile(r"^## (?:填写与更新规范|阅读说明)\n.*?(?=^---$)", re.S | re.M)
+NOTE_RE = re.compile(r"\n<sub>.*?</sub>\n", re.S)
 ENTITY_SRC = ("qcc", "cninfo-api", "cnipa", "creditchina", "tianyancha")   # 按法人主体取数的信源
 
 
@@ -68,6 +72,46 @@ def field_specs():
 
 def avail_of(spec, listed):
     return spec.get("avail") if listed else spec.get("avail_nl", spec.get("avail"))
+
+
+def heading(spec, listed=None):
+    """字段标题行：ID 名称 · 优先级 · 可得性（写全称，不用字母代号）。listed=None 用于模板（两种口径都写）。"""
+    if listed is None:
+        av = AVAIL_LABEL[spec["avail"]]
+        if spec.get("avail_nl"):
+            av += "（非上市主体：%s）" % AVAIL_LABEL[spec["avail_nl"]]
+    else:
+        av = AVAIL_LABEL[avail_of(spec, listed)]
+    return "#### `%s` %s · `优先级 %s` · `%s`" % (spec["id"], spec["name"], spec["priority"], av)
+
+
+def refresh_blocks(text):
+    """字段区块与字段表对齐：标题行（名称/优先级/可得性）每次按字段表重写；
+    主备信源与口径只在字段表维护、不进卡片，区块里只保留本卡自己的「历史」。"""
+    try:
+        specs = field_specs()
+    except Exception:
+        return text
+    listed = fm_get(text, "listed") == "是"
+    try:                                   # 说明段与模板保持一致（旧卡的「填写与更新规范」换成面向读者的「阅读说明」）
+        tm = LEGEND_RE.search(load(TEMPLATE))
+        if tm:
+            text = LEGEND_RE.sub(lambda _: tm.group(0), text, count=1)
+    except OSError:
+        pass
+    def fix(m):
+        fid, body = m.group(1), m.group(2)
+        sp = specs.get(fid)
+        if sp:
+            body = HEAD_RE.sub(lambda _: heading(sp, listed), body, count=1)
+        def note(n):
+            hm = re.search(r"历史：(.*?)</sub>", n.group(0), re.S)
+            hist = hm.group(1).strip() if hm else ""
+            return "\n<sub>历史：%s</sub>\n" % hist if hist and hist != "—" else ""
+        body = NOTE_RE.sub(note, body, count=1)
+        body = re.sub(r"\n{3,}", "\n\n", body)
+        return f"<!-- field:{fid} -->{body}<!-- /field -->"
+    return FIELD_RE.sub(fix, text)
 
 
 def entity_line(meta):
@@ -198,7 +242,7 @@ def parse_field(fid, body):
     c += [""] * (5 - len(c))
     name = re.search(r"#### `[\w-]+` (.*?) · `", body)
     val = "" if "{{" in c[0] else c[0]
-    pr = re.search(r"· `(高|中)`", body)
+    pr = re.search(r"· `(?:优先级 )?(高|中)`", body)
     return dict(id=fid, name=name.group(1) if name else fid, value=val, src=c[1], conf=c[2],
                 status=c[3], date=c[4], prio=pr.group(1) if pr else "中")
 
@@ -306,6 +350,7 @@ def first_sentence(body):
 
 
 def sync(text, init=False):
+    text = refresh_blocks(text)
     fs, sums, res = states(text)
     # 总结标记
     def fix(m):
@@ -454,8 +499,11 @@ def cmd_set(a):
     if f["value"] and a.value is not None and v != f["value"]:
         old = f["value"][:40] + ("…" if len(f["value"]) > 40 else "")
         rec = f"旧值「{old}」({f['date'] or today()})"
-        body = re.sub(r"历史：(.*?)</sub>",
-                      lambda x: "历史：" + (rec if x.group(1) == "—" else x.group(1) + "；" + rec) + "</sub>", body, count=1)
+        if "历史：" in body:
+            body = re.sub(r"历史：(.*?)</sub>",
+                          lambda x: "历史：" + (rec if x.group(1) == "—" else x.group(1) + "；" + rec) + "</sub>", body, count=1)
+        else:
+            body = body.rstrip("\n") + "\n\n<sub>历史：" + rec + "</sub>\n\n"
     t = t[:m.start(2)] + body + t[m.end(2):]
     note = a.note or ("更新值" if a.value is not None else "更新属性")
     t = t.replace("<!-- log:end -->", f"| {today()} | {a.fid} | {note} | {a.by} |\n<!-- log:end -->")
@@ -538,7 +586,7 @@ def cmd_gaps(a):
     todo = [f for f in fs if f["status"].startswith("⬜") or not f["status"]]
     want = set((a.avail or "").upper().replace(",", "")) or set("SWMIX")
     order = "SWMIX"
-    label = {"S": "API 结构化直取", "W": "公开网页可抽取", "M": "需登录态/口碑抽样", "I": "多源推断", "X": "公开不可得"}
+    label = AVAIL_LABEL
     print(f"待采 {len(todo)} / 全量 {len(fs)}（{'上市' if listed else '非上市'}口径）")
     for av in order:
         rows = [f for f in todo if avail_of(specs.get(f["id"], {}), listed) == av and av in want]
