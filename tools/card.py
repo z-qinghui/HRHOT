@@ -99,6 +99,7 @@ def refresh_blocks(text):
             text = LEGEND_RE.sub(lambda _: tm.group(0), text, count=1)
     except OSError:
         pass
+    text, _ = migrate_log(text)
     text = re.sub(r"<!-- summary:[GC]:[\w-]+(?: based_on:\w+)? -->\n.*?<!-- /summary -->\n\n?", "", text, flags=re.S)
     def fix(m):
         fid, body = m.group(1), m.group(2)
@@ -279,6 +280,34 @@ def summaries(text):
 
 def sum_hash(s):
     return h(s["body"].strip())
+
+
+LOG_HEADER = "| 日期 | 字段 ID | 变更说明 | 更新前值 | 更新后值 | 操作人 |"
+LOG_SEP = "| --- | --- | --- | --- | --- | --- |"
+LOG_UNKNOWN = "（此前未记录）"
+
+
+def migrate_log(t):
+    """更新记录迁到 6 列（加「更新前值 / 更新后值」）。旧行当时没记值：两列写「此前未记录」，
+    只有每个字段最后一行的「更新后值」可以确定（就是卡片现值），据实补上。"""
+    lines = t.split("\n")
+    try:
+        i = next(k for k, line in enumerate(lines) if line.startswith("| 日期 | 字段 ID | 变更说明 | 操作人"))
+    except StopIteration:
+        return t, 0
+    j = i
+    while j < len(lines) and lines[j].startswith("|"):
+        j += 1
+    cur = {f["id"]: f["value"] for f in fields(t)}
+    rows = [cells(line) for line in lines[i + 2:j]]
+    last = {r[1]: k for k, r in enumerate(rows) if len(r) >= 4}
+    new = [LOG_HEADER, LOG_SEP]
+    for k, r in enumerate(rows):
+        if len(r) < 4:
+            continue
+        after = cur.get(r[1]) if last.get(r[1]) == k and cur.get(r[1]) else LOG_UNKNOWN
+        new.append("| %s | %s | %s | %s | %s | %s |" % (r[0], r[1], r[2], LOG_UNKNOWN, after, r[3]))
+    return "\n".join(lines[:i] + new + lines[j:]), len(new) - 2
 
 
 CITE_RE = re.compile(r"F:(C\d+-G\d+-F\d+)")
@@ -511,7 +540,13 @@ def cmd_set(a):
             body = body.rstrip("\n") + "\n\n<sub>历史：" + rec + "</sub>\n\n"
     t = t[:m.start(2)] + body + t[m.end(2):]
     note = a.note or ("更新值" if a.value is not None else "更新属性")
-    t = t.replace("<!-- log:end -->", f"| {today()} | {a.fid} | {note} | {a.by} |\n<!-- log:end -->")
+    if a.value is None or v == f["value"]:          # 值没变：把变了的属性写进说明，便于回溯
+        ch = [f"{k} {o or '空'}→{n or '空'}" for k, o, n in
+              (("状态", f["status"], st), ("置信", f["conf"], conf), ("来源", f["src"], src)) if o != n]
+        if ch and not a.note:
+            note = "更新属性：" + "；".join(ch)
+    t, _ = migrate_log(t)
+    t = t.replace("<!-- log:end -->", f"| {today()} | {a.fid} | {note} | {f['value'] or '（空）'} | {v or '（空）'} | {a.by} |\n<!-- log:end -->")
     save(a.card, sync(t))
     print("已更新", a.fid)
     cmd_stale(argparse.Namespace(card=a.card, brief=True))
