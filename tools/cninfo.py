@@ -1390,6 +1390,19 @@ def cmd_collect(argv):
                 extra = got - set(cols)
                 note += "（选列 %d 生效%s）" % (
                     len(got), "，但多返回 %d 列" % len(extra) if extra else "")
+            # 「重试后仍为 0」多半是限流而非真无数据：本地已有非空成功数据时不覆盖，沿用旧数据
+            # （2026-12-02 事故：一次全量重采把容联的专利/软著/融资历史等好数据冲成了 0）
+            if code == "200" and zero_warn and not reuse and os.path.exists(cached):
+                try:
+                    with io.open(cached, encoding="utf-8") as fh:
+                        old = json.load(fh)
+                    old_records, old_total = unwrap(old)
+                except (ValueError, OSError):
+                    old_records, old_total = [], 0
+                if old_total:
+                    print("   ≈ %-28s 本次返回 0（疑似限流），保留本地已有数据 总数=%s" % (api, old_total))
+                    results.append((api, label, "200", old_records, old_total))
+                    continue
             print("   %s %-28s %s 总数=%s 本页=%d%s" % (flag, api, code, total, len(records), note))
             results.append((api, label, code, records, total))
             # 失败响应绝不覆盖已成功落盘的数据（2026-12-01 事故：token 中途过期把好数据全冲掉了）
@@ -2140,6 +2153,8 @@ def write_card(card_path, target, dry=False):
     tag = (re.search(r'^scope_tag: "(.*)"$', text, re.M) or [None, ""])[1]
     for row in merged:
         fid, field, value, conf = row["fid"], row["field"], row["value"], row["conf"]
+        if os.path.exists(card_path):               # 每个字段前重读：卡片可能正被别的采集进程写
+            text = io.open(card_path, encoding="utf-8").read()
         ok_, why = fieldmap.may_write(text, fid, "cninfo-api")
         if not ok_:
             skipped.append("%s（保留现值：%s）" % (field, why))
@@ -2237,6 +2252,10 @@ def main(argv):
                 "collect": cmd_collect, "src": cmd_src, "dict": cmd_dict, "zh": cmd_zh,
                 "columns": cmd_columns, "card": cmd_card}
     if command in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    if any(x in ("-h", "--help") for x in argv[1:]):
+        # 子命令不解析 --help；以前会被当成无参数直接执行（collect 即对全部友商联网采集并计费）
         print(__doc__)
         return 0
     handler = handlers.get(command)
