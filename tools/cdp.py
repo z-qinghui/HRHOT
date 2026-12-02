@@ -17,7 +17,7 @@ ROOT = os.path.dirname(HERE)
 STATE = os.path.join(ROOT, "process", "cdp")
 BASE = os.environ.get("CDP_PROXY", "http://localhost:3456")
 MIN_GAP = {"zhipin.com": 8, "maimai.cn": 8, "sogou.com": 6, "liepin.com": 4}
-DAY_CAP = {"zhipin.com": 60, "maimai.cn": 40, "sogou.com": 40}
+DAY_CAP = {"zhipin.com": 60, "maimai.cn": 80, "sogou.com": 40}   # 脉脉 80：2026-12-02 用户确认放宽（原 40）
 # 风控判定只认「强信号」（2026-12-02 修订：原规则只要正文里出现「验证码」「登录/注册」就判拦截，
 # 招聘站正常页面也会命中，导致猎聘/职友集被整日误封）：
 #   ① 标题或最终 URL 是验证/拦截页；② 正文很短（<400 字）且含拦截提示语。正常长页面不会因为文案里
