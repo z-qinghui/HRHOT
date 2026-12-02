@@ -1348,18 +1348,21 @@ def cmd_collect(argv):
         results = []
         calls = []
         token_dead = False
+        only_apis = {x.strip() for x in (_arg(argv, "--only") or "").split(",") if x.strip()}
         for api, label in apis:
+            # --only p_patent,p_regcyright：只联网重采点名的接口，其余接口沿用本地缓存（不计费）
+            api_reuse = reuse or (only_apis and api.split("/")[-1] not in only_apis)
             params = _params_for(api, full, scode, cid)
             cols = columns_for(api, column_cfg)
             if cols:
                 params["@column"] = ",".join(cols)   # 只减返回体，不减少计费次数
             calls.append((api, params))
             cached = os.path.join(target, api.replace("/", "__") + ".json")
-            if reuse and os.path.exists(cached):
+            if api_reuse and os.path.exists(cached):
                 with io.open(cached, encoding="utf-8") as fh:
                     payload = json.load(fh)
                 tries, zero_warn = 1, False
-            elif reuse:
+            elif api_reuse:
                 print("   – %-28s 无本地缓存，跳过（--reuse 不联网）" % api)
                 results.append((api, label, "SKIP", [], 0))
                 continue
@@ -1392,7 +1395,7 @@ def cmd_collect(argv):
                     len(got), "，但多返回 %d 列" % len(extra) if extra else "")
             # 「重试后仍为 0」多半是限流而非真无数据：本地已有非空成功数据时不覆盖，沿用旧数据
             # （2026-12-02 事故：一次全量重采把容联的专利/软著/融资历史等好数据冲成了 0）
-            if code == "200" and zero_warn and not reuse and os.path.exists(cached):
+            if code == "200" and zero_warn and not api_reuse and os.path.exists(cached):
                 try:
                     with io.open(cached, encoding="utf-8") as fh:
                         old = json.load(fh)
