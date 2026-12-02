@@ -4,9 +4,10 @@
 
   python3 tools/cdp.py get <url> [--wait 3] [--scroll 2] [--max 8000] [--js '<表达式>'] [--links]
 
-每次调用：开新后台 tab → 等待 → 可选滚动 → 取正文（或执行 --js）→ **关闭自己开的 tab**。
+每次调用：开新后台 tab → 等待 → 可选滚动 →（可选 --click-text 点开一条内容的详情）→ 取正文（或执行 --js）→ **关闭自己开的 tab**。
+--click-text 是唯一的点击能力：只点内容条目进详情，不点任何动作按钮；退出码 6 = 没点（未找到或被拒绝）。
 保护用户账号：同一站点（按主域名）全局串行、两次加载间隔 ≥ MIN_GAP 秒（多个 Agent 并发时靠文件锁排队），
-并按站点记当日页面数，超过 DAY_CAP 直接拒绝。只读：本脚本不提供点击/输入。
+并按站点记当日页面数，超过 DAY_CAP 直接拒绝。只读：不提供输入，点击仅限 --click-text。
 退出码：3=风控/验证页（站点冷却 20 分钟，期间一律拒绝；调用方应停止该站点、不绕过）｜4=正文为空（渲染失败，可加大 --wait 重试一次）
 ｜5=登录墙（只影响本页，用户浏览器未登录该站点；不冷却）。判定只认强信号（验证页标题/URL、短正文拦截语），不因正文里出现「验证码登录」就误判。
 """
@@ -34,6 +35,37 @@ PAY_URL = ("/pay/", "/vip/buy", "/member/buy")
 COOLDOWN = 20 * 60          # 命中风控后该站点冷却 20 分钟（不是封一整天）；冷却后放行一次探测
 
 
+# 按需点开详情（2026-12-02 用户授权：脉脉、职友集、BOSS 等允许按需点开帖子/职位详情，不要无脑点）。
+# 只点「内容条目」：用正文片段定位到最小的可点击容器；按钮、输入框、带动作文字的元素一律不点。
+# 新窗口打开的详情改为在本 tab 内打开，便于读取后统一关闭。
+CLICK_JS = r"""(function(t){
+  var BAN=/^(点赞|赞|评论|回复|发送|发布|关注|收藏|举报|分享|投递|沟通|立即沟通|聊一聊|打招呼|申请|购买|开通|登录|注册|删除|拉黑)$/;
+  window.open=function(u){ if(u){ location.href=u; } return null; };
+  var cands=Array.from(document.querySelectorAll('li,a,article,[class*=cursor-pointer],[class*=item],[class*=card]'))
+    .filter(function(e){ return (e.innerText||'').indexOf(t)>=0; });
+  if(!cands.length) return 'notfound';
+  cands.sort(function(a,b){ return (a.innerText||'').length-(b.innerText||'').length; });
+  var e=cands[0];
+  if(/^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) return 'refused: 是按钮/输入框';
+  if(BAN.test((e.innerText||'').trim())) return 'refused: 动作按钮';
+  if((e.innerText||'').length>4000) return 'refused: 匹配到的容器过大，换更具体的正文片段';
+  if(e.tagName==='A' && e.target==='_blank') e.target='_self';
+  e.click();
+  return 'clicked '+e.tagName+' len='+(e.innerText||'').length;
+})(%s)"""
+
+
+# 脉脉职言搜索页：帖子没有 <a> 链接，但页面数据里带 gid/egid，详情页可直接按 URL 打开，不必点击。
+MAIMAI_POSTS_JS = r"""JSON.stringify(Array.from(document.querySelectorAll('li.list-group-item.cursor-pointer')).map(function(e){
+  var k=Object.keys(e).filter(function(x){return x.indexOf('__reactInternalInstance')===0})[0]; var f=e[k], g=null;
+  for(var d=0;d<8&&f;d++){ var p=f.memoizedProps||{}; var c=p.data||p.item||p.gossip||p.info; if(c&&typeof c==='object'){ g=c.gossip||c; break } f=f.return }
+  if(!g||!g.id) return {text:(e.innerText||'').slice(0,200)};
+  return {gid:String(g.id), date:(g.crtime||'').slice(0,10), likes:g.likes, comments:g.total_cnt,
+          text:(g.text||'').slice(0,260),
+          detail:'https://maimai.cn/community/gossip-detail/'+g.id+'?gid='+g.id+'&egid='+(g.egid||'')};
+}))"""
+
+
 def site_of(url):
     host = urllib.parse.urlsplit(url).netloc.lower().split(":")[0]
     parts = host.split(".")
@@ -57,6 +89,12 @@ def main():
     x.add_argument("--max", type=int, default=8000, help="正文截断字符数")
     x.add_argument("--js", help="自定义 JS 表达式（返回字符串/JSON），缺省取 document.body.innerText")
     x.add_argument("--links", action="store_true", help="附带页面内链接（文本 + href，去重，前 200 条）")
+    x.add_argument("--posts", action="store_true",
+                   help="脉脉职言搜索页专用：输出帖子清单 JSON（日期、赞、评论数、正文摘要、详情页 URL），"
+                        "据此挑评论多且与字段相关的帖子，再用 get <详情URL> 读正文与评论")
+    x.add_argument("--click-text", dest="click_text",
+                   help="按需点开一条内容的详情：给出该条目正文里的一段原文（≥6 字），点击后读取详情页。"
+                        "只用于「列表里看得到、但详情没有链接、必须点击才能打开」的帖子/职位；计 2 页")
     a = p.parse_args()
 
     os.makedirs(STATE, exist_ok=True)
@@ -87,8 +125,18 @@ def main():
             for _ in range(a.scroll):
                 call("/scroll?target=%s&direction=down" % tid)
                 time.sleep(1.2)
+            clicked = None
+            if a.click_text:
+                if len(a.click_text.strip()) < 6:
+                    print("--click-text 至少 6 个字（要用条目正文片段定位，不能用按钮文字）", file=sys.stderr)
+                    sys.exit(2)
+                clicked = json.loads(call("/eval?target=%s" % tid, CLICK_JS % json.dumps(a.click_text.strip()))).get("value")
+                if not str(clicked).startswith("clicked"):
+                    print("[cdp] 未点击：%s" % clicked, file=sys.stderr)
+                    sys.exit(6)
+                time.sleep(max(a.wait, 4))
             info = call("/info?target=%s" % tid)
-            js = a.js or "document.body ? document.body.innerText : ''"
+            js = a.js or (MAIMAI_POSTS_JS if a.posts else "document.body ? document.body.innerText : ''")
             out = json.loads(call("/eval?target=%s" % tid, js)).get("value")
             text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False)
             links = ""
@@ -107,7 +155,7 @@ def main():
                 fcntl.flock(ul, fcntl.LOCK_EX)
                 usage = json.load(open(usage_p)) if os.path.exists(usage_p) else {}
                 rec = usage.setdefault(day, {}).setdefault(site, {"n": 0, "last": 0})
-                rec["n"] += 1
+                rec["n"] += 2 if a.click_text else 1
                 rec["last"] = time.time()
                 json.dump(usage, open(usage_p, "w"), ensure_ascii=False, indent=1)
     text = text or ""
