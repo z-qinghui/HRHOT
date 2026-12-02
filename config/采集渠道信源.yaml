@@ -55,8 +55,8 @@ stats:
   sources: 32
   channel_links: 417
   check_method:
-    browser: 25
-    http: 4
+    browser: 26
+    http: 3
     api: 3
   access_login:
     免登录: 25
@@ -244,7 +244,7 @@ sources:
     url: https://www.cnipa.gov.cn/
     search_url: https://www.cnipa.gov.cn/jsearchfront/search.do?websiteid=100000000000000&pg=&p=&tpl=20&category=&q={企业名称}
     search_note: null
-    last_checked: '2026-11-30'
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: http
     credibility: 5
@@ -308,7 +308,7 @@ sources:
     url: https://www.jiemian.com/
     search_url: https://a.jiemian.com/index.php?m=search&a=index&opt=old&msg={企业名称}
     search_note: null
-    last_checked: '2026-11-30'
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: http
     credibility: 3
@@ -398,11 +398,11 @@ sources:
     type: 财经与行业媒体
     role: event
     url: https://finance.sina.com.cn/
-    search_url: https://search.sina.com.cn/?q={企业名称}&c=news
-    search_note: 2026-12-02 修正：原入口是股票代码联想接口，非新闻检索
-    last_checked: '2026-11-30'
+    search_url: https://search.sina.com.cn/search?q={企业名称}&tp=news
+    search_note: 新闻检索页为前端渲染，HTTP 直取只有 640 字节空壳，须用浏览器（cdp.py）读；2026-12-02 实测「容联云」返回 346 条带日期的新闻
+    last_checked: '2026-12-02'
     check_result: 可用
-    check_method: http
+    check_method: browser
     credibility: 2
     access: {login: 免登录, cost: 免费, openness: 公开}
     applicability: {listed: 适用, non_listed: 部分适用, non_listed_flag: false, non_listed_note: 以转载为主，非上市信息需回溯原文}
@@ -442,7 +442,7 @@ sources:
     url: https://www.analysys.cn/
     search_url: https://www.analysys.cn/es/search?keyword={企业名称}
     search_note: null
-    last_checked: '2026-11-30'
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: http
     credibility: 4
@@ -488,8 +488,8 @@ sources:
     role: field
     url: https://www.zhipin.com/
     search_url: https://www.zhipin.com/web/geek/job?query={企业名称}
-    search_note: 浏览器实测跳登录页（未登录态）
-    last_checked: '2026-11-30'
+    search_note: 未登录跳登录页；T0 实测（2026-12-02）：用户浏览器登录态可用，自设上限 60 页/日，当日 57 页未触发风控；职位详情按需打开
+    last_checked: '2026-12-02'
     check_result: 需登录
     check_method: browser
     credibility: 3
@@ -518,8 +518,8 @@ sources:
     role: field
     url: https://www.liepin.com/
     search_url: https://www.liepin.com/zhaopin/?key={企业名称}
-    search_note: null
-    last_checked: '2026-11-30'
+    search_note: T0 实测（2026-12-02）：免登录可读检索列表（每页 40 条）、公司页与职位详情，当日约 95 页未触发风控
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: browser
     credibility: 3
@@ -547,7 +547,7 @@ sources:
       - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [上下班时间, 是否弹性工作制, 远程/居家办公政策, 加班规则与强度（含大小周/996）]}
       - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [培训体系, 在职培训, 学习补贴, 考证福利, 职业发展通道, 员工关怀]}
     created_at: '2026-11-30'
-    updated_at: '2026-11-30'
+    updated_at: '2026-12-02'
     deleted: false
     deleted_at: null
   - id: maimai
@@ -556,8 +556,8 @@ sources:
     role: field
     url: https://maimai.cn/
     search_url: https://maimai.cn/web/search_center?query={企业名称}
-    search_note: null
-    last_checked: '2026-11-30'
+    search_note: T0 实测（2026-12-02）：登录态可用，自设上限 80 页/日，当日 80 页未触发风控；职言搜索列表无详情链接，用 cdp.py --posts 取帖子清单与详情地址后直接打开；检索按分词模糊匹配，须按是否含公司名过滤
+    last_checked: '2026-12-02'
     check_result: 需登录
     check_method: browser
     credibility: 2
@@ -580,7 +580,7 @@ sources:
       - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 远程/居家办公政策, 加班规则与强度（含大小周/996）, 内部沟通机制]}
       - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [学习补贴, 考证福利, 学历提升补贴, 内部晋升机制, 亲子/养老相关福利, 家庭关怀政策]}
     created_at: '2026-11-30'
-    updated_at: '2026-11-30'
+    updated_at: '2026-12-02'
     deleted: false
     deleted_at: null
   - id: jobui
@@ -589,8 +589,8 @@ sources:
     role: field
     url: https://www.jobui.com/
     search_url: https://www.jobui.com/cmp?keyword={企业名称}
-    search_note: null
-    last_checked: '2026-11-30'
+    search_note: T0 实测（2026-12-02）：检索页未登录时多数跳登录页，公司页偶发跳登录后重试正常；免费浏览额度约 20 多页/日，用完跳「会员购买」页（cdp.py 退出码 3，当日停访）；公司页只有薪酬统计与福利标签，无员工点评正文
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: browser
     credibility: 2
@@ -607,7 +607,7 @@ sources:
       - {category: 综合福利与职场政策类, group: 职场制度与文化, fields: [考勤制度, 上下班时间, 是否弹性工作制, 加班规则与强度（含大小周/996）, 内部沟通机制]}
       - {category: 综合福利与职场政策类, group: 发展与关怀福利, fields: [新员工培训, 在职培训, 管理培训, 学习补贴, 考证福利, 学历提升补贴, 内部晋升机制, 轮岗机制, 职业发展通道, 员工关怀, 心理健康与EAP, 亲子/养老相关福利, 家庭关怀政策]}
     created_at: '2026-11-30'
-    updated_at: '2026-11-30'
+    updated_at: '2026-12-02'
     deleted: false
     deleted_at: null
   - id: yingjiesheng
@@ -638,8 +638,8 @@ sources:
     role: field
     url: https://www.nowcoder.com/
     search_url: https://www.nowcoder.com/search?query={企业名称}
-    search_note: null
-    last_checked: '2026-11-30'
+    search_note: T0 实测（2026-12-02）：免登录可读搜索结果与帖子正文（offer 帖、面经、口碑帖），按是否含公司名过滤
+    last_checked: '2026-12-02'
     check_result: 可用
     check_method: browser
     credibility: 3
@@ -652,7 +652,7 @@ sources:
       - {category: 组织与人才结构类, group: 人员流动情况, fields: [年度招聘计划]}
       - {category: 薪酬激励体系类, group: 固定薪酬, fields: [应届生/社招起薪标准, 校招薪资包]}
     created_at: '2026-11-30'
-    updated_at: '2026-11-30'
+    updated_at: '2026-12-02'
     deleted: false
     deleted_at: null
   - id: company-site
@@ -722,9 +722,9 @@ sources:
     role: field
     url: https://www.ccgp.gov.cn/
     search_url: http://search.ccgp.gov.cn/bxsearch?searchtype=2&kw={企业名称}
-    search_note: 全文检索中标/成交公告；同名主体与联合体中标需人工判归属
-    last_checked: null
-    check_result: null
+    search_note: 全文检索中标/成交公告；同名主体与联合体中标需人工判归属。T0 实测（2026-12-02）：检索可用，但连续查询会返回「频繁访问」，需拉开间隔、一轮只查少量关键词
+    last_checked: '2026-12-02'
+    check_result: 可用
     check_method: browser
     credibility: 5
     access: {login: 免登录, cost: 免费, openness: 公开}
@@ -768,7 +768,7 @@ sources:
     role: field
     url: https://weixin.sogou.com/
     search_url: https://weixin.sogou.com/weixin?type=2&query={企业名称}
-    search_note: 有频控与验证码，文章链接时效短；命中后立即取正文与发布日期
+    search_note: 有频控与验证码，文章链接时效短；命中后立即取正文与发布日期。T0 实测（2026-12-02）：知鸟检索 2 页返回空白正文，未取到内容，可用性待复核
     last_checked: null
     check_result: null
     check_method: browser
@@ -792,8 +792,8 @@ sources:
     url: https://std.samr.gov.cn/
     search_url: https://std.samr.gov.cn/search/std?q={企业名称}
     search_note: 按起草单位检索国标/行标/团标
-    last_checked: null
-    check_result: null
+    last_checked: '2026-12-02'
+    check_result: 可用
     check_method: browser
     credibility: 5
     access: {login: 免登录, cost: 免费, openness: 公开}

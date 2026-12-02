@@ -9,8 +9,9 @@
 
 用法：
     python3 tools/browser_check.py                                  # 默认 playwright + 第四范式，只看结果
-    python3 tools/browser_check.py --write                          # 回填信源表 + 生成 process/浏览器复核记录.md
+    python3 tools/browser_check.py --write                          # 回填信源表 + 重写 process/信源可用性检查.md 的「浏览器复核」分节
     python3 tools/browser_check.py --ids aiqicha,boss-zhipin --write # 登录后复测指定条目
+    python3 tools/browser_check.py --report-only                    # 不测，只按信源表重写报告分节（手工改过 search_note 后用）
     python3 tools/browser_check.py --headed                         # 有窗口（首次登录用）
     python3 tools/browser_check.py --engine cdp --write             # 走本机 Chrome（需先起 proxy）
 """
@@ -29,10 +30,11 @@ import urllib.request
 
 import yaml
 
+from source_report import REPORT_FILE, update_section
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 SOURCE_FILE = os.path.join(ROOT, "config", "采集渠道信源.yaml")
-REPORT_FILE = os.path.join(ROOT, "process", "浏览器复核记录.md")
 DEFAULT_PROXY = "http://127.0.0.1:3456"
 
 
@@ -135,30 +137,32 @@ def update_yaml(results, today):
 
 
 def write_report(today, sample, engine):
+    """按信源表重写报告的「浏览器复核」分节（不含已删除条目；未复核的列为「未复核」）。"""
     doc = yaml.safe_load(io.open(SOURCE_FILE, encoding="utf-8").read())
-    rows = [s for s in doc["sources"] if s.get("check_method") == "browser"]
+    rows = [s for s in doc["sources"] if s.get("check_method") == "browser" and not s.get("deleted")]
     counts = {}
     for s in rows:
-        counts[s["check_result"]] = counts.get(s["check_result"], 0) + 1
+        verdict = s.get("check_result") or "未复核"
+        counts[verdict] = counts.get(verdict, 0) + 1
     lines = [
-        "# 浏览器复核记录",
-        "",
-        "- 复核时间：%s" % today,
-        "- 样本企业：%s" % sample,
-        "- 引擎：%s" % ("Playwright（管道驱动本机 Chrome，无授权弹窗）" if engine == "playwright"
-                        else "本机 Chrome + web-access CDP"),
+        "- 报告生成：%s（每条的复核日期见表内；样本企业 %s，采集实测的条目以实际友商为准）" % (today, sample),
+        "- 引擎：%s；采集实测走 `tools/cdp.py`（用户浏览器）" % (
+            "Playwright（管道驱动本机 Chrome，无授权弹窗）" if engine == "playwright"
+            else "本机 Chrome + web-access CDP"),
         "- 结论分布：%s" % "；".join("%s %d" % (k, v) for k, v in sorted(counts.items(), key=lambda x: -x[1])),
-        "- 说明：登录墙条目需先在 `--headed` 窗口登录，再用 `--ids` 复测。",
+        "- 说明：登录墙条目需先在 `--headed` 窗口登录，再用 `--ids` 复测；"
+        "限额、频控、登录态等采集实测结论写在信源表的 `search_note`，本表原样列出。",
         "",
-        "| 信源 | 检索入口 | 判定 | 说明 |",
-        "|---|---|---|---|",
+        "| 信源 | 检索入口 | 判定 | 复核日期 | 说明 |",
+        "|---|---|---|---|---|",
     ]
     for s in rows:
-        lines.append("| %s `%s` | %s | %s | %s |" % (
+        lines.append("| %s `%s` | %s | %s | %s | %s |" % (
             s["name"], s["id"],
             ("`%s`" % s["search_url"]) if s.get("search_url") else "—",
-            s["check_result"], s.get("search_note") or "—"))
-    io.open(REPORT_FILE, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+            s.get("check_result") or "未复核", s.get("last_checked") or "—",
+            s.get("search_note") or "—"))
+    update_section("browser", lines)
     return counts
 
 
@@ -172,7 +176,14 @@ def main():
     parser.add_argument("--write", action="store_true", help="回填信源表并生成报告")
     parser.add_argument("--force", action="store_true", help="连已浏览器复核的条目也重测")
     parser.add_argument("--headed", action="store_true", help="有窗口运行（首次登录用）")
+    parser.add_argument("--report-only", action="store_true",
+                        help="不打开浏览器，只按信源表现有结论重写报告的「浏览器复核」分节")
     args = parser.parse_args()
+
+    if args.report_only:
+        total = write_report(datetime.date.today().isoformat(), args.sample, args.engine)
+        print("已按信源表重写报告 %s（%d 条）" % (REPORT_FILE, sum(total.values())))
+        return 0
 
     doc = yaml.safe_load(io.open(SOURCE_FILE, encoding="utf-8").read())
     only = {x.strip() for x in args.ids.split(",") if x.strip()}

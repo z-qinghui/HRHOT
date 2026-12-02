@@ -9,7 +9,8 @@
     python3 tools/check_sources.py                 # 只出报告
     python3 tools/check_sources.py --write         # 同时把 last_checked / check_result 写回信源表
     python3 tools/check_sources.py --sample 商汤   # 换样本企业
-报告输出：process/信源可用性检查.md
+报告输出：process/信源可用性检查.md 的「HTTP 基线」分节（与浏览器复核合并为一份报告，
+已有浏览器复核结论的条目只列在「浏览器复核」分节，不在本节重复）
 """
 import argparse
 import datetime
@@ -24,10 +25,11 @@ import urllib.request
 
 import yaml
 
+from source_report import REPORT_FILE, update_section
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                     # HRHOT/
 SOURCE_FILE = os.path.join(ROOT, "config", "采集渠道信源.yaml")
-REPORT_FILE = os.path.join(ROOT, "process", "信源可用性检查.md")
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
@@ -136,18 +138,17 @@ def main():
     sample_q = urllib.parse.quote(args.sample)
     today = datetime.date.today().isoformat()
 
-    rows = []
+    rows, browser_skipped = [], 0
     for src in sources:
         if src.get("deleted"):
             continue
         search_url = src.get("search_url")
         if src.get("check_method") == "api" and not args.force_http:
             rows.append((src["id"], src["name"], search_url, src.get("check_result"),
-                         "API 接入（见 docs/企查查API.md）"))
+                         "API 接入，不做 HTTP 检查" + ("；" + src["search_note"] if src.get("search_note") else "")))
             continue
         if src.get("check_method") == "browser" and not args.force_http:
-            rows.append((src["id"], src["name"], search_url, src.get("check_result"),
-                         "浏览器复核（见 浏览器复核记录.md）"))
+            browser_skipped += 1            # 结论列在报告的「浏览器复核」分节
             continue
         if not search_url:
             verdict, evidence = "无检索入口", src.get("search_note") or "未提供检索入口"
@@ -167,13 +168,14 @@ def main():
         counts[verdict] = counts.get(verdict, 0) + 1
 
     lines = [
-        "# 信源可用性检查报告",
-        "",
         "- 检查时间：%s" % today,
         "- 样本企业：%s" % args.sample,
         "- 方法：浏览器 UA 发起 HTTP GET 并跟随跳转，检查状态码、响应大小、标题、风控与登录特征；"
         "**不做 JS 渲染**，前端渲染型站点只判到「需JS渲染」，需在浏览器人工复核。",
-        "- 结论分布：%s" % "；".join("%s %d" % (k, v) for k, v in sorted(counts.items(), key=lambda kv: -kv[1])),
+        "- 范围：未做浏览器复核的条目 %d 条；另有 %d 条已有浏览器复核结论，见「浏览器复核」分节。"
+        % (len(rows), browser_skipped),
+        "- 结论分布：%s" % ("；".join("%s %d" % (k, v) for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
+                            or "—"),
         "",
         "| 信源 | 检索入口 | 判定 | 依据 |",
         "|---|---|---|---|",
@@ -183,20 +185,19 @@ def main():
             name, sid, ("`%s`" % search_url) if search_url else "—", verdict, evidence))
     lines += [
         "",
-        "## 人工复核建议",
+        "### 人工复核建议",
         "",
         "- 「需JS渲染」：用浏览器打开确认结果是否能加载（招聘、社区类多为前端渲染）。",
         "- 「可达未确认」：HTTP 正常但页面未含样本企业名，可能是结果区异步加载或需登录。",
         "- 「不可用 / 反爬」：在信源表把 search_url 置 null 并写 search_note，或换成可用的入口。",
     ]
-    with io.open(REPORT_FILE, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
+    update_section("http", lines)
 
     if args.write:
         write_results({src["id"]: (src.get("check_result"), src.get("last_checked"),
                                    src.get("check_method")) for src in sources})
 
-    print("\n报告：%s" % os.path.basename(REPORT_FILE))
+    print("\n报告：%s（HTTP 基线分节）" % os.path.basename(REPORT_FILE))
     print("分布：" + "；".join("%s %d" % (k, v) for k, v in counts.items()))
     return 0
 
