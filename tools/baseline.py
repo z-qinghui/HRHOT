@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""T0 建卡首轮全量（基线）的编排与验收。定义见 config/采集节奏.yaml 的 baseline。
+
+  plan   <简称>   出这张卡的分步工作清单：每一步（B1~B10）涉及哪些待采字段、去哪个信源、按什么口径
+  report <简称…>  验收报告：按分组/可得性统计 已采/应采、列出仍待采的字段、渠道未执行的字段、低置信字段
+                  （不带简称 = 友商清单全部）；--write 同时写 process/baseline/<日期>-验收报告.md
+  退出码：report 时任一张卡仍有 ⬜ 待采 → 1（T0 未验收通过）
+
+本脚本不联网、不采集：S 级走 qcc.py / cninfo.py，W/M 级由 Agent 按 plan 用浏览器逐信源取证后
+`card.py src` + `card.py set` 落卡。它只回答「还差什么、去哪采、验收过没过」。
+"""
+import argparse, collections, io, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import yaml
+import card as C
+
+AV = ["S", "W", "M", "I", "X"]
+AVN = {"S": "API直取", "W": "公开网页", "M": "登录/口碑", "I": "推断", "X": "不可得"}
+
+
+def companies():
+    with io.open(os.path.join(C.CONFIG, "友商清单.yaml"), encoding="utf-8") as fh:
+        return (yaml.safe_load(fh) or {}).get("companies") or []
+
+
+def load_card(short):
+    path = os.path.join(C.CARDS, short + ".md")
+    if not os.path.exists(path):
+        sys.exit("没有卡片：%s（先 card.py init %s）" % (path, short))
+    t = C.load(path)
+    return path, t, C.fm_get(t, "listed") == "是"
+
+
+def step_of(spec, av):
+    """字段归到 T0 的哪一步：按主信源判断。"""
+    prim = [p.split(":")[0] for p in spec.get("primary") or []]
+    if av == "I":
+        return "B9"
+    if "qcc" in prim[:1]:
+        return "B1"
+    if "cninfo-api" in prim[:1]:
+        return "B2"
+    if prim and prim[0] in ("cninfo", "eastmoney-research", "hkex"):
+        return "B4"
+    if prim and prim[0] in ("ccgp", "std-samr"):
+        return "B6"
+    if prim and prim[0] in ("liepin", "boss-zhipin", "campus-site", "nowcoder", "yingjiesheng"):
+        return "B7"
+    if prim and prim[0] in ("maimai", "kanzhun", "jobui"):
+        return "B8"
+    if prim and prim[0] in ("jiemian", "36kr", "sogou-weixin"):
+        return "B5"
+    return "B3"
+
+
+def cmd_plan(a):
+    path, t, listed = load_card(a.company)
+    specs = C.field_specs()
+    with io.open(os.path.join(C.CONFIG, "采集节奏.yaml"), encoding="utf-8") as fh:
+        steps = (yaml.safe_load(fh) or {}).get("baseline", {}).get("steps") or []
+    meta = C.company_meta(a.company)
+    todo = [f for f in C.fields(t) if f["status"].startswith("⬜") or not f["status"]]
+    by = collections.OrderedDict((s["id"], []) for s in steps)
+    for f in todo:
+        sp = specs.get(f["id"], {})
+        by.setdefault(step_of(sp, C.avail_of(sp, listed)), []).append((f, sp))
+    print("# T0 工作清单 · %s（%s｜%s）" % (a.company, meta.get("full") or "", "上市轨" if listed else "非上市轨"))
+    print("主体口径：%s" % C.entity_line(meta))
+    print("待采 %d 个字段；卡片 %s\n" % (len(todo), os.path.relpath(path, C.ROOT)))
+    for s in steps:
+        rows = by.get(s["id"]) or []
+        print("## %s ｜ %s ｜ 登录/凭证：%s ｜ 涉及待采字段 %d 个" % (s["id"], s["do"], s.get("login") or "否", len(rows)))
+        for f, sp in rows:
+            print("  - %s %s [%s] ｜ 主 %s ｜ 备 %s ｜ %s" % (
+                f["id"], f["name"], f["prio"], "、".join(sp.get("primary") or []) or "—",
+                "、".join(sp.get("backup") or []) or "—", sp.get("rule") or ""))
+        print()
+    print("落卡：card.py src <卡> --id <信源id> --url <具体页面URL> --excerpt <摘录> → card.py set <卡> <字段ID> --value … --src S# --conf N --status 已验证")
+    print("查无：card.py set <卡> <字段ID> --status 不适用 --value '已查无此项：<查了哪些信源、日期>'")
+
+
+def stat(short):
+    path, t, listed = load_card(short)
+    specs = C.field_specs()
+    fs = C.fields(t)
+    rows = []
+    for f in fs:
+        sp = specs.get(f["id"], {})
+        rows.append((f, C.avail_of(sp, listed), f["id"][:5]))
+    return path, t, listed, rows
+
+
+def cmd_report(a):
+    shorts = a.company or [c["short"] for c in companies()]
+    out, fail = [], False
+    out.append("# T0 建卡首轮全量 · 验收报告（%s）\n" % C.today())
+    out.append("| 友商 | 轨 | 已采/应采 | 完成度 | 高优先 | 已验证 | 低置信 | 不适用 | 仍待采 | 验收 |")
+    out.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    detail = []
+    for short in shorts:
+        path, t, listed, rows = stat(short)
+        due = [r for r in rows if not r[0]["status"].startswith("➖")]
+        done = [r for r in due if C.filled(r[0])]
+        todo = [r for r in due if not C.filled(r[0])]
+        hi = [r for r in due if r[0]["prio"] == "高"]
+        hi_done = [r for r in hi if C.filled(r[0])]
+        low = [r for r in done if r[0]["value"].startswith(C.LOW)]
+        ver = [r for r in done if r[0]["status"].startswith("✅")]
+        na = [r for r in rows if r[0]["status"].startswith("➖")]
+        ok = not todo
+        fail = fail or not ok
+        out.append("| %s | %s | %d/%d | %.1f%% | %d/%d | %d | %d | %d | %d | %s |" % (
+            short, "上市" if listed else "非上市", len(done), len(due), len(done) * 100.0 / max(1, len(due)),
+            len(hi_done), len(hi), len(ver), len(low), len(na), len(todo), "✅ 通过" if ok else "❌ 未通过"))
+        d = ["\n## %s\n" % short, "**按可得性**（已采/应采）：" + "；".join(
+            "%s %s %d/%d" % (av, AVN[av], sum(1 for r in done if r[1] == av), sum(1 for r in due if r[1] == av))
+            for av in AV if any(r[1] == av for r in due)), ""]
+        d.append("| 分组 | 已采/应采 | 不适用 | 待采 |")
+        d.append("| --- | --- | --- | --- |")
+        for g in sorted({r[2] for r in rows}):
+            d.append("| %s | %d/%d | %d | %d |" % (
+                g, sum(1 for r in done if r[2] == g), sum(1 for r in due if r[2] == g),
+                sum(1 for r in na if r[2] == g), sum(1 for r in todo if r[2] == g)))
+        kinds = collections.Counter(r[0]["value"].split("：")[0].split("（")[0] for r in na)
+        d.append("\n**不适用原因**：" + "；".join("%s %d" % kv for kv in kinds.most_common()))
+        skipped = [r for r in na if r[0]["value"].startswith("渠道未执行")]
+        if skipped:
+            d.append("\n**渠道未执行（不是「无数据」，条件具备后需补采）**：" + "、".join(
+                "%s %s" % (r[0]["id"], r[0]["name"]) for r in skipped))
+        if todo:
+            d.append("\n**仍待采（验收未通过）**：" + "、".join("%s %s〔%s〕" % (r[0]["id"], r[0]["name"], r[1]) for r in todo))
+        detail += d
+    text = "\n".join(out + detail) + "\n"
+    print(text)
+    if a.write:
+        folder = os.path.join(C.PROCESS, "baseline")
+        os.makedirs(folder, exist_ok=True)
+        p = os.path.join(folder, "%s-验收报告.md" % C.today())
+        with io.open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print("已写", os.path.relpath(p, C.ROOT))
+    sys.exit(1 if fail else 0)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    x = s.add_parser("plan"); x.add_argument("company"); x.set_defaults(fn=cmd_plan)
+    x = s.add_parser("report"); x.add_argument("company", nargs="*"); x.add_argument("--write", action="store_true")
+    x.set_defaults(fn=cmd_report)
+    a = p.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

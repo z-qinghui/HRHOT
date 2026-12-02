@@ -509,7 +509,12 @@ def main():
     x.set_defaults(fn=cmd_migrate)
     s.add_parser("repair", help="按 collected 归位日期目录 + 按当前 status 归位状态子目录 + 按 title 重算文件名").set_defaults(fn=cmd_repair)
     a = p.parse_args()
-    a.fn(a)
+    # 进程级互斥：write_db 是「读全库→整库回写」，并发写会互相删掉对方刚写的条目
+    import fcntl
+    os.makedirs(IDIR, exist_ok=True)
+    with open(os.path.join(IDIR, "_lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        a.fn(a)
 
 
 if __name__ == "__main__":

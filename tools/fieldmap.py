@@ -91,3 +91,36 @@ def merge_rows(rows, index):
                 first["conf"] = min(confs)
         out.append(first)
     return out, missing
+
+
+_FIELD_RE = re.compile(r"<!-- field:([\w-]+) -->(.*?)<!-- /field -->", re.S)
+
+
+def may_write(card_text, fid, source_id, spec=None):
+    """多个采集脚本可能落到同一字段（如 知识产权与专利：巨潮 + 企查查）。写入前判定，避免互相覆盖：
+    字段为空/不适用 → 可写；现值只来自本信源 → 可写（刷新）；否则只有「字段口径第一主信源」可覆盖。
+    返回 (可写?, 原因)。"""
+    m = next((x for x in _FIELD_RE.finditer(card_text) if x.group(1) == fid), None)
+    if not m:
+        return False, "卡片无此字段"
+    rows = [line for line in m.group(2).split("\n") if line.startswith("|")]
+    cells = [c.strip() for c in re.split(r"(?<!\\)\|", rows[2].strip().strip("|"))] if len(rows) >= 3 else []
+    if len(cells) < 4 or cells[3].startswith("⬜") or cells[3].startswith("➖") or "{{" in cells[0]:
+        return True, "空"
+    reg = {}
+    for line in card_text.split("\n"):
+        mm = re.match(r"^\|\s*\[(S\d+)\]\s*\|[^|]*\|\s*([^|]+?)\s*\|", line)
+        if mm:
+            reg[mm.group(1)] = mm.group(2)
+    owners = {reg.get(s) for s in re.findall(r"S\d+", cells[1])}
+    if owners <= {source_id}:
+        return True, "本信源刷新"
+    if spec is None:
+        spec = next((f for i, f, _, _ in field_records() if i == fid), {})
+    first = ((spec.get("primary") or [""])[0]).split(":")[0]
+    api_only = owners <= {"qcc", "cninfo-api"}
+    if first == source_id and api_only:
+        return True, "第一主信源覆盖"
+    if not api_only:
+        return False, "现值含情报/网页来源（%s），API 不自动覆盖，需人工合并" % "、".join(sorted(o for o in owners if o))
+    return False, "已由 %s 填充（第一主信源是 %s）" % ("、".join(sorted(o for o in owners if o)), first or "—")

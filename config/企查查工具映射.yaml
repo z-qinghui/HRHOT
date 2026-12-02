@@ -171,7 +171,10 @@ fields:
     hint: [news_sentiment, 舆情]
     params: {searchKey: '{企业名称}'}
     path: 新闻舆情信息
-    note: 只作线索，置信度按 3 记，结论需人工复核
+    where: {情感类型: 消极}
+    empty: 企查查近期舆情（本页前 30 条）未见消极条目
+    conf: 3
+    note: 只留 情感类型=消极 的条目（中立/积极新闻不属于负面舆情）；只作线索，置信度按 3 记
 
   - field: 合规情况
     server: risk

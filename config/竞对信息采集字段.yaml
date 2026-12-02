@@ -272,14 +272,14 @@ categories:
             priority: 高
             avail: S
             primary:
-              - qcc
               - cninfo-api:p_stock2107
+              - qcc
             backup:
               - liepin
             rule: 写人数+时点+口径（年报披露/社保参保/招聘页自述），不同口径不混写
             channels:
-              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}
+              - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
           - id: C1-G1-F14
             name: 全国/海外分子公司/研发中心分布
@@ -670,7 +670,7 @@ categories:
               - cninfo-api
             backup:
               - jiemian
-            rule: 诉讼/被执行/失信/经营异常的数量与金额（取 total）+ 时点
+            rule: 诉讼/被执行/失信/经营异常的数量与金额（取 total）+ 时点；媒体披露的经营性风险（回款/现金流）经情报库引用后并列写
             channels:
               - {id: qcc, name: 企查查, url: 'https://www.qcc.com/'}
               - {id: cninfo-api, name: 巨潮资讯 · 深证信数据服务平台, url: 'https://webapi.cninfo.com.cn/#/apiDoc'}

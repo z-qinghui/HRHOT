@@ -1,15 +1,43 @@
-# 采集节奏配置（字段分档 × 触发方式）
+# 采集节奏配置（T0 建卡首轮全量 + T1~T4 增量分档 × 触发方式）
 #
 # 用途：Agent 按档取字段、决定「自动 / 半自动 / 手动」；人读版见 README「友商调研任务总览」。
 # 规则：以「分组」为单位分档（同组字段取数口径一致）；分组名必须与 竞对信息采集字段.yaml 一致。
 # 真源关系：字段与信源的对应以 采集渠道信源.yaml 的 coverage 为准，本表只回答「多久采一次、谁触发」。
 schema_version: 1
-updated_at: '2026-12-01'
+updated_at: '2026-12-02'
 
 triggers:
   auto:   cron 无人值守；只允许不依赖登录态、凭证长期有效的来源
   semi:   cron 只采集入库，人工复核后才落卡并刷新总结
   manual: 人工发起，Agent 执行；涉及登录态或需人工提供 token/登录
+
+# ── T0 建卡首轮全量（基线）：新卡第一次产出前必须跑完，之后 T1~T4 才是增量 ──
+# 为什么要有：T1~T4 都是「多久刷一次」的增量档，其中 T3/T4 是手动、T2 只在月初跑；
+# 没有 T0 时新卡只有周更那一小部分字段有值（2026-12-01 四卡完成度 9.9% 的直接原因）。
+baseline:
+  id: T0
+  name: 建卡首轮全量
+  trigger: manual            # 人工发起、Agent 执行；涉及登录态与 2 小时令牌，不进 cron
+  when: [新友商入库（card.py init 之后）, 字段表结构变更后, 每年一次全量重扫]
+  entry: 'python3 tools/baseline.py plan <简称>'     # 出本卡的分步工作清单；report 出验收报告
+  scope: 全部 20 个分组、全部应采字段（可得性 X 的字段建卡时已预置 ➖，不在范围内）
+  steps:                     # 按「可得性」从硬到软，逐步收口
+    - {id: B1, avail: S, do: '企查查全部映射工具：qcc.py collect --write-card', login: false}
+    - {id: B2, avail: S, do: '巨潮：cninfo.py check → collect --write-card（上市轨/非上市轨+cid 组全跑；405 则先引导人工更新 token，2 小时内跑完）', login: token}
+    - {id: B3, avail: W, do: '官网深层栏目全量：关于/产品/解决方案/客户案例/新闻/合作伙伴/定价/招聘；同时把真实栏目路径登记进 页面监测.yaml', login: false}
+    - {id: B4, avail: W, do: '法定披露与研报（仅上市主体）：巨潮资讯网年报/股权激励/分红公告、东方财富研报', login: false}
+    - {id: B5, avail: W, do: '事件回溯 24 个月（不用 latest 水位线）：界面/36氪/搜狗微信/官网新闻 → 情报库 待复核 → 复核 → src --intel 落卡', login: false}
+    - {id: B6, avail: W, do: '招投标与标准：中国政府采购网、全国标准信息公共服务平台', login: false}
+    - {id: B7, avail: W+M, do: '招聘首轮快照：猎聘（免登录）+ BOSS直聘（登录态）→ process/jobs/<简称>/<日期>.json；按岗位族×城市汇总薪资/福利标签/部门', login: BOSS}
+    - {id: B8, avail: M, do: '口碑抽样：看准网、职友集、脉脉（登录态）；置信 1~2，值以「🔸低置信」开头，写明「据 N 条」', login: 脉脉}
+    - {id: B9, avail: I, do: '推断类字段：依据 ≥2 个已采字段，值里写明依据字段 ID，置信 ≤3', login: false}
+    - {id: B10, avail: '-', do: '收口：card.py gaps（应为 0 待采）→ sync → check → stale → 写总结与分析结论 → seal', login: false}
+  acceptance:                # 验收：python3 tools/baseline.py report <简称>
+    - 每个应采字段要么有值（带来源、置信度、核验日期），要么标 ➖ 并写明原因（公开不可得 / 对本主体不适用 / 已查无此项：查了哪些信源）
+    - 不允许留下无说明的 ⬜ 待采：card.py gaps --strict 退出码 0
+    - 登录态/令牌类步骤未能执行时，受影响字段标 ➖「渠道未执行：<原因>」并在报告里单列，不得当作「无数据」
+    - 低置信（1~2）值必须带「🔸低置信」前缀；母公司口径字段必须带〔母公司口径〕
+  budget: 企查查/巨潮按调用计费，T0 每家各跑一次；浏览器类每个站点每家 ≤30 个页面，遇验证码/风控即停，不绕过
 
 tiers:
   - id: T1
@@ -78,7 +106,7 @@ on_demand:
   - id: OD1
     name: 新友商入库
     trigger: manual
-    flow: 友商清单登记 → card.py init → 判上市轨/非上市轨 → 依次跑 T1→T4 → 收口
+    flow: 友商清单登记（full/listed/scope_tag）→ card.py init → baseline.py plan → 跑 T0（B1~B10）→ baseline.py report 验收
   - id: OD2
     name: 巨潮按需取证
     trigger: manual
@@ -114,3 +142,4 @@ cron:
   schedule: '10 9 * * 1'
   steps: [企查查T1周更, 官网页面指纹, 资讯采集]
   failure_flag: process/weekly/LAST_FAILED
+  log: process/weekly/cron.log

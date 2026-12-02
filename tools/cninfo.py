@@ -2118,10 +2118,15 @@ def write_card(card_path, target, dry=False):
     zh = load_zh(target)
     if not zh:
         raise RuntimeError("没有 中文数据.json：先 cninfo.py collect 或 cninfo.py zh（%s）" % target)
-    index = card_field_index(card_path)
+    import fieldmap
+    index = fieldmap.card_index(card_path)
     if not index:
         raise RuntimeError("卡片不存在或无法解析字段（先 card.py init）：%s" % card_path)
-    payload = card_payload_zh(zh)
+    raw_payload = card_payload_zh(zh)
+    # 字段合并后多条数据可能落到同一卡片字段：按字段 ID 合并成一个值（来源取全部参与接口）
+    rows = [dict(field=f, value=v, api=a, conf=c, excerpt=e) for f, v, a, c, e in raw_payload]
+    merged, missing = fieldmap.merge_rows(rows, index)
+    payload = raw_payload
 
     # 来源按接口聚合：同一接口的多个字段共用一行来源；摘录直接列该接口真实出现的中文字段名
     excerpt_of = {}
@@ -2129,25 +2134,35 @@ def write_card(card_path, target, dry=False):
         if api not in excerpt_of:
             excerpt_of[api] = _source_excerpt(zh, api)
 
-    written, unchanged, skipped = 0, 0, []
+    written, unchanged = 0, 0
+    skipped = ["%s（卡片无此字段）" % name for name in missing]
     text = io.open(card_path, encoding="utf-8").read() if os.path.exists(card_path) else ""
-    for field, value, api, conf, excerpt in payload:
-        fid = index.get(field)
-        if not fid:
-            skipped.append("%s（卡片无此字段）" % field)
+    tag = (re.search(r'^scope_tag: "(.*)"$', text, re.M) or [None, ""])[1]
+    for row in merged:
+        fid, field, value, conf = row["fid"], row["field"], row["value"], row["conf"]
+        ok_, why = fieldmap.may_write(text, fid, "cninfo-api")
+        if not ok_:
+            skipped.append("%s（保留现值：%s）" % (field, why))
             continue
-        url = _zblock(zh, api).get("请求") or api_url(api, {})
         if dry:
             print("   %-30s %s" % (field, value[:90]))
             written += 1
             continue
+        mine = []
         try:
-            src = register_source(card_path, url, excerpt_of.get(api) or excerpt or field)
+            for part in row["parts"]:
+                api = part["api"]
+                url = _zblock(zh, api).get("请求") or api_url(api, {})
+                s_ = register_source(card_path, url, excerpt_of.get(api) or part["excerpt"] or part["field"])
+                refresh_source_excerpt(card_path, s_, api, excerpt_of.get(api) or part["excerpt"] or part["field"])
+                if s_ not in mine:
+                    mine.append(s_)
         except RuntimeError as exc:
             skipped.append("%s（来源登记失败：%s）" % (field, exc))
             continue
-        refresh_source_excerpt(card_path, src, api, excerpt_of.get(api) or excerpt or field)
-        if card_current_value(text, fid) == value:
+        src = ",".join(mine)
+        current = card_current_value(text, fid)
+        if current in (value, value + ("〔%s〕" % tag if tag else "")):
             unchanged += 1          # 值没变就不重复 set（保持重跑幂等、不刷日志）
             continue
         rc, out, err = run_card(["set", card_path, fid, "--value", value, "--src", src,

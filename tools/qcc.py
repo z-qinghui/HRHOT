@@ -245,6 +245,18 @@ def extract(obj, path):
     return None, None
 
 
+def apply_where(item, value):
+    """映射条目的 where: {键: 值} 过滤列表（如负面舆情只留 情感类型=消极）；
+    过滤后为空时返回条目的 empty 文案（「查过、确实没有」本身是结论），没有 empty 则返回 None。"""
+    where = item.get("where")
+    if not where or not isinstance(value, list):
+        return value
+    kept = [x for x in value if isinstance(x, dict) and all(str(x.get(k)) == str(v) for k, v in where.items())]
+    if kept:
+        return kept
+    return item.get("empty")
+
+
 def shape_value(item, value):
     """按映射条目整理取值：rewrite 命中即替换（如「未发现记录」→ 未上市），
     format 用 dict 的值填模板（如融资记录 → 「2020-11-05｜F轮｜1.25亿美元」）。"""
@@ -594,7 +606,7 @@ def cmd_collect(args):
                             "api": "%s/%s" % (server, tool), "url": url})
             continue
         hit_path, value = extract(data, item.get("path"))
-        value = shape_value(item, value)
+        value = shape_value(item, apply_where(item, value))
         results.append({
             "field": item.get("field"),
             "value": render_value(value) if value is not None else "",
@@ -624,18 +636,28 @@ def cmd_collect(args):
 
     if args.write_card:
         card = args.write_card
-        index = card_field_index(card)
+        import fieldmap
+        index = fieldmap.card_index(card)
         written, srcs = 0, []
-        for row in results:
-            if row["status"] != "命中":
+        # 字段合并后多条映射可能落到同一卡片字段：先按字段 ID 合并成一个值，避免后写覆盖先写
+        merged, missing = fieldmap.merge_rows([r for r in results if r["status"] == "命中"], index)
+        for name in missing:
+            print("跳过（卡片无此字段）：%s" % name)
+        for row in merged:
+            fid = row["fid"]
+            with io.open(card, encoding="utf-8") as fh:
+                ok_, why = fieldmap.may_write(fh.read(), fid, "qcc")
+            if not ok_:
+                print("保留现值 %s %s：%s" % (fid, row["field"], why))
                 continue
-            fid = index.get(row["field"])
-            if not fid:
-                print("跳过（卡片无此字段）：%s" % row["field"])
-                continue
-            # 来源登记到「接口 + 查询词」粒度，并给每个字段用它自己的接口编号
-            src = register_source(card, row["url"], "%s %s" % (row["api"], row["field"]))
-            srcs.append(src)
+            # 来源登记到「接口 + 查询词」粒度；合并字段登记全部参与接口
+            mine = []
+            for part in row["parts"]:
+                s_ = register_source(card, part["url"], "%s %s" % (part["api"], part["field"]))
+                if s_ not in mine:
+                    mine.append(s_)
+            srcs += mine
+            src = ",".join(mine)
             rc, out, err = run_card(["set", card, fid, "--value", row["value"],
                                      "--src", src, "--conf", str(row["conf"]),
                                      "--status", "已验证"])
