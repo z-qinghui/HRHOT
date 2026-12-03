@@ -258,14 +258,14 @@ HRHOT/
 | 你说 | 执行 |
 | --- | --- |
 | 同步飞书 / 推飞书 / 更新知识库 | 四卡两端口全量：Base 刷概览 + 云文档覆盖正文 + 恢复标题 + 校验 |
-| 只同步多维表格（Base） | 只跑 `--refresh-overview`（概览 24 行，token 不变） |
+| 只同步多维表格（Base） | 只跑 `--refresh-overview`（概览 31 行，token 不变） |
 | 只同步云文档 / 在线文档 | 只跑 docx overwrite（169 表）+ 恢复标题 |
 | 只同步知鸟（或某卡） | 加 `--only <简称>`，只处理一张 |
 | 新建 / 删除某卡的飞书节点 | 必须明说「新建/删除」：默认只覆盖，不增删子节点 |
 
 **本地卡片变化后的默认两步**：
 
-1. 多维表格：`import_md_to_bitable.py --refresh-overview`，只删重建「概览」表，`base_token` / `node_token` 不变，已分享链接不失效。
+1. 多维表格：`import_md_to_bitable.py --refresh-overview`，只删重建「概览」表（31 行：元信息 7 + 一页结论 3 + 关键事实 3 + 分析项 7 + 采集情况 5 + 阅读说明 6），`base_token` / `node_token` 不变，已分享链接不失效。
 2. 云文档：`docs +update --command overwrite --doc-format markdown` 全量覆盖（约 200KB/篇，客户端 30s 必超时但服务端会写完；等 45~50s 后用 `docs +fetch` 校验 169 张表、`| --- |` 残留 0），再 `drive +update-title` 恢复标题。
 
 例外：如果变化涉及**字段值 / 来源登记 / 更新记录**（不只是概览与阅读说明），`--refresh-overview` 不够——需整表重导（`--replace`，会换 Base 链接）或按记录逐条改；云文档不受影响，仍走 overwrite。
