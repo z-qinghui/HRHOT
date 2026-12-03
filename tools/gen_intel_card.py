@@ -18,6 +18,16 @@ o = []
 w = o.append
 A = lambda k, v="…": f"<!--auto:{k}-->{v}<!--/auto-->"
 total = d["stats"]["fields"]
+# 第 0 层「分析项覆盖」块：行名取自字段表的 analysis 元数据（与 config/字段口径.yaml 同源），不手写
+ANAS = [a for c in d["categories"] for g in c["groups"] for a in (g.get("analysis") or [])]
+A_BLOCK = "\n".join(
+    ["<!-- summary:A:ANALYSIS -->",
+     "### 分析项覆盖（%d 项判断，依据均为已采字段）" % len(ANAS),
+     "",
+     "| 分析项 | 一句话结论 | 依据字段 |",
+     "| --- | --- | --- |"]
+    + ["| %s | {{一句话结论}} | [F:C1-G1-F01](#c1-g1-f01) |" % a["name"] for a in ANAS]
+    + ["<!-- /summary -->"])
 
 w(f"""---
 card_id: "{{{{card_id}}}}"
@@ -55,6 +65,8 @@ scope_tag: "{{{{scope_tag}}}}"
 - **关键事实 2**：{{{{结论}}}} → [F:C1-G1-F01](#c1-g1-f01)
 - **关键事实 3**：{{{{结论}}}} → [F:C1-G1-F01](#c1-g1-f01)
 <!-- /summary -->
+
+{A_BLOCK}
 
 ### 五大维度采集情况
 

@@ -11,9 +11,9 @@
   candidates <卡> <字段ID>                                  列该字段的已入库/已引用情报，按发布日倒序
   sync <卡>                       重算指纹/完成度/日期，标记过期总结
   stale <卡>                      输出待刷新总结及其依据材料
-  seal <卡> <总结键…> [--text …]  重写完成后封印（键只有 K:TOP 关键事实、T:TOP 一页判断；先 K 后 T）
-  check <卡>                      只读校验（退出码 1 表示有错误）
-  upgrade <卡>                    按模板补齐缺失字段块、迁移来源登记表到 6 列
+  seal <卡> <总结键…> [--text …]  重写完成后封印（键：K:TOP 关键事实、A:ANALYSIS 分析项覆盖、T:TOP 一页判断；先 K 后 A 再 T）
+  check <卡>                      只读校验（退出码 1 表示有错误；A 块缺项/无依据字段只告警）
+  upgrade <卡>                    按模板补齐缺失字段块与总结块、迁移来源登记表到 6 列
 """
 import argparse, hashlib, json, os, re, subprocess, sys
 from datetime import date
@@ -72,6 +72,41 @@ def field_specs():
 
 def avail_of(spec, listed):
     return spec.get("avail") if listed else spec.get("avail_nl", spec.get("avail"))
+
+
+def analysis_specs():
+    """字段表里的分析项：{name, replaces, basis, group, gid}，顺序同字段表（第 0 层 A:ANALYSIS 的行名来自这里）。"""
+    import yaml
+    with open(os.path.join(CONFIG, "竞对信息采集字段.yaml"), encoding="utf-8") as fh:
+        d = yaml.safe_load(fh) or {}
+    out = []
+    for c in d.get("categories") or []:
+        for g in c.get("groups") or []:
+            for a in g.get("analysis") or []:
+                out.append(dict(name=a["name"], replaces=list(a.get("replaces") or []),
+                                basis=a.get("basis") or "", group=g["name"], gid=g["id"]))
+    return out
+
+
+def basis_fields(ana, specs=None):
+    """分析项 basis 里点名的字段 → ([(字段ID, 字段名)], [找不到对应采集字段的名字])。"""
+    specs = specs or field_specs()
+    by_name = {f["name"]: fid for fid, f in specs.items()}
+    ids, missing = [], []
+    for part in re.split(r"[、，,]", ana.get("basis") or ""):
+        nm = re.sub(r"（[^）]*）$", "", part.strip()).strip()
+        if not nm:
+            continue
+        fid = by_name.get(nm)
+        if not fid:                              # 容错：basis 是简称，如「研发投入」→「研发投入与费用占比」
+            cand = [i for n, i in by_name.items() if n.startswith(nm) or nm.startswith(n)]
+            fid = cand[0] if len(cand) == 1 else None
+        if fid:
+            if fid not in [i for i, _ in ids]:
+                ids.append((fid, specs[fid]["name"]))
+        elif nm not in missing:
+            missing.append(nm)
+    return ids, missing
 
 
 def heading(spec, listed=None):
@@ -314,7 +349,7 @@ CITE_RE = re.compile(r"F:(C\d+-G\d+-F\d+)")
 
 
 def cited(key, sums):
-    """总结所依据的字段 ID：关键事实(K)=自己引用的字段；一页判断(T)=自己引用的 + 关键事实引用的。"""
+    """总结所依据的字段 ID：关键事实(K)/分析项覆盖(A)=自己引用的字段；一页判断(T)=自己引用的 + 关键事实引用的。"""
     ids = set(CITE_RE.findall(sums[key]["body"]))
     if key[0] == "T" and ("K", key[1]) in sums:
         ids |= set(CITE_RE.findall(sums[("K", key[1])]["body"]))
@@ -322,7 +357,7 @@ def cited(key, sums):
 
 
 def dep_hash(key, fs, sums):
-    """只有「第 0 层」两块总结（T 判断 / K 关键事实），直接依据所引用的字段；这些字段的值/置信度/状态一变即过期。"""
+    """第 0 层三块总结（T 判断 / K 关键事实 / A 分析项覆盖），直接依据所引用的字段；这些字段的值/置信度/状态一变即过期。"""
     ids = cited(key, sums)
     return h("".join(f"{f['id']}:{fhash(f)};" for f in fs if f["id"] in ids))
 
@@ -664,7 +699,21 @@ def cmd_stale(a):
     for f in fs:
         if filled(f):
             print(f"F:{f['id']} {f['name']} [{f['prio']}] | {f['value']} | 置信{f['conf'] or '-'} | {f['status']}")
-    print("\n重写后执行：card.py seal <卡> K:TOP，再 card.py seal <卡> T:TOP")
+    if any(k[0] == "A" for k in pend):
+        specs, by_id = field_specs(), {f["id"]: f for f in fs}
+        print("\n----- A:ANALYSIS 分析项与依据字段（7 行，行名照抄，逐项写一句话结论） -----")
+        for i, ana in enumerate(analysis_specs(), 1):
+            ids, missing = basis_fields(ana, specs)
+            print(f"\n{i}. {ana['name']}（{ana['gid']} {ana['group']}）依据：{ana['basis']}")
+            for fid, name in ids:
+                f = by_id.get(fid)
+                if f:
+                    print(f"   [{f['status'][:1]}] F:{fid} {f['name']} | {f['value'] or '（空）'} | 置信{f['conf'] or '-'}")
+            for nm in missing:
+                print(f"   ⚠ 无对应采集字段：{nm}")
+    order = {"K": 0, "A": 1, "T": 2}
+    keys = sorted({k for k in pend}, key=lambda k: (order.get(k[0], 9), k[1]))
+    print("\n重写后执行：" + " → ".join(f"card.py seal <卡> {k[0]}:{k[1]}" for k in keys))
 
 
 def cmd_seal(a):
@@ -716,6 +765,9 @@ def cmd_check(a):
     if tf != cf:
         err.append(f"卡片字段与模板不一致（模板 {len(tf)} / 卡片 {len(cf)}，差异 "
                    f"{len(set(tf.items()) ^ set(cf.items()))} 处）：字段表改过后须迁移卡片")
+    tm_keys = {(m.group(1), m.group(2)) for m in SUM_RE.finditer(load(TEMPLATE))}
+    for key in sorted(tm_keys - set(sums)):
+        warn.append(f"模板有总结块 {key[0]}:{key[1]}，卡片缺块（运行 card.py upgrade）")
     if fm_get(t, "scope_tag"):
         tag = fm_get(t, "scope_tag")
         reg_src = {c[0].strip("[]"): c[2] for c in src_rows(t) if len(c) >= 6}
@@ -744,6 +796,36 @@ def cmd_check(a):
                     warn.append(f"K:TOP 关键事实 {n} 缺失或未带 F:ID 链接")
                 elif m.group(2) not in fids:
                     err.append(f"K:TOP 关键事实 {n} 引用的 {m.group(2)} 不存在")
+        if kind == "A":
+            names = [x["name"] for x in analysis_specs()]
+            rows = [cells(line) for line in b.split("\n")
+                    if line.startswith("|") and not line.startswith("| ---") and "| 分析项 |" not in line]
+            got = [r[0] for r in rows if r]
+            miss = [n for n in names if n not in got]
+            extra = [n for n in got if n not in names]
+            if miss:
+                warn.append(f"A:ANALYSIS 缺 {len(miss)} 项：{'、'.join(miss)}")
+            if extra:
+                warn.append(f"A:ANALYSIS 有多余行（未在字段表 analysis 中）：{'、'.join(extra)}")
+            by_id = {f["id"]: f for f in fs}
+            for r in rows:
+                if not r:
+                    continue
+                rowtxt = " | ".join(r)
+                refs = CITE_RE.findall(rowtxt)
+                if not refs:
+                    warn.append(f"A:ANALYSIS「{r[0]}」未标依据字段（每项至少 1 个 F:ID）")
+                    continue
+                for rid in refs:
+                    if rid not in fids:
+                        err.append(f"A:ANALYSIS「{r[0]}」引用的 {rid} 不存在")
+                cell = r[1] if len(r) > 1 else ""
+                norm = re.sub(r"\s+", "", cell.strip().rstrip("。；;"))
+                for rid in refs:
+                    v = (by_id[rid]["value"] if rid in by_id else "").strip().rstrip("。；;")
+                    if norm and v and norm == re.sub(r"\s+", "", v):
+                        warn.append(f"A:ANALYSIS「{r[0]}」只复述了字段值，未写结论")
+                        break
         for r in FREF_RE.findall(b):
             warn.append(f"{kind}:{sid} 含未链接的 F:{r}，seal 时会自动转链接")
     pend = [k for k, v in res.items() if v[0] in ("过期", "待撰写", "待封印")]
@@ -826,9 +908,23 @@ def cmd_upgrade(a):
     migrated = 0
     if not any(line.startswith("| 标识 | 情报ID |") for line in t.split("\n")):
         t, migrated = migrate_sources(t)
+    # 模板新增的总结块（目前只有第 0 层的 A:ANALYSIS）补进卡片，占位由后续 stale → seal 填写
+    tm_sums = {(m.group(1), m.group(2)): m.group(0) for m in SUM_RE.finditer(tm)}
+    card_sums = {(m.group(1), m.group(2)) for m in SUM_RE.finditer(t)}
+    added_sums = 0
+    for key in [k for k in tm_sums if k not in card_sums]:
+        anchor = next((m for m in SUM_RE.finditer(t) if (m.group(1), m.group(2)) == ("K", "TOP")), None) \
+            or next((m for m in SUM_RE.finditer(t) if (m.group(1), m.group(2)) == ("T", "TOP")), None)
+        if not anchor:
+            print("跳过总结块（无法定位第 0 层）", "%s:%s" % key)
+            continue
+        t = t[:anchor.end()] + "\n\n" + tm_sums[key] + t[anchor.end():]
+        added_sums += 1
     t = fm_set(t, "template_version", fm_get(tm, "template_version"))
     save(a.card, sync(t))
-    print(f"补入 {added} 个字段块")
+    print(f"补入 {added} 个字段块" + (f"、{added_sums} 个总结块" if added_sums else ""))
+    if added_sums:
+        print("新总结块为占位：card.py stale <卡> 取材料 → 写入 → card.py seal <卡> A:ANALYSIS")
     if migrated:
         print(f"来源登记表迁移 {migrated} 行（补「情报ID」列）")
 

@@ -86,7 +86,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 | 引用已审核情报 | `python3 tools/card.py src <卡> --intel <情报id>` | 只接受 已入库/已引用；自动置「已引用」 |
 | 写字段 | `python3 tools/card.py set <卡> <字段ID> --value … --src S1,S2 --conf 1-5 --status 已验证｜已采未验｜存疑｜不适用` | 置信 1~2 自动加「🔸低置信｜」；`scope_tag` 非空且来源是法人主体类信源时自动加〔标注〕；➖ 必须按四类原因开头 |
 | 候选情报 | `python3 tools/card.py candidates <卡> <字段ID>` | 该字段的已审核情报 |
-| 总结 | `card.py stale <卡>` → 重写 → `card.py seal <卡> K:TOP`、再 `seal <卡> T:TOP` | 只有顶部一页结论两块；先关键事实后判断 |
+| 总结 | `card.py stale <卡>` → 重写 → `card.py seal <卡> K:TOP`、`seal <卡> A:ANALYSIS`、`seal <卡> T:TOP` | 第 0 层三块：关键事实 K → 分析项覆盖 A → 一页判断 T |
 | 重算 / 校验 | `card.py sync <卡>`、`card.py check <卡>` | check 0 error |
 
 **卡片格式约定**（写卡的人看这里，卡片正文只留面向读者的「阅读说明」）：
@@ -96,7 +96,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 - 字段区块里只在值被改写过时才有一行「历史：旧值…」，由 `card.py set` 自动追加。
 - 文末「更新记录」六列：日期、字段 ID、变更说明、更新前值、更新后值、操作人，由 `card.py set` 自动追加完整值；只改状态/置信度/来源时两列相同，变化写进变更说明。
 - 核验日期是该字段最近一次核验日期；卡片级日期只看头部「创建/更新日期」。
-- 总结块记录所依据内容的指纹：依据变化后自动标「待刷新」，`stale` 取材料重写，`seal` 封印。总结只有顶部「第 0 层」的 K:TOP、T:TOP 两块，依据是它们引用的字段；分组、维度不写总结。
+- 总结块记录所依据内容的指纹：依据变化后自动标「待刷新」，`stale` 取材料重写，`seal` 封印。总结只有顶部「第 0 层」三块：K:TOP 关键事实、A:ANALYSIS 分析项覆盖（7 行表，行名来自字段表）、T:TOP 一页判断；分组、维度不写总结。
 - 改了模板里的「阅读说明」后重跑 `gen_intel_card.py`，各卡下次 `sync` 自动跟随。
 
 ## 4. 硬约束（违反即返工）
@@ -106,7 +106,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 3. **值必须可核对**：每个值都能在登记的来源页面/接口上对上。不凭常识、模型记忆或推测填值；不把法定基线（法定婚假/产假等）当公司福利填。
 4. **没有值也要闭环**：`➖ 不适用` 的值按四类原因之一开头——`公开不可得` / `对本主体不适用`（不计入应采）｜`已查无此项：查了哪些信源` / `渠道未执行：原因`（仍计入应采）。不留无说明的 ⬜ 待采。
 5. **空结果 ≠ 没有数据**：登录失效、验证码、渲染为空、令牌过期都按「渠道未执行」如实写，不静默降级，不拿旧数据凑数。
-6. **主观判断不作为字段**：技术壁垒、品牌壁垒、赛道卡位、职场氛围等不单独成块；需要时写进顶部一页结论并带依据的字段 ID。推断类字段（`I`）值以「推断：」开头并写依据。
+6. **主观判断不作为字段**：技术壁垒、品牌壁垒、赛道卡位、职场氛围等 11 个原始分析字段不单独成字段，收敛为 7 个分析项，写在卡片第 0 层「分析项覆盖」块（A:ANALYSIS）——每项一句话判断 + 至少 1 个依据字段 ID，只许用已采字段。推断类字段（`I`）值以「推断：」开头并写依据。
 7. **置信度按来源定**：5 法定披露 ｜ 4 权威库/官方一手 ｜ 3 行业媒体、招聘 JD ｜ 2 匿名口碑、二手转述 ｜ 1 单条传闻。口碑类上限 2；低置信值允许入卡但必须带「🔸低置信」并写「据 N 条」。
 8. **主体口径**：按 `config/友商清单.yaml` 的法人主体取数；`scope_tag` 非空（知鸟＝母公司口径）时，属于法人主体而非业务线的数据必须带〔标注〕。上市状态要把法人主体与集团上市主体分开写。
 9. **情报库**：只经 `intel.py add` 写入，新条目一律「待复核」；Agent 不替人把自己采的情报批成「已入库」（除非用户明确授权本轮代审）；卡片引用情报只用 `src --intel`，不手抄标题/URL；状态变化不移动文件。
@@ -127,7 +127,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 2. B1 qcc.py collect --write-card           → 工商/股东/资质/风险（S）
 3. B2 cninfo.py check → collect --write-card → 上市轨或非上市轨+cid 组（S；405 先引导人工更新 token）
 4. baseline.py plan <简称> --window full    → 按 docs/T0执行手册.md 做 B3~B9（官网深层栏目 / 法定披露 / 资讯与里程碑事件入库 / 招投标与标准 / 招聘快照 / 口碑抽样 / 推断），时间范围以清单为准
-5. B10 收口：card.py gaps --strict（0 待采）→ sync → check → stale → 写顶部一页结论 → seal K:TOP → seal T:TOP
+5. B10 收口：card.py gaps --strict（0 待采）→ sync → check → stale → 写一页结论与 7 项分析项 → seal K:TOP → seal A:ANALYSIS → seal T:TOP
 6. baseline.py report <简称> --write        → 验收通过才算建卡完成
 ```
 
@@ -160,7 +160,7 @@ SEC EDGAR 只走 `python3 tools/sec.py filings <CIK> | get <url>`：身份取自
 
 ### 5.4 更新卡片总结
 
-`set` → `stale`（取依据材料与 prompt，提示词真源在 README「总结生成规则与提示词」）→ 按规则重写（只改正文，不改注释标记）→ `seal`（K:TOP → T:TOP）→ `sync` + `check`。
+`set` → `stale`（取依据材料与 prompt，提示词真源在 README「总结生成规则与提示词」）→ 按规则重写（只改正文，不改注释标记）→ `seal`（K:TOP → A:ANALYSIS → T:TOP）→ `sync` + `check`。
 
 ## 6. 交付前校验关
 
