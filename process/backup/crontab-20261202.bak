@@ -1,0 +1,4 @@
+# ── HRHOT 友商调研（由 tools/run_weekly.sh 统一入口；失败看 process/weekly/LAST_FAILED）──
+# 每周一 09:10：企查查 T1 周更 + 官网页面指纹检测（两步串行，防重入）
+10 9 * * 1 /home/xiaoming.zhou/myproject/HRHOT/tools/run_weekly.sh >> /home/xiaoming.zhou/myproject/HRHOT/process/weekly/cron.log 2>&1
+# 注：巨潮（令牌 2 小时过期）与登录态信源不进 cron，见 AGENT.md §5.0-C
