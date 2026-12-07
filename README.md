@@ -251,9 +251,11 @@ HRHOT/
 
 ## 九、同步到飞书知识库（固定口令）
 
-知识库父节点「情报卡-档案」：`NtiQwFiSdiilDckWEKTcQTDFnEf`（space `7698322637293898767`），下挂 4 个云文档 + 4 个多维表格，节点标题 = 卡片简称。
+知识库父节点「情报卡-档案」：`NtiQwFiSdiilDckWEKTcQTDFnEf`（space `7698322637293898767`），下挂云文档与多维表格（数量随卡片增减），节点标题 = 卡片简称。
 
-**对 Agent 说一句话即可，不需要点名技能**（`lark-workflow-md-to-bitable` / `lark-workflow-md-to-wiki` 会按意图自动匹配）：
+情报库另有一张多维表格《HR友商情报库》（节点 `OdQLwLk5iioISdk8y8NcmQijnwb`，base `LzzrbbnqPaP43TsW7TmcYRypnAb`，表 `tblAILv4xeTNMNa3`），收 `output/情报库` 的 yaml 条目。
+
+**对 Agent 说一句话即可，不需要点名技能**（`lark-workflow-md-to-bitable` / `lark-workflow-md-to-wiki` / `lark-workflow-intel-to-bitable` 会按意图自动匹配）：
 
 | 你说 | 执行 |
 | --- | --- |
@@ -262,6 +264,7 @@ HRHOT/
 | 只同步云文档 / 在线文档 | 只跑 docx overwrite（169 表）+ 恢复标题 |
 | 只同步知鸟（或某卡） | 加 `--only <简称>`，只处理一张 |
 | 新建 / 删除某卡的飞书节点 | 必须明说「新建/删除」：默认只覆盖，不增删子节点 |
+| 同步情报库 / 情报入库飞书 | `python3 tools/sync_intel.py`：yaml → 多维表格《HR友商情报库》，按情报编号 upsert，默认「待复核 + 已引用」，`--check` 零写入 |
 
 **本地卡片变化后的默认两步**：
 
@@ -271,3 +274,24 @@ HRHOT/
 例外：如果变化涉及**字段值 / 来源登记 / 更新记录**（不只是概览与阅读说明），`--refresh-overview` 不够——需整表重导（`--replace`，会换 Base 链接）或按记录逐条改；云文档不受影响，仍走 overwrite。
 
 前置：`lark-cli` 使用 user 身份（过期会提示重新登录）。预处理副本、ndjson、manifest 等临时文件必须收尾清理，不留在工作区。
+
+## 十、同步友商清单到飞书在线表格（固定口令）
+
+`config/友商清单.yaml`（主数据）的云端镜像：飞书《友商企业清单》，wiki 节点 `Z8mVwK0QMiaKBjkJuTgcg9k2njf`，spreadsheet token `Fvfjs72HKhCnmXtnRLTcedKdnqb`，子表 `Sheet1`（11 列 A..K）。
+
+**对 Agent 说一句话即可**（`lark-workflow-sync-companies` 按意图自动匹配）：
+
+| 你说 | 执行 |
+| --- | --- |
+| 同步友商清单 / 同步友商企业 / 同步友商表格 | 读 YAML → 与云端逐格比对 → 新增企业追加行、变化行整行更新 → 回读校验 |
+| 只看差异 / 先别写 | 跑 `python3 tools/sync_companies.py --check`，零写入 |
+
+规则：
+
+- **主键 = 简称（short）**：同名即同一家，改其他字段会就地更新该行；新增简称即在表尾追加。
+- **只增改、不删**：本地删掉某家企业时，脚本只告警「云端多出（未删除）」，需人工确认后手动处理。
+- 空值即清空：YAML 里删空某字段，云端对应格会被写空。
+- 写入走 `+cells-set` JSON（字段含英文逗号如 `Co., Ltd.` 会破坏 CSV 拆列），不要用 `+csv-put`。
+- 表头与预期列名不符时脚本报错退出，先人工核对。
+
+列映射：简称←short、全称←full、曾用名/关联主体←aliases（「、」分隔）、品牌←brand、是否A股上市←listed（是/否）、股票代码←stock、集团上市主体说明←group_listing、集团口径(美/港)←group_scope（是/空）、跳过巨潮cid←skip_cid（是/空）、主体口径标注←scope_tag、主体口径说明←entity_note。
