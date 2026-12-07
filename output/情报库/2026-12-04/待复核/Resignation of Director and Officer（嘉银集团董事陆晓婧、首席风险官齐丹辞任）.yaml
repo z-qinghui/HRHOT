@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: aj2jr5-20261204181443
+title: Resignation of Director and Officer（嘉银集团董事陆晓婧、首席风险官齐丹辞任）
+summary: Jiayin Group 6-K：2026-07-20 董事 Xiaojing Lu 辞任董事及薪酬委员会、提名与公司治理委员会职务；同日首席风险官 Dan Qi 辞任，暂无继任安排。两人均声明与公司经营、政策或实践无分歧；董事会 vacancies 待合适人选后补足
+url: https://www.sec.gov/Archives/edgar/data/1743102/000119312526313186/jfin-2026-07-23-6-k.htm
+published: '2026-07-23'
+collected: '2026-12-04 18:14:43'
+source: SEC EDGAR
+companies:
+- 嘉银金科
+fields:
+- 近期组织调整与架构变革
+topics:
+- 组织与人才结构类
+tags:
+- 组织架构概况
+status: 待复核
+review_note: ''
+reviewer: ''

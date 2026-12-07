@@ -1,0 +1,172 @@
+# T0 工作清单 · 嘉银金科（上海嘉银科技股份有限公司｜非上市轨）
+主体口径：法人主体=上海嘉银科技股份有限公司（企查查现名，统一社会信用代码 91310000766460609K，法定代表人严定贵，2004-08-25 成立）；用户提供的「上海嘉银金融科技股份有限公司」为曾用名；品牌与主营待 B1 舆情/B3 官网核实后补入 brand；集团上市主体 Jiayin Group Inc.（嘉银金科），纳斯达克上市（JFIN），在市（SEC CIK 1743102：FY2025 20-F 2026-04-28 提交、最近 6-K 2026-08-28；2026-12-04 核实）；法人主体与集团上市主体的股权关系 T0 核实后更新
+窗口：全量（--window full）｜ 字段范围：待采字段 + 上一轮「渠道未执行」的字段
+涉及 132 个字段（待采 132、补采 0、复核 0）；卡片 output/情报卡/嘉银金科.md
+定期报告：定期报告取最近一个完整财年的年报，加上其后已披露的半年报与季报；不取更早的报告期
+
+## B1 ｜ 企查查全部映射工具：qcc.py collect --write-card ｜ 登录/凭证：否 ｜ 涉及字段 0 个
+  时间范围（现状快照）：当前快照，不按时间筛
+
+## B2 ｜ 巨潮：cninfo.py check → collect --write-card（上市轨/非上市轨+cid 组全跑；405 则先引导人工更新 token，2 小时内跑完） ｜ 登录/凭证：token ｜ 涉及字段 4 个
+  时间范围（现状快照）：当前快照，不按时间筛
+  - [待采] C1-G1-F07 融资轮次 [高] ｜ 主 cninfo-api:p_financinghistory、qcc ｜ 备 36kr ｜ 最近一轮轮次；已上市写「已上市」；无披露写「无公开披露」
+  - [待采] C1-G1-F14 全国/海外分子公司/研发中心分布 [高] ｜ 主 cninfo-api:p_branchs、qcc ｜ 备 company-site ｜ 写总数 + 城市分布；只计真分支，不含关联公司
+  - [待采] C1-G4-F02 最新融资时间&金额 [高] ｜ 主 cninfo-api:p_financinghistory、qcc:get_financing_records ｜ 备 36kr ｜ 日期+轮次+金额+币种；无披露写「无公开披露」
+  - [待采] C2-G4-F04 人员扩张/收缩节奏 [中] ｜ 主 cninfo-api:p_stock2107、qcc:get_annual_reports ｜ 备 liepin ｜ 员工数时间序列（上市=年报；非上市=工商年报参保人数）+ 当前在招岗位总量
+
+## B3 ｜ 官网深层栏目：关于/产品/解决方案/客户案例/合作伙伴/定价/招聘（现状快照）；真实栏目路径登记进 页面监测.yaml，site_watch.py 比对指纹看有无变化 ｜ 登录/凭证：否 ｜ 涉及字段 19 个
+  时间范围（现状快照）：当前快照，不按时间筛
+  - [待采] C1-G1-F17 行业奖项 [中] ｜ 主 company-site:荣誉/新闻 ｜ 备 jiemian、sogou-weixin ｜ 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写奖项名+颁发方+年份
+  - [待采] C1-G1-F18 重大合作与战略合作 [中] ｜ 主 company-site:新闻/客户案例、jiemian ｜ 备 cninfo-api:p_com_tendering、ccgp ｜ 事件型，以情报库条目为主源；近 6 个月（按采集窗口），写合作方+内容+日期
+  - [待采] C1-G2-F01 核心主营业务 [高] ｜ 主 company-site:关于我们 ｜ 备 qcc、cninfo-api ｜ 一句话主营 + 2~3 条业务线；上市公司以年报「主要业务」为准
+  - [待采] C1-G2-F02 业务赛道分类 [高] ｜ 主 company-site ｜ 备 iresearch、eastmoney-research ｜ 行业赛道（如 智能客服/企业培训 SaaS/金融 IT）
+  - [待采] C1-G2-F03 主力产品/服务清单 [高] ｜ 主 company-site:产品/解决方案 ｜ 备 cninfo-api:p_APP ｜ 产品名+定位，逐条列；以官网导航为准
+  - [待采] C1-G2-F04 产品迭代节奏 [高] ｜ 主 company-site:新闻/更新日志、sogou-weixin ｜ 备 qimai、jiemian ｜ 近 6 个月（按采集窗口）发布/升级事件清单（日期+内容）
+  - [待采] C1-G2-F06 目标客群（ToB/ToC/政企） [高] ｜ 主 company-site:客户案例 ｜ 备 ccgp ｜ 客群类型 + 重点行业 + 代表客户
+  - [待采] C1-G2-F07 服务覆盖区域 [高] ｜ 主 company-site、cninfo-api:p_branchs ｜ 备 — ｜ 国内区域/海外国家；以分支机构与官网服务网络为准
+  - [待采] C1-G2-F08 产品用户规模 [中] ｜ 主 company-site:关于我们、qimai ｜ 备 cninfo-api:p_APP ｜ 写指标名（客户数/注册用户/下载量）+ 数值 + 时点；官方自述标「自述」
+  - [待采] C1-G3-F01 行业排名 [高] ｜ 主 iresearch、company-site:荣誉/新闻 ｜ 备 analysys、jiemian ｜ 榜单名+机构+年份+名次；榜单口径不一不合并
+  - [待采] C1-G3-F03 重点拓展领域 [高] ｜ 主 company-site:解决方案/新闻、jiemian ｜ 备 liepin ｜ 新进入的行业/产品线/区域，注明信号来源
+  - [待采] C1-G4-F06 上下游与生态合作方 [中] ｜ 主 company-site:合作伙伴、cninfo-api:p_invests ｜ 备 jiemian ｜ 上游（云/模型/运营商）、下游渠道、生态伙伴分列；对外投资另写家数
+  - [待采] C2-G2-F02 核心事业部/研发中心划分 [高] ｜ 主 company-site、liepin ｜ 备 cninfo ｜ 事业部/研发中心名称+所在城市
+  - [待采] C2-G3-F07 核心人才背景 [中] ｜ 主 company-site:管理团队、qcc ｜ 备 maimai、cninfo ｜ 核心高管教育与从业背景（前东家）
+  - [待采] C3-G1-F01 收费模式 [高] ｜ 主 company-site:定价/产品 ｜ 备 ccgp、eastmoney-research ｜ 订阅/按量/项目制/License；官网无定价页写「未公开定价，需销售询价」
+  - [待采] C3-G1-F02 产品/服务定价体系 [高] ｜ 主 company-site:定价 ｜ 备 ccgp ｜ 公开套餐价或中标单价区间（标来源与日期）；未公开如实写
+  - [待采] C3-G2-F02 销售渠道 [中] ｜ 主 company-site:合作伙伴/渠道 ｜ 备 liepin、ccgp ｜ 直销/渠道/代理/云市场；销售岗城市分布可作佐证
+  - [待采] C3-G4-F05 海外布局与国际化战略 [中] ｜ 主 company-site、cninfo-api:p_branchs ｜ 备 jiemian ｜ 海外主体/办公室/语言版本/海外客户；无则写「未见海外布局」
+  - [待采] C5-G3-F06 企业文化 [中] ｜ 主 company-site:关于我们/文化、campus-site ｜ 备 — ｜ 官方使命/愿景/价值观原文
+
+## B4 ｜ 法定披露与研报（仅上市主体）：巨潮资讯网/SEC 定期报告与临时公告、东方财富研报 ｜ 登录/凭证：否 ｜ 涉及字段 5 个
+  时间范围（临时公告）：2025-12-04 ~ 2026-12-04（近 365 天）
+  - [待采] C1-G1-F08 估值/市值 [高] ｜ 主 eastmoney-research ｜ 备 36kr、jiemian ｜ 上市写市值（标交易日与币种）；非上市写最近一轮投后估值及出处日期，无则「无公开披露」
+  - [待采] C1-G4-F04 营收模式与核心收入来源 [高] ｜ 主 cninfo、company-site:产品/定价 ｜ 备 eastmoney-research ｜ 订阅/项目制/按量计费等 + 第一大收入来源
+  - [待采] C4-G4-F01 期权/股权覆盖范围（全员/核心岗/管理层） [高] ｜ 主 cninfo ｜ 备 maimai、liepin ｜ 上市取股权激励计划公告的激励对象范围与人数；非上市看 JD「期权」标签与口碑
+  - [待采] C4-G4-F05 期权归属周期 [高] ｜ 主 cninfo ｜ 备 maimai ｜ 上市取公告的归属/解锁安排；非上市口碑置信 ≤2
+  - [待采] C4-G4-F10 其他长期激励形式（限制性股票、员工持股计划等） [中] ｜ 主 cninfo ｜ 备 maimai、qcc ｜ 员工持股平台（工商股东中的有限合伙）/限制性股票/持股计划
+
+## B5 ｜ 事件与资讯：news_watch.py --window … + 官网新闻/搜狗微信 → 情报库 待复核 → 复核 → src --intel 落卡；里程碑事件按 milestone 窗口 ｜ 登录/凭证：否 ｜ 涉及字段 3 个
+  时间范围（资讯）：2026-06-07 ~ 2026-12-04（近 180 天）
+  里程碑事件（融资、估值、募资、定增、上市、IPO 等）：2024-12-04 ~ 2026-12-04（近 730 天）
+  - [待采] C1-G3-F02 近期战略规划 [高] ｜ 主 jiemian、company-site:新闻 ｜ 备 36kr、cninfo ｜ 事件型；近 6 个月（按采集窗口）管理层公开表态/公告的战略方向
+  - [待采] C1-G4-F03 融资用途 [高] ｜ 主 36kr、jiemian ｜ 备 cninfo ｜ 融资新闻/公告披露的资金用途；上市公司取募投项目
+  - [待采] C2-G1-F04 近期组织调整与架构变革 [高] ｜ 主 jiemian、cninfo-api:p_changes ｜ 备 maimai、qcc ｜ 事件型；近 12 个月高管变动/事业部拆并/工商董监高变更
+
+## B6 ｜ 招投标与标准：中国政府采购网（按窗口）、全国标准信息公共服务平台（现行有效标准，不按时间筛） ｜ 登录/凭证：否 ｜ 涉及字段 3 个
+  时间范围（招投标）：2025-12-04 ~ 2026-12-04（近 365 天）
+  - [待采] C3-G2-F03 行业话语权 [中] ｜ 主 std-samr、company-site:新闻 ｜ 备 jiemian ｜ 参与制定的国标/行标/团标数量与名称、行业协会任职
+  - [待采] C3-G3-F01 核心客户获取渠道 [中] ｜ 主 ccgp、company-site:客户案例 ｜ 备 cninfo-api:p_com_tendering ｜ 招投标/直销/渠道/生态导流的占比线索；写中标记录数与采购方类型
+  - [待采] C3-G3-F05 政企合作 [中] ｜ 主 ccgp、cninfo-api:p_com_tendering ｜ 备 jiemian ｜ 政府/国企/金融机构采购方家数、省份分布、示例项目
+
+## B7 ｜ 招聘快照（当前在招）：猎聘（免登录）+ BOSS直聘（登录态）→ process/jobs/<简称>/<日期>-<站点>.json；按岗位族×城市汇总薪资/福利标签/部门 ｜ 登录/凭证：BOSS ｜ 涉及字段 38 个
+  时间范围（现状快照）：当前快照，不按时间筛
+  - [待采] C2-G1-F03 汇报线 [中] ｜ 主 liepin、boss-zhipin ｜ 备 maimai ｜ 取 JD「汇报对象」字段抽样；口碑类置信 ≤2
+  - [待采] C2-G2-F01 一级部门清单与职能划分 [高] ｜ 主 liepin、boss-zhipin ｜ 备 company-site ｜ 在招岗位按部门聚合得到的部门清单（写抓取日期与岗位数）
+  - [待采] C2-G2-F03 业务线团队配置 [高] ｜ 主 liepin、boss-zhipin ｜ 备 — ｜ 各业务线在招岗位数与岗位族构成（快照日期）
+  - [待采] C2-G2-F04 重点扩招/缩编部门 [高] ｜ 主 liepin、boss-zhipin ｜ 备 maimai ｜ 在招岗位数 Top 部门；缩编需两期快照差分或口碑佐证
+  - [待采] C2-G2-F05 新增业务团队 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jiemian ｜ 新出现的岗位族/部门名（相对上期快照；首轮写「首轮快照，无对比」）
+  - [待采] C2-G2-F06 异地分公司/研发中心的团队配置 [中] ｜ 主 liepin、cninfo-api:p_branchs ｜ 备 boss-zhipin ｜ 各城市在招岗位数与岗位族
+  - [待采] C2-G3-F08 校招/社招招聘侧重 [中] ｜ 主 campus-site、liepin ｜ 备 nowcoder ｜ 校招是否常设 + 社招岗位占比
+  - [待采] C2-G3-F09 目标院校/人群 [中] ｜ 主 campus-site ｜ 备 yingjiesheng、nowcoder ｜ 宣讲院校/专业要求/目标人群
+  - [待采] C2-G4-F05 年度招聘计划 [中] ｜ 主 campus-site、liepin ｜ 备 nowcoder ｜ 校招批次/名额 + 社招在招岗位数（快照日期）
+  - [待采] C4-G1-F02 分岗位/分城市/分职级薪资区间 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 薪资区间按岗位族×城市汇总（税前月薪 K × 月数，快照日期，样本数）
+  - [待采] C4-G1-F05 应届生/社招起薪标准 [高] ｜ 主 liepin、nowcoder ｜ 备 boss-zhipin ｜ 应届岗/1-3 年岗 JD 薪资下限区间
+  - [待采] C4-G1-F06 校招薪资包 [高] ｜ 主 nowcoder、campus-site ｜ 备 yingjiesheng ｜ offer 帖/校招页披露的薪资包，标届别
+  - [待采] C4-G2-F03 年终奖规则（系数/时间/保底封顶） [高] ｜ 主 liepin、maimai ｜ 备 jobui ｜ JD「N 薪」表述优先（置信 3）；系数/发放时间为口碑（置信 ≤2）
+  - [待采] C4-G2-F06 各类现金补贴（餐补、交通补、房补、通讯补、夜班补贴等） [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签出现的补贴项与频次（快照日期）
+  - [待采] C4-G3-F05 公积金缴纳比例 [高] ｜ 主 liepin、boss-zhipin ｜ 备 maimai ｜ JD 明示比例（如 12%）；未明示再看口碑
+  - [待采] C4-G3-F07 是否有补充公积金 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签是否出现「补充公积金」
+  - [待采] C4-G3-F08 补充商业保险与团体险 [中] ｜ 主 liepin、boss-zhipin ｜ 备 campus-site ｜ JD/校招页福利是否含补充医疗/商业保险及覆盖范围
+  - [待采] C5-G1-F01 法定年假+额外福利年假天数 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD/口碑写明的年假天数；只有法定时写「法定基线（未见额外）」
+  - [待采] C5-G1-F08 特色假期 [高] ｜ 主 liepin、campus-site ｜ 备 jobui ｜ 公司特有假期（生日假/关爱假等）
+  - [待采] C5-G2-F01 节日福利 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签（快照日期）
+  - [待采] C5-G2-F02 生日福利 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ 同上
+  - [待采] C5-G2-F04 年度体检 [高] ｜ 主 liepin、boss-zhipin ｜ 备 campus-site ｜ JD 福利标签是否含体检
+  - [待采] C5-G2-F07 班车/食堂/宿舍 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签
+  - [待采] C5-G2-F08 下午茶 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签
+  - [待采] C5-G2-F09 团建 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签
+  - [待采] C5-G2-F10 旅游福利 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签
+  - [待采] C5-G2-F14 其他特色日常福利 [中] ｜ 主 campus-site、liepin ｜ 备 jobui ｜ 以上未覆盖的福利项
+  - [待采] C5-G3-F02 上下班时间 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 写明的工作时间
+  - [待采] C5-G3-F03 是否弹性工作制 [高] ｜ 主 liepin、boss-zhipin ｜ 备 jobui ｜ JD 福利标签「弹性工作」出现频次
+  - [待采] C5-G3-F04 远程/居家办公政策 [高] ｜ 主 liepin、boss-zhipin ｜ 备 maimai ｜ JD 是否标注可远程；无则写「未见远程岗位」
+  - [待采] C5-G4-F01 培训体系 [中] ｜ 主 campus-site、company-site ｜ 备 liepin ｜ 官方介绍的培训体系/企业大学
+  - [待采] C5-G4-F02 新员工培训 [中] ｜ 主 campus-site ｜ 备 jobui ｜ 校招页的新人培养计划
+  - [待采] C5-G4-F03 在职培训 [中] ｜ 主 liepin、campus-site ｜ 备 jobui ｜ JD 福利标签「带薪培训/定期培训」
+  - [待采] C5-G4-F04 管理培训 [中] ｜ 主 campus-site、jobui ｜ 备 — ｜ 管培生项目/管理者培养计划
+  - [待采] C5-G4-F09 轮岗机制 [高] ｜ 主 campus-site、jobui ｜ 备 — ｜ 校招页或口碑
+  - [待采] C5-G4-F10 职业发展通道 [高] ｜ 主 campus-site、liepin ｜ 备 jobui ｜ 双通道（管理/专业）等官方表述
+  - [待采] C5-G4-F11 员工关怀 [中] ｜ 主 campus-site、liepin ｜ 备 jobui ｜ 官方/JD 列出的关怀项
+  - [待采] C5-G4-F12 心理健康与EAP [中] ｜ 主 campus-site、jobui ｜ 备 — ｜ 是否有 EAP/心理咨询，未见则标 ➖
+
+## B8 ｜ 口碑抽样：职友集（免登录）、脉脉（登录态）；只取窗口内发布的帖子；置信 1~2，值以「🔸低置信」开头，写明「据 N 条」 ｜ 登录/凭证：脉脉 ｜ 涉及字段 39 个
+  时间范围（口碑）：2025-12-04 ~ 2026-12-04（近 365 天）
+  - [待采] C2-G4-F02 核心人才流向 [高] ｜ 主 maimai ｜ 备 jiemian ｜ 高管/核心骨干离职去向（公开报道或脉脉职业轨迹），置信 ≤2
+  - [待采] C2-G4-F03 挖角/人才引入方向 [高] ｜ 主 maimai、liepin ｜ 备 jiemian ｜ 新任高管前东家；JD 指定背景偏好
+  - [待采] C4-G1-F03 职级体系 [高] ｜ 主 maimai、jobui ｜ 备 liepin ｜ 职级序列命名（P/T/M）；口碑类置信 ≤2
+  - [待采] C4-G1-F04 职级对应薪资带宽 [高] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2，标样本数
+  - [待采] C4-G1-F07 调薪规则（周期/幅度） [中] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C4-G2-F01 绩效规则 [高] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C4-G2-F02 绩效奖金比例/发放周期 [高] ｜ 主 maimai、jobui ｜ 备 liepin ｜ JD 写明的绩效占比优先；口碑置信 ≤2
+  - [待采] C4-G2-F04 项目奖金 [中] ｜ 主 maimai、jobui ｜ 备 liepin ｜ 口碑类，置信 ≤2
+  - [待采] C4-G2-F05 专项激励奖金规则 [中] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C4-G2-F07 加班工资与计算规则 [中] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C4-G3-F01 社保缴纳基数 [高] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类（全额/最低基数），置信 ≤2
+  - [待采] C4-G3-F03 是否全额缴纳 [高] ｜ 主 maimai、jobui ｜ 备 liepin ｜ JD「全额五险一金」表述（置信 3）或口碑（≤2）
+  - [待采] C4-G3-F04 公积金缴纳基数 [高] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C4-G3-F09 其他法定福利执行情况 [中] ｜ 主 maimai、jobui ｜ 备 qcc ｜ 口碑 + 劳动争议/欠薪类风险记录
+  - [待采] C5-G1-F02 年假规则 [高] ｜ 主 maimai、jobui ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G1-F03 婚假 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 仅填高于法定的公司政策；未见则标 ➖（法定基线不计入已采）
+  - [待采] C5-G1-F04 产假 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 同上
+  - [待采] C5-G1-F05 陪产假 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 同上
+  - [待采] C5-G1-F06 育儿假 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 同上
+  - [待采] C5-G1-F07 哺乳假 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 同上
+  - [待采] C5-G1-F09 节假日放假安排 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G1-F10 法定假期执行情况 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G1-F11 带薪事假/病假规则 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G1-F12 全勤奖规则 [中] ｜ 主 jobui、maimai ｜ 备 liepin ｜ JD 福利标签或口碑
+  - [待采] C5-G2-F03 结婚/生育福利 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G2-F05 体检套餐标准 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G2-F06 家属体检福利 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G2-F11 礼品福利 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G2-F12 内购福利 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G2-F13 员工优惠政策 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G3-F01 考勤制度 [高] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类（打卡方式），置信 ≤2
+  - [待采] C5-G3-F05 加班规则与强度（含大小周/996） [高] ｜ 主 jobui、maimai ｜ 备 liepin ｜ JD「双休/大小周」标签（置信 3）+ 口碑描述（据 N 条，置信 ≤2）
+  - [待采] C5-G3-F07 内部沟通机制 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G4-F05 学习补贴 [中] ｜ 主 jobui、maimai ｜ 备 liepin ｜ 口碑类，置信 ≤2
+  - [待采] C5-G4-F06 考证福利 [中] ｜ 主 jobui、maimai ｜ 备 liepin ｜ 口碑类，置信 ≤2
+  - [待采] C5-G4-F07 学历提升补贴 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G4-F08 内部晋升机制 [高] ｜ 主 jobui、maimai ｜ 备 campus-site ｜ 晋升周期/评审方式，口碑置信 ≤2
+  - [待采] C5-G4-F13 亲子/养老相关福利 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+  - [待采] C5-G4-F14 家庭关怀政策 [中] ｜ 主 jobui、maimai ｜ 备 — ｜ 口碑类，置信 ≤2
+
+## B9 ｜ 推断类字段：依据 ≥2 个已采字段，值里写明依据字段 ID，置信 ≤3 ｜ 登录/凭证：否 ｜ 涉及字段 21 个
+  时间范围（现状快照）：当前快照，不按时间筛
+  - [待采] C1-G2-F05 技术路线与研发方向 [中] ｜ 主 company-site:产品/技术、cninfo-api ｜ 备 liepin ｜ 由官网技术自述 + 专利主题 + JD 技术栈综合，写明依据
+  - [待采] C1-G2-F09 市场占有率 [中] ｜ 主 iresearch、eastmoney-research ｜ 备 company-site ｜ 仅第三方研报估算或官方引用，必须写口径（细分市场、年份、机构）
+  - [待采] C1-G3-F04 核心竞争对手与对标企业 [中] ｜ 主 eastmoney-research、iresearch ｜ 备 jiemian、cninfo ｜ 研报/年报/媒体明确点名的竞对；上市公司取年报「行业竞争格局」
+  - [待采] C2-G1-F01 组织模式与管理层级 [高] ｜ 主 liepin、boss-zhipin ｜ 备 maimai、cninfo ｜ 事业部制/职能制/矩阵 + 管理层级数；由岗位族与汇报对象推断，写明依据
+  - [待采] C2-G1-F02 决策架构 [中] ｜ 主 qcc、cninfo ｜ 备 company-site ｜ 董事会/经营管理层构成；上市取年报公司治理章节
+  - [待采] C2-G3-F01 全员岗位结构占比（研发/产品/运营/销售/职能） [高] ｜ 主 cninfo-api:p_stock2107 ｜ 备 liepin ｜ 上市取年报员工构成；非上市用在招岗位族占比近似并标「招聘口径」
+  - [待采] C2-G3-F02 人才层级分布（基层/资深/专家/管理岗） [高] ｜ 主 liepin、boss-zhipin ｜ 备 — ｜ 由 JD 经验年限与职级词分布推断，标「招聘口径」
+  - [待采] C2-G3-F03 研发人员占比 [高] ｜ 主 cninfo-api:p_stock2107 ｜ 备 liepin、company-site ｜ 上市=技术人员/员工总数（年报）；非上市取官方自述或招聘口径
+  - [待采] C2-G3-F04 核心技术团队规模 [高] ｜ 主 company-site、cninfo ｜ 备 liepin ｜ 官方自述研发人数或年报研发人员数，标时点
+  - [待采] C2-G3-F05 学历结构 [中] ｜ 主 cninfo-api:p_stock2107 ｜ 备 liepin ｜ 上市取年报学历构成；非上市取 JD 学历要求分布并标「招聘口径」
+  - [待采] C2-G3-F06 工作年限分布 [中] ｜ 主 liepin、boss-zhipin ｜ 备 — ｜ JD 经验要求分布（1-3/3-5/5-10 年占比），标「招聘口径」
+  - [待采] C3-G1-F03 盈利增长逻辑 [中] ｜ 主 eastmoney-research、cninfo ｜ 备 jiemian ｜ 推断；依据营收结构与战略规划，写明依据字段
+  - [待采] C3-G1-F04 核心增长驱动因素 [中] ｜ 主 eastmoney-research、cninfo ｜ 备 jiemian ｜ 推断；管理层/研报明确提到的增长点优先
+  - [待采] C3-G2-F01 数据资源与应用能力 [中] ｜ 主 company-site:产品/技术 ｜ 备 cninfo-api、jiemian ｜ 官方自述的数据规模/行业语料/模型能力，标「自述」
+  - [待采] C3-G3-F02 获客策略 [中] ｜ 主 company-site:活动/新闻、liepin ｜ 备 sogou-weixin ｜ 推断；市场活动、内容营销、行业会议、销售岗 JD
+  - [待采] C3-G3-F03 用户运营策略 [中] ｜ 主 company-site:客户成功/社区 ｜ 备 liepin、sogou-weixin ｜ 推断；客户成功/社区/培训认证等公开举措
+  - [待采] C3-G3-F04 客户留存体系 [中] ｜ 主 company-site:客户成功 ｜ 备 liepin ｜ 推断；客户成功岗设置、续约相关公开表述
+  - [待采] C3-G3-F06 行业资源储备情况 [中] ｜ 主 company-site、jiemian ｜ 备 std-samr ｜ 推断；行业协会、标杆客户、牌照/资质带来的资源
+  - [待采] C3-G4-F02 产研团队规划 [中] ｜ 主 liepin、boss-zhipin ｜ 备 jiemian ｜ 产研在招岗位数与方向（快照日期）
+  - [待采] C3-G4-F03 技术人才储备 [中] ｜ 主 liepin、cninfo-api ｜ 备 company-site ｜ 研发在招岗位技术栈分布 + 发明人数量
+  - [待采] C4-G1-F01 整体薪酬分位（行业P25/P50/P75） [高] ｜ 主 jobui ｜ 备 liepin ｜ 平台统计的公司平均薪资 vs 行业；标平台与样本量，置信 ≤2
+
+## B10 ｜ 收口：card.py gaps（应为 0 待采）→ sync → check → stale → 写顶部一页结论 → seal K:TOP → seal T:TOP ｜ 登录/凭证：否 ｜ 涉及字段 0 个
+  时间范围（现状快照）：当前快照，不按时间筛
+
+带发布日期的内容只取上述时间范围内的；窗口外的旧内容不入库、不落卡。
+落卡：card.py src <卡> --id <信源id> --url <具体页面URL> --excerpt <摘录> → card.py set <卡> <字段ID> --value … --src S# --conf N --status 已验证
+查无：card.py set <卡> <字段ID> --status 不适用 --value '已查无此项：<查了哪些信源、日期>'

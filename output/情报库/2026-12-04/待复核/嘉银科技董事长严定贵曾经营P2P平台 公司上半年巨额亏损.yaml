@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: gtjbf7-20261204181853
+title: 嘉银科技董事长严定贵曾经营P2P平台 公司上半年巨额亏损
+summary: 运营商财经网（新浪转载）：结合嘉银科技2026Q2财报梳理创始人、董事长严定贵经历，涉及其曾经营的P2P平台你我贷背景与上半年业绩
+url: https://finance.sina.com.cn/tech/roll/2026-10-21/doc-inivxvuy4817988.shtml?from=pcsearch
+published: '2026-10-21'
+collected: '2026-12-04 18:18:53'
+source: 新浪财经
+companies:
+- 嘉银金科
+fields:
+- 核心人才背景
+topics:
+- 组织与人才结构类
+tags:
+- 人才画像与配比
+status: 待复核
+review_note: ''
+reviewer: ''

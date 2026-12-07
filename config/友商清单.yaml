@@ -46,3 +46,12 @@ companies:
     stock: 300380.SZ
     scope_tag: ''
     entity_note: 法人主体=上海安硕信息技术股份有限公司（深交所创业板 300380，上市主体即法人主体）
+  - short: 嘉银金科
+    full: 上海嘉银科技股份有限公司
+    aliases: [上海嘉银金融科技股份有限公司, 上海复仁信息科技股份有限公司, 上海复仁信息科技发展有限公司]   # 曾用名链（企查查 2026-12-04 核实）；用户提供全称「上海嘉银金融科技股份有限公司」为曾用名
+    brand: 嘉银金科（Jiayin）/ 你我贷 / 极融
+    listed: false
+    group_scope: true
+    group_listing: 集团上市主体 Jiayin Group Inc.（嘉银金科），纳斯达克上市（JFIN），在市（SEC CIK 1743102：FY2025 20-F 2026-04-28 提交、最近 6-K 2026-08-28）；法人主体为集团合并 VIE（20-F FY2025：「Consolidated VIE refers to Shanghai Jiayin Technology Co., Ltd.，formerly known as Shanghai Jiayin Finance Technology Co., Ltd.」；2026-12-04 核实）
+    scope_tag: ''
+    entity_note: 法人主体=上海嘉银科技股份有限公司（企查查现名，统一社会信用代码 91310000766460609K，法定代表人严定贵，2004-08-25 成立）；用户提供全称「上海嘉银金融科技股份有限公司」为曾用名；品牌=嘉银金科/你我贷/极融，官网 www.niwodai.com（运营方=极融云科信息技术有限公司）；T0 全量 2026-12-04 完成验收（102/149，报告见 process/baseline/）

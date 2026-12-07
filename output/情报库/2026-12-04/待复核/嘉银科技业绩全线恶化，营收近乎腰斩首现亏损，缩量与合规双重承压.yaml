@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: gbts3z-20261204181854
+title: 嘉银科技业绩全线恶化，营收近乎腰斩首现亏损，缩量与合规双重承压
+summary: 新浪财经：嘉银科技2026年一季度营收近乎腰斩、首现亏损，业务缩量与合规承压双重挑战（截至2026-06-25报道）
+url: https://finance.sina.com.cn/money/bank/gsdt/2026-06-25/doc-inieqsma5804438.shtml?from=pcsearch
+published: '2026-06-25'
+collected: '2026-12-04 18:18:54'
+source: 新浪财经
+companies:
+- 嘉银金科
+fields:
+- 近期战略规划
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

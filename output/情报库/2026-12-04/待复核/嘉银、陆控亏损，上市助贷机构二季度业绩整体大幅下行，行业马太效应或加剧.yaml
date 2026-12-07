@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: 2ung3m-20261204181748
+title: 嘉银、陆控亏损，上市助贷机构二季度业绩整体大幅下行，行业马太效应或加剧
+summary: 界面新闻：2026Q2上市助贷机构业绩整体大幅下行，嘉银、陆控均亏损，行业马太效应或加剧；嘉银逾期指标有所改善（林倩冰）
+url: https://www.jiemian.com/article/15057925.html
+published: '2026-09-05'
+collected: '2026-12-04 18:17:48'
+source: 界面新闻
+companies:
+- 嘉银金科
+fields:
+- 近期战略规划
+topics:
+- 企业基础信息类
+tags:
+- 市场与行业定位
+status: 待复核
+review_note: ''
+reviewer: ''

@@ -1,0 +1,84 @@
+{
+ "信源": "脉脉职言",
+ "快照日期": "2026-12-04",
+ "检索": [
+  {
+   "检索词": "你我贷",
+   "url": "https://maimai.cn/web/search_center?type=gossip&query=你我贷&highlight=true",
+   "命中": 12,
+   "窗口内帖子": [
+    {
+     "gid": "36808418",
+     "date": "2026-05-14",
+     "likes": 4,
+     "comments": 22,
+     "摘要": "裁员大潮帖：互金/助贷同行报道打卡，列嘉银金科（你我贷）等公司",
+     "url": "https://maimai.cn/community/gossip-detail/36808418"
+    },
+    {
+     "gid": "37058301",
+     "date": "2026-06-22",
+     "likes": 1,
+     "comments": 12,
+     "摘要": "问：你我贷近两年人员流动大不大？产品岗离职率高不高？（帖内无结论）",
+     "url": "https://maimai.cn/community/gossip-detail/37058301"
+    }
+   ],
+   "窗口外样本": "2018-2020 旧帖 10 条（强制加班 9 点、猝死传闻、裁员传闻等，窗口外不入值）"
+  },
+  {
+   "检索词": "嘉银科技",
+   "url": "https://maimai.cn/web/search_center?type=gossip&query=嘉银科技&highlight=true",
+   "命中": 9,
+   "窗口内帖子": [
+    {
+     "gid": "36179252",
+     "date": "2026-01-15",
+     "likes": 2,
+     "comments": 4,
+     "摘要": "各司工作强度：嘉银科技 信贷政策岗 9:30 上班 19:30 下班",
+     "url": "https://maimai.cn/community/gossip-detail/36179252"
+    },
+    {
+     "gid": "37227975",
+     "date": "2026-07-17",
+     "likes": 4,
+     "comments": 2,
+     "摘要": "人事部 1 个中心负责人+5 个总监、部分总监无直属下属（转述员工反馈，提及飞书通讯录）",
+     "url": "https://maimai.cn/community/gossip-detail/37227975"
+    },
+    {
+     "gid": "38191484",
+     "date": "2026-11-21",
+     "likes": 2,
+     "comments": 4,
+     "摘要": "员工问年终奖剩余部分何时发，「不想发的话税先缴了」；评论提及资金商务今年提成已到手",
+     "url": "https://maimai.cn/community/gossip-detail/38191484"
+    },
+    {
+     "gid": "37419205",
+     "date": "2026-08-14",
+     "likes": 1,
+     "comments": 1,
+     "摘要": "问研发团队技术氛围/核心系统还是外包对接",
+     "url": "https://maimai.cn/community/gossip-detail/37419205"
+    },
+    {
+     "gid": "37421634",
+     "date": "2026-08-15",
+     "likes": 2,
+     "comments": 3,
+     "摘要": "问嘉银还在招人吗/负面消息后稳了没",
+     "url": "https://maimai.cn/community/gossip-detail/37421634"
+    }
+   ],
+   "窗口外样本": "2025-06-14 客服部 9:30-18:30 强度帖、2025-07-04 offer 请教帖（32 评）等"
+  }
+ ],
+ "详情页已读": [
+  "38191484（年终奖帖正文确认）",
+  "36179252（强度帖，评论区未渲染出）",
+  "37227975（组织架构帖）"
+ ],
+ "说明": "列表页摘要为主，详情 3 条；每主题≤3 条。窗口=2025-12-04~2026-12-04。"
+}
