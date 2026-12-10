@@ -16,6 +16,26 @@ default_pages:
 companies:
   # 栏目路径来自 2026-12-02 T0 首轮全量采集时实际访问到的官网导航（不是猜的）。
   # 字段名必须是 竞对信息采集字段.yaml 里的现字段名。
+  句子互动:
+    # 2026-12-10 T0 实测：官网为纯静态站（HTTP 直取可得），全部栏目可指纹检测。
+    # 无新闻/更新日志/定价/合作伙伴栏目（全导航核过，见情报卡 C1-G2-F04/C3-G1-F02 查无记录）；
+    # 招聘页内嵌岗位 JSON（HR 手维护），职位数变化可由指纹发现。
+    site: https://juzibot.com
+    pages:
+      - {name: 首页,        path: /,                     fields: [核心主营业务, 主力产品/服务清单, 产品用户规模]}
+      - {name: AI原生组织,  path: /about.html,           fields: [核心主营业务, 培训体系, 员工关怀]}
+      - {name: 客户与行业,  path: /industries.html,      fields: [目标客群（ToB/ToC/政企）, 服务覆盖区域]}
+      - {name: 企业级能力,  path: /enterprise.html,      fields: [产品用户规模, 上下游与生态合作方, 收费模式]}
+      - {name: FDE交付,     path: /fde.html,             fields: [收费模式, 销售渠道, 核心客户获取渠道]}
+      - {name: AgentCamp,   path: /agentcamp.html,       fields: [核心客户获取渠道, 获客策略]}
+      - {name: 加入我们,    path: /careers/index.html,   fields: [一级部门清单与职能划分, 培训体系, 职业发展通道]}
+      - {name: 产品秒回,    path: /products/miaohui.html, fields: [主力产品/服务清单, 产品迭代节奏]}
+      - {name: 产品秒懂,    path: /products/miaodong.html, fields: [主力产品/服务清单, 技术路线与研发方向]}
+      - {name: 产品守护,    path: /products/shouhu.html,  fields: [主力产品/服务清单, 产品迭代节奏]}
+      - {name: 产品懂行,    path: /products/dongxing.html, fields: [主力产品/服务清单, 技术路线与研发方向]}
+      - {name: 产品CLI,     path: /products/cli.html,     fields: [主力产品/服务清单, 上下游与生态合作方]}
+      - {name: 产品制造,    path: /products/zhizao.html,  fields: [主力产品/服务清单]}
+      - {name: 产品Mio,     path: /products/mio.html,     fields: [主力产品/服务清单, 产品迭代节奏]}
   云学堂:
     # 用户确认的官网（企查查工商登记主体未登记官网；该网址取自同品牌集团主体的联系方式）
     site: https://www.radnova.com

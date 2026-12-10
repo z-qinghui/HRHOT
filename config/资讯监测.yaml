@@ -9,9 +9,9 @@ schema_version: 1
 
 # 采集哪些信源（id 对应 采集渠道信源.yaml；engine=browser 用 Playwright 渲染后取）
 sources:
-  # 36氪：2026-12-01 起对本机返回验证页（首页与搜索页都是 0 字正文，title 为空，含 captcha 字样），
-  # 疑似频率限制/IP 风控。不绕过验证；暂停启用，恢复后再放开。此前探测成功过一次，说明并非永久不可用。
-  # - {id: 36kr,         name: 36氪,            engine: browser, url: "https://36kr.com/search/articles/{kw}"}
+  # 36氪：2026-12-01 曾返回验证页而暂停；2026-12-10 CDP 实测恢复（搜索页正常出结果，无验证页），重新启用。
+  # 注意：36氪搜索按相关性排序且会混入无关文章，靠 must_contain 过滤，勿放宽。
+  - {id: 36kr,         name: 36氪,            engine: browser, url: "https://36kr.com/search/articles/{kw}"}
   - {id: yicai,        name: 第一财经,        engine: browser, url: "https://www.yicai.com/search?keys={kw}"}
   - {id: eastmoney-research, name: 东方财富研报中心, engine: browser, url: "https://so.eastmoney.com/web/s?keyword={kw}"}
   - {id: sina-finance, name: 新浪财经,        engine: browser, url: "https://search.sina.com.cn/?q={kw}&c=news&from=channel&ie=utf-8"}
@@ -25,6 +25,8 @@ sources:
 meta_date_sources: [sina-finance]
 
 # 每家友商的搜索词与过滤词
+# 维护规则：友商清单.yaml 新增/变更企业时，必须同步在本节 companies 登记 keywords / must_contain / fields_default
+# （keywords 取简称、品牌词、常见媒体称呼；易撞车常见词不入 keywords；must_contain 宁严勿宽）。
 companies:
   容联:
     keywords: [容联云, 容联易通]
@@ -41,6 +43,17 @@ companies:
   安硕技术:
     keywords: [安硕信息]
     must_contain: [安硕]
+    fields_default: [近期战略规划, 重大合作与战略合作]
+  嘉银金科:
+    # 2026-12-10 补登（12-04 新增友商时流程缺此环节）；品牌词你我贷/极融来自友商清单 brand，媒体多以品牌称呼
+    keywords: [嘉银金科, 你我贷, 极融]
+    must_contain: [嘉银金科, 你我贷, 极融]
+    fields_default: [近期战略规划, 重大合作与战略合作]
+  句子互动:
+    # 2026-12-10 新增友商时同步登记；「句子」为常见词易撞车不入 keywords；
+    # 英文品牌/产品名待 B3 官网核实后由人确认再补（关键词由人声明，不让脚本猜）
+    keywords: [句子互动]
+    must_contain: [句子互动]
     fields_default: [近期战略规划, 重大合作与战略合作]
 
 # 标题关键词 → 字段归属（命中第一条规则即采用；都不中则用 fields_default）。

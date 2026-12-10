@@ -55,3 +55,9 @@ companies:
     group_listing: 集团上市主体 Jiayin Group Inc.（嘉银金科），纳斯达克上市（JFIN），在市（SEC CIK 1743102：FY2025 20-F 2026-04-28 提交、最近 6-K 2026-08-28）；法人主体为集团合并 VIE（20-F FY2025：「Consolidated VIE refers to Shanghai Jiayin Technology Co., Ltd.，formerly known as Shanghai Jiayin Finance Technology Co., Ltd.」；2026-12-04 核实）
     scope_tag: ''
     entity_note: 法人主体=上海嘉银科技股份有限公司（企查查现名，统一社会信用代码 91310000766460609K，法定代表人严定贵，2004-08-25 成立）；用户提供全称「上海嘉银金融科技股份有限公司」为曾用名；品牌=嘉银金科/你我贷/极融，官网 www.niwodai.com（运营方=极融云科信息技术有限公司）；T0 全量 2026-12-04 完成验收（102/149，报告见 process/baseline/）
+  - short: 句子互动
+    full: 北京句子互动科技有限公司
+    brand: 句子互动
+    listed: false
+    scope_tag: ''
+    entity_note: 法人主体=北京句子互动科技有限公司（统一社会信用代码 91110108MA01K00K0K，2019-05-08 成立，法定代表人徐印宝，注册地北京市海淀区中关村东路8号原点大厦AB座；存续、未上市，企查查 2026-12-10 核实，用户提供全称即现名）；曾用名「句子互动」；关联主体「北京句子科技有限公司」（同法定代表人徐印宝，2019-01-15 成立，曾用名「句子科技」）与采集主体的分工待 T0 核实

@@ -4,7 +4,7 @@
 # 工作清单：python3 tools/baseline.py plan <简称> --window full|1m|6m
 # 校验：python3 tools/validate_cadence.py
 schema_version: 2
-updated_at: '2026-12-02'
+updated_at: '2026-12-10'
 
 mode:
   id: T0
@@ -26,7 +26,7 @@ windows:
     fields: 待采字段 + 上一轮「渠道未执行」的字段
     kinds:
       snapshot: 0             # 现状快照：不按时间筛
-      news: 180               # 资讯：媒体报道、官网新闻、公众号文章 → 近 6 个月
+      news: 180               # 资讯：媒体报道、官网新闻、公众号文章 → 近 6 个月；窗口内的内容应抓尽抓，不做首屏截断（用户口径 2026-12-10）
       milestone: 730          # 里程碑事件（见 milestone_keywords）→ 近 24 个月
       disclosure: 365         # 临时公告（股权激励、分红、定增、董监高变动）→ 近 12 个月；定期报告见 disclosure_rule
       bid: 365                # 招投标/中标 → 近 12 个月
@@ -56,7 +56,7 @@ steps:
   - {id: B2, avail: S, window: snapshot, do: '巨潮：cninfo.py check → collect --write-card（上市轨/非上市轨+cid 组全跑；405 则先引导人工更新 token，2 小时内跑完）', login: token}
   - {id: B3, avail: W, window: snapshot, do: '官网深层栏目：关于/产品/解决方案/客户案例/合作伙伴/定价/招聘（现状快照）；真实栏目路径登记进 页面监测.yaml，site_watch.py 比对指纹看有无变化', login: false}
   - {id: B4, avail: W, window: disclosure, do: '法定披露与研报（仅上市主体）：巨潮资讯网/SEC 定期报告与临时公告、东方财富研报', login: false}
-  - {id: B5, avail: W, window: news, do: '事件与资讯：news_watch.py --window … + 官网新闻/搜狗微信 → 情报库 待复核 → 复核 → src --intel 落卡；里程碑事件按 milestone 窗口', login: false}
+  - {id: B5, avail: W, window: news, do: '事件与资讯：news_watch.py --window … + 官网新闻/搜狗微信 → 情报库 待复核 → 复核 → src --intel 落卡；公众号文章按 news 窗口全量抓取（搜索结果页滚动加载至条目数收敛，窗口内全部入库，不得首屏截断）；里程碑事件按 milestone 窗口', login: false}
   - {id: B6, avail: W, window: bid, do: '招投标与标准：中国政府采购网（按窗口）、全国标准信息公共服务平台（现行有效标准，不按时间筛）', login: false}
   - {id: B7, avail: W+M, window: snapshot, do: '招聘快照（当前在招）：猎聘（免登录）+ BOSS直聘（登录态）→ process/jobs/<简称>/<日期>-<站点>.json；按岗位族×城市汇总薪资/福利标签/部门', login: BOSS}
   - {id: B8, avail: M, window: review, do: '口碑抽样：职友集（免登录）、脉脉（登录态）；只取窗口内发布的帖子；置信 1~2，值以「🔸低置信」开头，写明「据 N 条」', login: 脉脉}
@@ -69,6 +69,7 @@ acceptance:                # 验收：python3 tools/baseline.py report <简称>
   - 登录态/令牌类步骤未能执行时，受影响字段标 ➖「渠道未执行：<原因>」并在报告里单列，不得当作「无数据」
   - 低置信（1~2）值必须带「🔸低置信」前缀；母公司口径字段必须带〔母公司口径〕
   - 带发布日期的内容必须落在本轮窗口内；窗口外的旧内容不入库、不落卡（里程碑事件按 milestone 窗口）
+  - 资讯/文章类信源（news 窗口）窗口内的内容应抓尽抓：搜索结果页滚动加载至条目数收敛再判定；因首屏截断造成的漏采视为该信源未完成（用户口径 2026-12-10）
 budget: 企查查/巨潮按调用计费，每轮每家各跑一次（能 --reuse 就复用）；浏览器类每个站点每家 ≤30 个页面，遇验证码/风控即停，不绕过
 
 # 资讯入库的质量关（news_watch.py 与人工 intel.py add 同一口径）
@@ -79,7 +80,7 @@ intel_rule: 无新增就是无新增；页面渲染失败要单独列出，不�
 on_demand:
   - id: OD1
     name: 新友商入库
-    flow: 友商清单登记（full/listed/scope_tag）→ card.py init → baseline.py plan <简称> --window full → 跑 B1~B10 → baseline.py report 验收
+    flow: 友商清单登记（full/listed/scope_tag）并同步在 config/资讯监测.yaml 的 companies 登记该企业 keywords/must_contain/fields_default（品牌词取自友商清单 brand，易撞车常见词不入；两处缺一不可）→ card.py init → baseline.py plan <简称> --window full → 跑 B1~B10 → baseline.py report 验收
   - id: OD2
     name: 巨潮按需取证
     when: 其他信源取不到、而巨潮能力范围内（营收分产品、员工职能结构、诉讼处罚金额、招投标、知产明细）

@@ -1,0 +1,19 @@
+# 友商情报库条目（由 intel.py 维护，勿手改；字段定义见 template/情报库模板.yaml）
+id: kk0wth-20261210124730
+title: 喜报！句子互动荣获 2026 年第七届「非凡奖」两项大奖
+summary: 2026 非凡大赏·上海 AI 商业峰会揭晓：句子守护获「最佳 Agent 质量保障平台」AI 原生产品奖，消费品私域实践获「最佳消费品智能导购奖」AI 商业案例奖；与商汤科技、值得买科技、中企集团同批入选
+url: http://mp.weixin.qq.com/s?__biz=MzU3OTk2MzA1Nw==&mid=2247564041&idx=1&sn=96ba90bff83d43ac6613f8ce2c6c4fca&chksm=fc21065a8a25ee394a973c845eee53c728ef1ca8df33153ed0e233c714f039facd79b7c04091
+published: '2026-07-31'
+collected: '2026-12-10 12:47:30'
+source: 搜狗微信搜索
+companies:
+- 句子互动
+fields:
+- 行业奖项
+topics:
+- 企业基础信息类
+tags:
+- 企业主体信息
+status: 待复核
+review_note: ''
+reviewer: ''

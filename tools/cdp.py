@@ -120,7 +120,7 @@ def main():
             time.sleep(gap)
         tid = None
         try:
-            tid = json.loads(call("/new", a.url, timeout=90)).get("targetId")
+            tid = json.loads(call("/new?url=" + urllib.parse.quote(a.url, safe=""), timeout=90)).get("targetId")
             time.sleep(a.wait)
             for _ in range(a.scroll):
                 call("/scroll?target=%s&direction=down" % tid)

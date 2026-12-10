@@ -1,0 +1,105 @@
+{
+ "company": "北京句子互动科技有限公司",
+ "site": "boss-zhipin",
+ "snapshot_date": "2026-12-10",
+ "note": "列表页薪资数字被站点字体混淆(salary_raw 不可靠)；详情页薪资为明文。抽验详情：AI管培生(市场)/AI培训讲师(销售)/AI解决方案销售 均10-15K·北京",
+ "count": 12,
+ "jobs": [
+  {
+   "title": "AI解决方案销售",
+   "salary_raw": "-K",
+   "exp": "3-5年",
+   "edu": "大专",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI管培生（市场）",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "本科",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI培训讲师（销售）",
+   "salary_raw": "-K",
+   "exp": "3-5年",
+   "edu": "大专",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "ai产品销售",
+   "salary_raw": "-K",
+   "exp": "1-3年",
+   "edu": "本科",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI运营助理/专员",
+   "salary_raw": "-K",
+   "exp": "1-3年",
+   "edu": "大专",
+   "company": "句子互动",
+   "location": "北京"
+  },
+  {
+   "title": "AI解决方案销售",
+   "salary_raw": "-K",
+   "exp": "1-3年",
+   "edu": "本科",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "ai销售经理",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "大专",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI销售经理",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "学历不限",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI销售",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "学历不限",
+   "company": "句子互动",
+   "location": "北京"
+  },
+  {
+   "title": "AI培训讲师（销售）",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "学历不限",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI解决方案销售",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "学历不限",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  },
+  {
+   "title": "AI服务销售",
+   "salary_raw": "-K",
+   "exp": "经验不限",
+   "edu": "学历不限",
+   "company": "句子互动",
+   "location": "北京·海淀区·学院路"
+  }
+ ]
+}
