@@ -14,3 +14,6 @@ __pycache__/
 output/情报库/_lock
 process/cdp/
 process/sec/
+
+# 官网原始 HTML：正文已抽取为同名 .txt（入版本库留痕），HTML 标记本身是中间产物，不入库
+process/site/**/*.html
