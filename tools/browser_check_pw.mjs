@@ -1,7 +1,26 @@
 // Playwright 侧车：用自带 Chromium（管道连接）批量打开检索页，避免 Chrome 的远程调试授权弹窗。
 // 用法：node browser_check_pw.mjs <targets.json> <results.json> <sample> <waitSec> <headed:0|1>
 import fs from "node:fs";
-import { chromium } from "playwright";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+// playwright 装在 DSH 的 web profile 里，不在本仓库；按顺序找，找不到就明确报错（同 news_watch_pw.mjs）
+const CANDIDATES = [
+  process.env.NEWS_PW_DIR,
+  `${process.env.HOME}/.dsh/profiles/web`,
+  `${process.env.HOME}/.npm-global/lib/node_modules/rea-agents`,
+].filter(Boolean);
+let chromium = null;
+for (const dir of CANDIDATES) {
+  try {
+    ({ chromium } = createRequire(path.join(dir, "noop.js"))("playwright"));
+    break;
+  } catch (_) { /* 试下一个 */ }
+}
+if (!chromium) {
+  console.error("找不到 playwright 模块；已尝试：" + CANDIDATES.join(", ") + "。可用 NEWS_PW_DIR 指定。");
+  process.exit(3);
+}
 
 const [, , targetsPath, resultsPath, sample, waitSec, headed] = process.argv;
 const targets = JSON.parse(fs.readFileSync(targetsPath, "utf8"));

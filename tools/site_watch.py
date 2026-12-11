@@ -12,8 +12,10 @@
     4. 失败（超时、4xx/5xx、页面过短像被拦）记为 fail，**不当作「没变」**，也不覆盖旧指纹。
 
 设计取舍
-    - 纯 HTTP（标准库），不起浏览器：官网首页多数服务端渲染；整页由 JS 渲染的会得到极短正文，
-      脚本会标 js_rendered 并提示改用 browser_check（不静默当成无变化）。
+    - 先走 HTTP（标准库，快、无副作用）：官网首页多数服务端渲染。HTTP 失败或正文过短（JS 渲染/被拦）时，
+      自动改用 web-access 的 CDP Proxy（localhost:3456，用户 Chrome）渲染取 DOM；Proxy 不可用才如实标
+      fail / js_rendered（不静默当成无变化）。用 --no-cdp 可关闭兜底。
+    - 指纹按引擎分开：state 记 engine（http/cdp）；同一页引擎切换时重建基线、不当作「内容变化」。
     - 变化直接作为「待复核」情报入库（经 intel_sink.py，复用 intel.py 的校验与去重）；字段归属由 config/页面监测.yaml 声明，不猜。
     - 只对「公开、免登录」页面工作，不碰任何登录态来源。
 
@@ -104,6 +106,37 @@ def fetch(url):
         return "fail", "", "%s" % str(exc)[:80]
 
 
+CDP_PROXY = os.environ.get("CDP_PROXY", "http://127.0.0.1:3456")
+
+
+def fetch_cdp(url):
+    """经 web-access CDP Proxy 渲染后取 DOM（POST /new 传 URL，只开自己的后台 tab，取完即关）。
+    返回 (状态, html, 说明)；Proxy 不可用返回 fail。"""
+    def call(path, body=None, timeout=60):
+        req = urllib.request.Request(CDP_PROXY + path, data=body.encode("utf-8") if body is not None else None,
+                                     method="POST" if body is not None else "GET")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", "replace")
+    tid = None
+    try:
+        if not json.loads(call("/health", timeout=5)).get("connected"):
+            return "fail", "", "CDP Proxy 未连接"
+        tid = json.loads(call("/new", url, timeout=90))["targetId"]
+        time.sleep(5)
+        call("/eval?target=%s" % tid, "window.scrollBy(0,1600);0", timeout=30)
+        time.sleep(1)
+        val = json.loads(call("/eval?target=%s" % tid, "document.documentElement.outerHTML", timeout=30)).get("value") or ""
+        return "ok", val, "CDP"
+    except Exception as exc:
+        return "fail", "", "CDP：%s" % str(exc)[:70]
+    finally:
+        if tid:
+            try:
+                call("/close?target=%s" % tid, timeout=15)
+            except Exception:
+                pass
+
+
 _DROP_BLOCKS = re.compile(r"<(script|style|noscript|svg|iframe|head)\b.*?</\1>", re.S | re.I)
 _TAG = re.compile(r"<[^>]+>")
 _NOISE = re.compile(r"(\d{4}[-/年]\d{1,2}[-/月]\d{1,2}[日]?\s*\d{0,2}:?\d{0,2}:?\d{0,2}|\bv?\d+\.\d+\.\d+\b|\b[0-9a-f]{16,}\b)")
@@ -160,20 +193,31 @@ def short_diff(old_lines, new_lines):
     return added, removed
 
 
-def check_page(state, key, url, now, dry):
-    """检查一页，返回 (结果, 说明)。结果：baseline / unchanged / changed / fail / js_rendered。"""
+def check_page(state, key, url, now, dry, use_cdp=True):
+    """检查一页，返回 (结果, 说明, 差异)。结果：baseline / unchanged / changed / fail / js_rendered。
+    先 HTTP；失败或正文过短时用 CDP 渲染兜底（use_cdp）。"""
+    engine = "http"
     status, html, note = fetch(url)
+    lines = drop_noise(visible_lines(html)) if status == "ok" else []
+    if (status != "ok" or sum(len(x) for x in lines) < MIN_TEXT) and use_cdp:
+        c_status, c_html, c_note = fetch_cdp(url)
+        if c_status == "ok":
+            c_lines = drop_noise(visible_lines(c_html))
+            if sum(len(x) for x in c_lines) >= MIN_TEXT:
+                status, lines, note, engine = "ok", c_lines, "CDP 渲染", "cdp"
     if status != "ok":
         return "fail", note, None
-    lines = drop_noise(visible_lines(html))
     if sum(len(x) for x in lines) < MIN_TEXT:
-        return "js_rendered", "可见正文仅 %d 字，疑似 JS 渲染或被拦，请改用 browser_check" % sum(len(x) for x in lines), None
+        return "js_rendered", "可见正文仅 %d 字，疑似被拦（HTTP 与 CDP 均未取到足量正文）" % sum(len(x) for x in lines), None
     fp, uniq = fingerprint(lines)
     prev = state.get(key)
     snap_dir = os.path.join(WATCH_DIR, "_snap")
     detail = None
     if prev is None:
         result = "baseline"
+    elif prev.get("engine", "http") != engine:
+        result = "baseline"            # 引擎切换：DOM 与源码指纹不可比，重建基线
+        note = "引擎 %s→%s，重建基线" % (prev.get("engine", "http"), engine)
     elif prev.get("fp") == fp:
         result = "unchanged"
     else:
@@ -183,7 +227,7 @@ def check_page(state, key, url, now, dry):
         result = "changed"
     if not dry:
         entry = prev or {}
-        entry.update({"url": url, "fp": fp, "last_checked": now, "lines": uniq[:400]})
+        entry.update({"url": url, "fp": fp, "engine": engine, "last_checked": now, "lines": uniq[:400]})
         if result in ("baseline", "changed"):
             entry["last_changed"] = now
         state[key] = entry
@@ -194,6 +238,7 @@ def main():
     ap = argparse.ArgumentParser(description="页面指纹检测")
     ap.add_argument("--company", help="只检查某家（简称或全称）")
     ap.add_argument("--dry-run", action="store_true", help="只检查，不落盘")
+    ap.add_argument("--no-cdp", action="store_true", help="不用 web-access CDP 兜底（只走 HTTP）")
     ap.add_argument("--show", metavar="简称", help="查看某家当前监测状态")
     args = ap.parse_args()
 
@@ -238,10 +283,10 @@ def main():
         counts = {}
         for pg in pages:
             url = site + pg["path"] if pg["path"].startswith("/") else pg["path"]
-            result, note, detail = check_page(state, pg["name"], url, now, args.dry_run)
+            result, note, detail = check_page(state, pg["name"], url, now, args.dry_run, not args.no_cdp)
             counts[result] = counts.get(result, 0) + 1
             mark = {"unchanged": "·", "baseline": "◎", "changed": "★", "fail": "✗", "js_rendered": "!"}[result]
-            print("   %s %-8s %-10s %s" % (mark, pg["name"], result, note if result in ("fail", "js_rendered") else url))
+            print("   %s %-8s %-10s %s" % (mark, pg["name"], result, note if result in ("fail", "js_rendered") or "引擎" in (note or "") else url))
             if result in ("fail", "js_rendered"):
                 any_fail = True
             if result == "changed":

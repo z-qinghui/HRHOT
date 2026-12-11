@@ -3,7 +3,8 @@
 """浏览器版资讯采集器：渲染各媒体搜索结果页 → 过滤 → 归字段 → 写入情报库（待复核）。
 
 分工
-    news_watch_pw.mjs  用 Playwright 渲染页面，只抽「标题/链接/上下文」，不做业务判断；
+    news_watch_cdp.mjs 优先：经 web-access 的 CDP Proxy（用户 Chrome）渲染页面，只抽「标题/链接/上下文」；
+    news_watch_pw.mjs  回退：CDP Proxy 不可用时用 Playwright（NEWS_ENGINE=pw 可强制）；两者输出契约一致；
     news_watch.py      读 config/资讯监测.yaml，过滤、抽日期、归字段、增量判断，经 intel_sink 入库。
 
 入库前的四道关（宁可漏报，不把无关文章塞进待复核队列）
@@ -50,6 +51,7 @@ ROOT = os.path.dirname(HERE)
 CONFIG = os.path.join(ROOT, "config")
 PROCESS = os.path.join(ROOT, "process")
 PW = os.path.join(HERE, "news_watch_pw.mjs")
+CDP_JS = os.path.join(HERE, "news_watch_cdp.mjs")
 LOG_DIR = os.path.join(PROCESS, "news_watch")
 
 
@@ -187,17 +189,32 @@ def pick_fields(title, rules, default):
     return default
 
 
-def run_browser(targets):
+def _run_sidecar(script, targets):
     with tempfile.TemporaryDirectory() as tmp:
         tpath, opath = os.path.join(tmp, "t.json"), os.path.join(tmp, "o.json")
         with io.open(tpath, "w", encoding="utf-8") as fh:
             json.dump(targets, fh, ensure_ascii=False)
-        proc = subprocess.run(["node", PW, tpath, opath], stdout=subprocess.PIPE,
+        proc = subprocess.run(["node", script, tpath, opath], stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, universal_newlines=True, timeout=60 * 25)
         if proc.returncode != 0 or not os.path.exists(opath):
-            raise RuntimeError("浏览器侧车失败（exit %s）：%s" % (proc.returncode, (proc.stderr or proc.stdout)[-300:]))
+            raise RuntimeError("浏览器侧车 %s 失败（exit %s）：%s" % (
+                os.path.basename(script), proc.returncode, (proc.stderr or proc.stdout)[-300:]))
         with io.open(opath, encoding="utf-8") as fh:
             return json.load(fh)
+
+
+def run_browser(targets):
+    """优先走 web-access 的 CDP Proxy（用户 Chrome，含登录态与 SNUID 等 cookie）；
+    Proxy 不可用（侧车启动即失败）时回退 Playwright。NEWS_ENGINE=pw 可强制回退。"""
+    if os.environ.get("NEWS_ENGINE", "cdp") != "pw":
+        try:
+            res = _run_sidecar(CDP_JS, targets)
+            print("[news_watch] 渲染引擎：web-access CDP")
+            return res
+        except RuntimeError as exc:
+            print("[news_watch] CDP 侧车不可用，回退 Playwright：%s" % str(exc)[:160])
+    print("[news_watch] 渲染引擎：Playwright")
+    return _run_sidecar(PW, targets)
 
 
 def main():

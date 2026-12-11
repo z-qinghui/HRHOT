@@ -61,7 +61,7 @@
 | 目的 | 命令 | 说明 |
 |---|---|---|
 | 读一个页面（含登录态站点） | `python3 tools/cdp.py get '<url>' [--scroll N] [--links] [--js …] [--max N]` | 经 CDP Proxy 操作**用户正在用的 Chrome**；只读；按站点排队限速；用完自动关 tab |
-| 资讯采集 / 页面指纹 | `python3 tools/news_watch.py --window full\|1m\|6m [--company …] [--dry-run]`、`python3 tools/site_watch.py [--company …]` | 人工发起；资讯只收窗口内发布的，进情报库「待复核」；渲染失败单列，不当作「没新增」 |
+| 资讯采集 / 页面指纹 | `python3 tools/news_watch.py --window full\|1m\|6m [--company …] [--dry-run]`、`python3 tools/site_watch.py [--company …]` | 人工发起；资讯只收窗口内发布的，进情报库「待复核」；渲染优先 web-access CDP Proxy、未就绪回退 Playwright；渲染失败单列，不当作「没新增」 |
 | 信源可用性复核 | `python3 tools/check_sources.py [--write]`、`./tools/run_browser_check.sh [--ids …]` | 报告落 `process/` |
 
 `cdp.py` 退出码：3 = 风控/验证页或当日上限（站点冷却 20 分钟，**停止该站点**、不绕过）；4 = 正文为空（不当作「没有数据」）；5 = 登录墙（只影响本页）。

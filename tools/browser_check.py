@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 """用真实浏览器复核信源检索入口。
 
-两种引擎：
-- playwright（默认）：用 Node Playwright 自带的 Chromium，管道连接，**不会触发 Chrome 的
-  「要允许远程调试吗」授权弹窗**；登录态保存在持久 profile 里。
-- cdp：通过 web-access 的 cdp-proxy 连本机 Chrome（9222），适合临时借用日常浏览器。
-  注意 Chrome 144+ 每次连接可能弹一次授权，无法用参数关闭。
+引擎（--engine，缺省 auto）：
+- auto（默认）：优先 cdp；web-access 的 CDP Proxy 未就绪时自动回退 playwright。
+- cdp：经 web-access 技能的 CDP Proxy（localhost:3456）连用户日常 Chrome，带登录态。
+  Proxy 由 `node ~/.agents/skills/web-access/scripts/check-deps.mjs` 拉起（run_browser_check.sh 会自动做）。
+- playwright：Node Playwright 自带 Chromium，管道连接，不触发 Chrome 授权弹窗；登录态在独立 profile。
 
 用法：
-    python3 tools/browser_check.py                                  # 默认 playwright + 第四范式，只看结果
+    python3 tools/browser_check.py                                  # 默认 auto（优先 CDP）+ 第四范式，只看结果
     python3 tools/browser_check.py --write                          # 回填信源表 + 重写 process/信源可用性检查.md 的「浏览器复核」分节
     python3 tools/browser_check.py --ids aiqicha,boss-zhipin --write # 登录后复测指定条目
     python3 tools/browser_check.py --report-only                    # 不测，只按信源表重写报告分节（手工改过 search_note 后用）
     python3 tools/browser_check.py --headed                         # 有窗口（首次登录用）
-    python3 tools/browser_check.py --engine cdp --write             # 走本机 Chrome（需先起 proxy）
+    python3 tools/browser_check.py --engine playwright --write      # 强制 Playwright
 """
 import argparse
 import datetime
@@ -170,7 +170,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sample", default="第四范式", help="实测用样本企业名")
     parser.add_argument("--wait", type=float, default=6, help="页面渲染等待秒数")
-    parser.add_argument("--engine", choices=["playwright", "cdp"], default="playwright")
+    parser.add_argument("--engine", choices=["auto", "playwright", "cdp"], default="auto")
     parser.add_argument("--proxy", default=DEFAULT_PROXY, help="仅 --engine cdp 使用")
     parser.add_argument("--ids", default="", help="只测指定 id，逗号分隔")
     parser.add_argument("--write", action="store_true", help="回填信源表并生成报告")
@@ -202,11 +202,18 @@ def main():
         print("没有需要复核的条目（--force 可强制重测）")
         return 0
 
+    if args.engine == "auto":
+        if proxy_ready(args.proxy):
+            args.engine = "cdp"
+        else:
+            print("[browser_check] web-access CDP Proxy 未就绪，回退 Playwright", file=sys.stderr)
+            args.engine = "playwright"
     if args.engine == "cdp" and not proxy_ready(args.proxy):
         print("proxy 未就绪。先执行：\n"
-              "  node ~/.dsh/skills/web-access/scripts/cdp-proxy.mjs &\n"
+              "  CLAUDE_SKILL_DIR=~/.agents/skills/web-access node ~/.agents/skills/web-access/scripts/check-deps.mjs\n"
               "  curl -s http://127.0.0.1:3456/health", file=sys.stderr)
         return 2
+    print("[browser_check] 引擎：%s" % ("web-access CDP" if args.engine == "cdp" else "Playwright"))
 
     today = datetime.date.today().isoformat()
     if args.engine == "playwright":
