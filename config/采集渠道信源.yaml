@@ -767,10 +767,10 @@ sources:
     type: 自媒体
     role: field
     url: https://www.sogou.com/
-    search_url: https://www.sogou.com/iweixin?tab=weixin_vertical&query={企业名称URL编码}
+    search_url: https://www.sogou.com/iweixin?tab=weixin_vertical&query={企业名称}
     search_note: 免登录可用（2026-12-10 CDP 实测 14192 字结果页）：新版主站垂直入口一步直达，结果含公众号名+发布日期；唯一前置=浏览器 profile 已有 SNUID/SUV cookie（访问一次 https://www.sogou.com/ 即种上、长期有效），冷启动后首次一步直达会撞「请登录后继续查看内容」拦截页（实为缺 cookie 非真登录），先访主页再导航即可。经典入口 weixin.sogou.com/weixin 已死（后台 tab 渲染 0 字，2026-12-02 与 12-10 两次实测一致）。示例 URL 中 sourceid/bddn/brnd/sessiontime 为跟踪参数，不需要。结果有同名噪声（如个人号「互动性很强的句子」），按标题 must_contain 过滤；频控未知，同站点串行限速保守使用，命中后立即取正文与发布日期
     last_checked: '2026-12-10'
-    check_result: 可用（一步直达）
+    check_result: 可用
     check_method: browser
     credibility: 3
     access: {login: 免登录, cost: 免费, openness: 公开}
@@ -782,7 +782,7 @@ sources:
       - {category: 企业基础信息类, group: 业务与产品体系, fields: [产品迭代节奏]}
       - {category: 商业模式与核心竞争力类, group: 运营与获客模式, fields: [获客策略, 用户运营策略]}
     created_at: '2026-12-02'
-    updated_at: '2026-12-02'
+    updated_at: '2026-12-11'
     deleted: false
     deleted_at: null
   - id: std-samr

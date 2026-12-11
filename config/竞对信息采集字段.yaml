@@ -346,7 +346,7 @@ categories:
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
-              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://www.sogou.com/'}
           - id: C1-G1-F18
             name: 重大合作与战略合作
             priority: 中
@@ -422,7 +422,7 @@ categories:
             rule: 近 6 个月（按采集窗口）发布/升级事件清单（日期+内容）
             channels:
               - {id: company-site, name: 企业官网, url: null}
-              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://www.sogou.com/'}
               - {id: qimai, name: 七麦数据, url: 'https://www.qimai.cn/'}
               - {id: jiemian, name: 界面新闻, url: 'https://www.jiemian.com/'}
           - id: C1-G2-F05
@@ -1230,7 +1230,7 @@ categories:
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://www.sogou.com/'}
           - id: C3-G3-F03
             name: 用户运营策略
             priority: 中
@@ -1244,7 +1244,7 @@ categories:
             channels:
               - {id: company-site, name: 企业官网, url: null}
               - {id: liepin, name: 猎聘, url: 'https://www.liepin.com/'}
-              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://weixin.sogou.com/'}
+              - {id: sogou-weixin, name: 搜狗微信搜索, url: 'https://www.sogou.com/'}
           - id: C3-G3-F04
             name: 客户留存体系
             priority: 中
